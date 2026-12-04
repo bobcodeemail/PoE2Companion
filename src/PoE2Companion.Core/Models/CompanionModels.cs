@@ -175,7 +175,10 @@ public sealed record AppSettings(
     string OcrScanHotkey,
     string WellOfSoulsHotkey = "Alt+U",
     string RitualScanHotkey = "Alt+R",
-    string Theme = "Velvet Sunset")
+    string Theme = "Velvet Sunset",
+    string OverlayToggleHotkey = "Shift+Space",
+    double OverlayOpacity = 0.94,
+    bool AlwaysOnTopOverlay = true)
 {
     public static AppSettings Default => new(
         League: "Standard",
@@ -189,5 +192,8 @@ public sealed record AppSettings(
         OcrScanHotkey: "Alt+W",
         WellOfSoulsHotkey: "Alt+U",
         RitualScanHotkey: "Alt+R",
-        Theme: "Velvet Sunset");
+        Theme: "Velvet Sunset",
+        OverlayToggleHotkey: "Shift+Space",
+        OverlayOpacity: 0.94,
+        AlwaysOnTopOverlay: true);
 }

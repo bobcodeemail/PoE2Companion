@@ -12,12 +12,18 @@
     <Border Background="{DynamicResource OverlayGradientBg}" BorderBrush="{DynamicResource AccentGold}" BorderThickness="1" CornerRadius="10" Padding="12,8" MouseLeftButtonDown="Border_MouseLeftButtonDown">
         <StackPanel>
             <DockPanel Margin="0,0,0,4">
-                <TextBlock Text="PoE2 Companion" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
-                <Button x:Name="LockButton" Content="Unlock" FontSize="10" Padding="6,2" Margin="14,0,0,0" Click="ToggleClickThrough_Click"/>
+                <TextBlock Text="PoE2 Overlay" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                    <Button Content="Open" Command="{Binding ToggleMainOverlayCommand}" Style="{StaticResource PrimaryButton}" FontSize="10" Padding="8,2" Margin="0,0,4,0"
+                            ToolTip="Open full all-in-one overlay over Path of Exile 2"/>
+                    <Button x:Name="LockButton" Content="Lock" FontSize="10" Padding="6,2" Click="ToggleClickThrough_Click"
+                            ToolTip="Lock mini HUD as click-through during combat"/>
+                </StackPanel>
             </DockPanel>
-            <TextBlock Text="{Binding CurrentZone, StringFormat='Zone: {0}'}" FontSize="12"/>
-            <TextBlock Text="{Binding SpeedrunElapsedDisplay, StringFormat='Timer: {0}'}" FontSize="12" FontFamily="Consolas" Foreground="{DynamicResource SuccessGreen}"/>
-            <TextBlock Text="{Binding DivineRateSummary}" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+            <TextBlock Text="{Binding CurrentZone, StringFormat='Zone: {0}'}" FontSize="11.5"/>
+            <TextBlock Text="{Binding SpeedrunElapsedDisplay, StringFormat='Timer: {0}'}" FontSize="11.5" FontFamily="Consolas" Foreground="{DynamicResource SuccessGreen}"/>
+            <TextBlock Text="{Binding DivineRateSummary}" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+            <TextBlock Text="{Binding OverlayToggleHotkey, StringFormat='Press {0} to toggle full overlay'}" FontSize="9.5" Foreground="{DynamicResource AccentLavender}" Margin="0,2,0,0"/>
         </StackPanel>
     </Border>
 </Window>

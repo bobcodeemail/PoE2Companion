@@ -26,6 +26,6 @@ public partial class HudOverlayWindow : Window
     {
         _clickThrough = !_clickThrough;
         OverlayWindowHelper.ConfigureAsOverlay(this, clickThrough: _clickThrough, noActivate: true);
-        LockButton.Content = _clickThrough ? "Locked" : "Unlock";
+        LockButton.Content = _clickThrough ? "Locked" : "Lock";
     }
 }

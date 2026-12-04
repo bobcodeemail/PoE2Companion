@@ -27,6 +27,12 @@ public static class OverlayWindowHelper
         NativeMethods.SetWindowLong(hwnd, NativeMethods.GWL_EXSTYLE, exStyle);
     }
 
+    public static void FocusGameWindow(IntPtr gameHwnd)
+    {
+        if (gameHwnd != IntPtr.Zero && NativeMethods.IsWindow(gameHwnd))
+            NativeMethods.SetForegroundWindow(gameHwnd);
+    }
+
     public static (int X, int Y) GetCursorScreenPosition()
     {
         return NativeMethods.GetCursorPos(out var pt)

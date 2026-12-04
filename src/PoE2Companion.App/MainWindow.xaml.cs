@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using PoE2Companion.App.Overlays;
 using PoE2Companion.App.ViewModels;
 using PoE2Companion.Core.Models;
@@ -20,6 +22,7 @@ public partial class MainWindow : Window
         DataContext = _vm;
 
         _vm.ToggleHudRequested += (_, _) => ToggleHud();
+        _vm.ToggleMainOverlayRequested += (_, _) => ToggleMainOverlay();
         _vm.ShowPriceCheckOverlayRequested += (_, e) => ShowPriceCheckOverlay(e);
         _vm.ShowWellOfSoulsOverlayRequested += (_, report) => ShowWellOfSoulsOverlay(report);
         _vm.ShowRitualOverlayRequested += (_, args) => ShowRitualOverlay(args);
@@ -38,6 +41,77 @@ public partial class MainWindow : Window
             _ritualOverlay?.Close();
             _vm.Dispose();
         };
+    }
+
+    private void OverlayHeader_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2)
+        {
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+            return;
+        }
+
+        if (e.ButtonState == MouseButtonState.Pressed)
+            DragMove();
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        // Press Esc (when not editing text) to collapse straight back to PoE 2
+        if (e.Key == Key.Escape && Keyboard.FocusedElement is not TextBox)
+        {
+            e.Handled = true;
+            HideToMiniOverlay();
+        }
+    }
+
+    private void HideToGame_Click(object sender, RoutedEventArgs e) => HideToMiniOverlay();
+
+    private void CloseApp_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void ToggleMainOverlay()
+    {
+        if (IsVisible)
+            HideToMiniOverlay();
+        else
+            ShowMainOverlayOverGame();
+    }
+
+    private void HideToMiniOverlay()
+    {
+        Hide();
+        EnsureMiniHudVisible();
+        _vm.ReturnFocusToPoE2();
+    }
+
+    private void ShowMainOverlayOverGame()
+    {
+        // Center neatly over the PoE 2 window if known and currently off-screen
+        if (_vm.GetLastKnownPoE2Bounds() is { Width: > 400, Height: > 400 } game)
+        {
+            double targetW = Math.Min(Width, game.Width * 0.92);
+            double targetH = Math.Min(Height, game.Height * 0.88);
+            Left = game.Left + (game.Width - targetW) / 2.0;
+            Top = game.Top + (game.Height - targetH) / 2.0;
+        }
+
+        Show();
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        Topmost = _vm.AlwaysOnTopOverlay;
+        Activate();
+    }
+
+    private void EnsureMiniHudVisible()
+    {
+        if (_hudWindow is null)
+        {
+            _hudWindow = new HudOverlayWindow(_vm);
+            _hudWindow.Closed += (_, _) => _hudWindow = null;
+        }
+
+        if (!_hudWindow.IsVisible)
+            _hudWindow.Show();
     }
 
     private void ToggleHud_Click(object sender, RoutedEventArgs e) => ToggleHud();
@@ -65,7 +139,8 @@ public partial class MainWindow : Window
         if (_hudWindow is null || !_vm.AutoHideHudWhenUnfocused)
             return;
 
-        if (_vm.IsGameFocused)
+        // Keep Mini HUD visible if the main overlay is collapsed so the user can always click Open
+        if (_vm.IsGameFocused || !IsVisible)
             _hudWindow.Show();
         else
             _hudWindow.Hide();

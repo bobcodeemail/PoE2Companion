@@ -49,6 +49,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public event EventHandler<RitualOverlayEventArgs>? ShowRitualOverlayRequested;
     public event EventHandler? ClearRitualOverlayRequested;
     public event EventHandler? ToggleHudRequested;
+    public event EventHandler? ToggleMainOverlayRequested;
 
     public MainViewModel()
     {
@@ -64,6 +65,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OcrScanHotkey = Settings.OcrScanHotkey;
         WellOfSoulsHotkey = Settings.WellOfSoulsHotkey;
         RitualScanHotkey = Settings.RitualScanHotkey;
+        OverlayToggleHotkey = string.IsNullOrWhiteSpace(Settings.OverlayToggleHotkey) ? "Shift+Space" : Settings.OverlayToggleHotkey;
+        OverlayOpacity = Math.Clamp(Settings.OverlayOpacity <= 0 ? 0.94 : Settings.OverlayOpacity, 0.55, 1.0);
+        AlwaysOnTopOverlay = Settings.AlwaysOnTopOverlay;
 
         foreach (var theme in ThemeManager.AvailableThemes)
             AvailableThemes.Add(theme);
@@ -142,6 +146,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _ocrScanHotkey = "Alt+W";
     [ObservableProperty] private string _wellOfSoulsHotkey = "Alt+U";
     [ObservableProperty] private string _ritualScanHotkey = "Alt+R";
+    [ObservableProperty] private string _overlayToggleHotkey = "Shift+Space";
+    [ObservableProperty] private double _overlayOpacity = 0.94;
+    [ObservableProperty] private bool _alwaysOnTopOverlay = true;
+    [ObservableProperty] private string _overlayOpacityPercentText = "94%";
+
+    partial void OnOverlayOpacityChanged(double value)
+    {
+        OverlayOpacityPercentText = $"{Math.Round(Math.Clamp(value, 0.55, 1.0) * 100):0}%";
+    }
 
     [ObservableProperty] private string _gameStatusText = "Waiting for Path of Exile 2...";
     [ObservableProperty] private bool _isGameFocused;
@@ -383,6 +396,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         var list = new List<(string, string, bool)>
         {
+            ("toggle_overlay", OverlayToggleHotkey, false),
             ("price_check", PriceCheckHotkey, true),
             ("toggle_hud", HudToggleHotkey, false),
             ("ocr_scan", OcrScanHotkey, false),
@@ -440,7 +454,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void OnHotkeyTriggered(object? sender, string actionId)
     {
-        if (actionId == "price_check")
+        if (actionId == "toggle_overlay")
+            Application.Current?.Dispatcher.InvokeAsync(() => ToggleMainOverlayRequested?.Invoke(this, EventArgs.Empty));
+        else if (actionId == "price_check")
             _ = TriggerInGamePriceCheckAsync();
         else if (actionId == "toggle_hud")
             Application.Current?.Dispatcher.InvokeAsync(() => ToggleHudRequested?.Invoke(this, EventArgs.Empty));
@@ -1703,6 +1719,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private void ToggleMainOverlay() => ToggleMainOverlayRequested?.Invoke(this, EventArgs.Empty);
+
+    public void ReturnFocusToPoE2() => OverlayWindowHelper.FocusGameWindow(_gameTracker.LastKnownGameWindowHandle);
+
+    public (int Left, int Top, int Width, int Height)? GetLastKnownPoE2Bounds() => _gameTracker.LastKnownGameBounds;
+
+    [RelayCommand]
     private void SaveSettings()
     {
         Settings = new AppSettings(
@@ -1717,7 +1740,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             OcrScanHotkey: OcrScanHotkey.Trim(),
             WellOfSoulsHotkey: WellOfSoulsHotkey.Trim(),
             RitualScanHotkey: RitualScanHotkey.Trim(),
-            Theme: SelectedTheme?.Name ?? "Velvet Sunset");
+            Theme: SelectedTheme?.Name ?? "Velvet Sunset",
+            OverlayToggleHotkey: string.IsNullOrWhiteSpace(OverlayToggleHotkey) ? "Shift+Space" : OverlayToggleHotkey.Trim(),
+            OverlayOpacity: Math.Clamp(OverlayOpacity, 0.55, 1.0),
+            AlwaysOnTopOverlay: AlwaysOnTopOverlay);
 
         _db.SaveSettings(Settings);
 

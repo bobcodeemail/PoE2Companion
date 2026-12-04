@@ -35,6 +35,8 @@ public sealed class GameWindowTracker : IDisposable
     public event EventHandler<GameWindowState>? StateChanged;
 
     public GameWindowState CurrentState => _lastState;
+    public IntPtr LastKnownGameWindowHandle { get; private set; } = IntPtr.Zero;
+    public (int Left, int Top, int Width, int Height)? LastKnownGameBounds { get; private set; }
 
     public void Start()
     {
@@ -63,6 +65,8 @@ public sealed class GameWindowTracker : IDisposable
 
         if (isPoE && NativeMethods.GetWindowRect(hwnd, out var rect))
         {
+            LastKnownGameWindowHandle = hwnd;
+            LastKnownGameBounds = (rect.Left, rect.Top, rect.Width, rect.Height);
             UpdateState(new GameWindowState(true, hwnd, exePath, rect.Left, rect.Top, rect.Width, rect.Height));
         }
         else
