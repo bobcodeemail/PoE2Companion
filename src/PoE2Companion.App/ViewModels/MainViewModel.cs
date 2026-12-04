@@ -22,6 +22,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly SpeedrunTimerService _speedrunTimer = new();
     private readonly GggTradeClient _tradeClient = new();
     private readonly PoeNinjaClient _ninjaClient = new();
+    private readonly GitHubAutoUpdaterService _updater = new();
+    private GitHubReleaseInfo? _availableRelease;
     private readonly WellOfSoulsMatcherService _wellOfSoulsMatcher = new();
     private readonly Poe2DbModifiersClient _poe2DbClient = new();
     private readonly CraftingOutcomePreviewService _craftingService = new();
@@ -68,6 +70,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OverlayToggleHotkey = string.IsNullOrWhiteSpace(Settings.OverlayToggleHotkey) ? "Shift+Space" : Settings.OverlayToggleHotkey;
         OverlayOpacity = Math.Clamp(Settings.OverlayOpacity <= 0 ? 0.94 : Settings.OverlayOpacity, 0.55, 1.0);
         AlwaysOnTopOverlay = Settings.AlwaysOnTopOverlay;
+        GitHubRepo = string.IsNullOrWhiteSpace(Settings.GitHubRepo) ? "bobcodeemail/PoE2Companion" : Settings.GitHubRepo;
+        GitHubToken = Settings.GitHubToken ?? string.Empty;
+        AutoCheckUpdates = Settings.AutoCheckUpdates;
+        CurrentVersionDisplay = $"v{GitHubAutoUpdaterService.GetCurrentAppVersion()}";
 
         foreach (var theme in ThemeManager.AvailableThemes)
             AvailableThemes.Add(theme);
@@ -152,6 +158,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double _overlayOpacity = 0.94;
     [ObservableProperty] private bool _alwaysOnTopOverlay = true;
     [ObservableProperty] private string _overlayOpacityPercentText = "94%";
+
+    // GitHub Auto-Updater state
+    [ObservableProperty] private string _currentVersionDisplay = "v1.0.0";
+    [ObservableProperty] private string _gitHubRepo = "bobcodeemail/PoE2Companion";
+    [ObservableProperty] private string _gitHubToken = string.Empty;
+    [ObservableProperty] private bool _autoCheckUpdates = true;
+    [ObservableProperty] private bool _isUpdateAvailable;
+    [ObservableProperty] private bool _isDownloadingUpdate;
+    [ObservableProperty] private string _updateButtonLabel = "Install Update";
+    [ObservableProperty] private string _updateStatusText = "Not checked yet.";
 
     partial void OnOverlayOpacityChanged(double value)
     {
@@ -400,6 +416,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _ = LoadLeaguesAsync();
         _ = RefreshEconomyAsync();
         _ = _tradeClient.EnsureStatsLoadedAsync();
+        if (AutoCheckUpdates)
+            _ = CheckForUpdatesAsync();
     }
 
     private async Task LoadLeaguesAsync()
@@ -1797,6 +1815,84 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         });
     }
 
+    // --- GitHub Auto-Updater ---
+    [RelayCommand]
+    private async Task CheckForUpdatesAsync()
+    {
+        UpdateStatusText = $"Checking GitHub Releases ({GitHubRepo})...";
+        var result = await _updater.CheckForUpdatesAsync(GitHubRepo, GitHubToken);
+
+        await Application.Current.Dispatcher.InvokeAsync(() =>
+        {
+            _availableRelease = result.LatestRelease;
+            IsUpdateAvailable = result.IsUpdateAvailable && result.LatestRelease is not null;
+            UpdateStatusText = result.StatusMessage;
+            UpdateButtonLabel = IsUpdateAvailable && result.LatestRelease is not null
+                ? $"Update to {result.LatestRelease.TagName}"
+                : "Install Update";
+        });
+    }
+
+    [RelayCommand]
+    private async Task DownloadAndInstallUpdateAsync()
+    {
+        if (IsDownloadingUpdate)
+            return;
+
+        if (_availableRelease is null)
+        {
+            await CheckForUpdatesAsync();
+            if (_availableRelease is null || !IsUpdateAvailable)
+                return;
+        }
+
+        IsDownloadingUpdate = true;
+        UpdateButtonLabel = "Downloading 0%...";
+        UpdateStatusText = $"Downloading {_availableRelease.TagName} ({_availableRelease.AssetName ?? "PoE2Companion.exe"})...";
+
+        try
+        {
+            var progress = new Progress<double>(p =>
+            {
+                int pct = (int)Math.Round(p * 100);
+                UpdateButtonLabel = $"Downloading {pct}%...";
+                UpdateStatusText = $"Downloading {_availableRelease.TagName}... {pct}%";
+            });
+
+            var downloadedPath = await _updater.DownloadReleaseExecutableAsync(_availableRelease, GitHubToken, progress);
+
+            if (_updater.LaunchSelfUpdateAndRestart(downloadedPath, out var msg))
+            {
+                UpdateStatusText = msg;
+                Application.Current?.Shutdown();
+            }
+            else
+            {
+                UpdateStatusText = msg;
+                UpdateButtonLabel = $"Downloaded {_availableRelease.TagName}";
+            }
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText = $"Update download failed: {ex.Message}";
+            UpdateButtonLabel = _availableRelease is not null ? $"Retry {_availableRelease.TagName}" : "Install Update";
+        }
+        finally
+        {
+            IsDownloadingUpdate = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenLatestReleasePage()
+    {
+        var url = _availableRelease?.HtmlUrl;
+        if (string.IsNullOrWhiteSpace(url))
+            url = $"https://github.com/{GitHubRepo.Trim().Trim('/')}/releases";
+
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
+
     [RelayCommand]
     private void ToggleMainOverlay() => ToggleMainOverlayRequested?.Invoke(this, EventArgs.Empty);
 
@@ -1822,7 +1918,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Theme: SelectedTheme?.Name ?? "Velvet Sunset",
             OverlayToggleHotkey: string.IsNullOrWhiteSpace(OverlayToggleHotkey) ? "Shift+Space" : OverlayToggleHotkey.Trim(),
             OverlayOpacity: Math.Clamp(OverlayOpacity, 0.55, 1.0),
-            AlwaysOnTopOverlay: AlwaysOnTopOverlay);
+            AlwaysOnTopOverlay: AlwaysOnTopOverlay,
+            GitHubRepo: string.IsNullOrWhiteSpace(GitHubRepo) ? "bobcodeemail/PoE2Companion" : GitHubRepo.Trim(),
+            GitHubToken: string.IsNullOrWhiteSpace(GitHubToken) ? null : GitHubToken.Trim(),
+            AutoCheckUpdates: AutoCheckUpdates);
 
         _db.SaveSettings(Settings);
 

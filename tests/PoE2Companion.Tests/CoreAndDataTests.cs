@@ -703,4 +703,42 @@ public sealed class CoreAndDataTests
         Assert.Equal("Tablet", tablets[0].GroupName);
         Assert.Equal(8, tablets[0].Items.Count);
     }
+
+    [Fact]
+    public void GitHubAutoUpdater_ComparesVersionsParsesReleaseAndBuildsSafeSwapScript()
+    {
+        Assert.True(GitHubAutoUpdaterService.IsNewerVersion("1.0.0", "v1.0.1"));
+        Assert.True(GitHubAutoUpdaterService.IsNewerVersion("1.0.9+abc123", "v1.0.10"));
+        Assert.False(GitHubAutoUpdaterService.IsNewerVersion("1.0.5", "v1.0.5"));
+        Assert.False(GitHubAutoUpdaterService.IsNewerVersion("1.1.0", "v1.0.9"));
+
+        const string releaseJson = """
+            {
+              "tag_name": "v1.0.4",
+              "name": "PoE2Companion v1.0.4",
+              "html_url": "https://github.com/bobcodeemail/PoE2Companion/releases/tag/v1.0.4",
+              "body": "Latest build",
+              "published_at": "2026-12-04T13:55:00Z",
+              "assets": [
+                {
+                  "name": "PoE2Companion.exe",
+                  "url": "https://api.github.com/repos/bobcodeemail/PoE2Companion/releases/assets/999",
+                  "browser_download_url": "https://github.com/bobcodeemail/PoE2Companion/releases/download/v1.0.4/PoE2Companion.exe",
+                  "size": 108000000
+                }
+              ]
+            }
+            """;
+
+        var rel = GitHubAutoUpdaterService.ParseLatestReleaseJson(releaseJson);
+        Assert.NotNull(rel);
+        Assert.Equal("v1.0.4", rel!.TagName);
+        Assert.Equal("PoE2Companion.exe", rel.AssetName);
+        Assert.Equal("https://api.github.com/repos/bobcodeemail/PoE2Companion/releases/assets/999", rel.AssetApiUrl);
+
+        var script = GitHubAutoUpdaterService.BuildWindowsSwapScript(1234, @"C:\Tools\PoE2Companion.exe", @"C:\Temp\new.exe");
+        Assert.Contains("set \"PID=1234\"", script);
+        Assert.Contains("move /Y \"%NEWEXE%\" \"%TARGET%\"", script);
+        Assert.Contains("start \"\" \"%TARGET%\"", script);
+    }
 }

@@ -1,0 +1,68 @@
+name: Build & Release Portable EXE
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - 'README.md'
+      - '.gitignore'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Run unit tests
+        run: dotnet test tests/PoE2Companion.Tests/PoE2Companion.Tests.csproj -c Release
+
+      - name: Compute release version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = "1.0.${{ github.run_number }}"
+          $tag = "v$v"
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          Write-Host "Building PoE2Companion $tag"
+
+      - name: Publish self-contained single-file EXE
+        shell: pwsh
+        run: |
+          dotnet publish src/PoE2Companion.App/PoE2Companion.App.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -p:Version=${{ steps.ver.outputs.version }} `
+            -p:FileVersion=${{ steps.ver.outputs.version }}.0 `
+            -p:AssemblyVersion=${{ steps.ver.outputs.version }}.0 `
+            -o dist/PoE2Companion-Portable
+
+      - name: Create GitHub Release with Portable EXE
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.ver.outputs.tag }}"
+          $title = "PoE2Companion $tag"
+          $notes = "Automated portable build from commit ``${{ github.sha }}``."
+          gh release create $tag dist/PoE2Companion-Portable/PoE2Companion.exe `
+            --title $title `
+            --notes $notes `
+            --latest

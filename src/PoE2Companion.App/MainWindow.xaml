@@ -33,6 +33,12 @@
                     MouseLeftButtonDown="OverlayHeader_MouseLeftButtonDown">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="{Binding UpdateButtonLabel}"
+                                Command="{Binding DownloadAndInstallUpdateCommand}"
+                                Style="{StaticResource PrimaryButton}"
+                                Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVis}}"
+                                Padding="10,3" FontSize="11" Margin="0,0,8,0"
+                                ToolTip="{Binding UpdateStatusText}"/>
                         <TextBlock Text="Opacity" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,5,0"/>
                         <Slider Minimum="0.55" Maximum="1.0" Value="{Binding OverlayOpacity, Mode=TwoWay}"
                                 Width="78" VerticalAlignment="Center" Margin="0,0,4,0"
@@ -92,9 +98,12 @@
                     <Button Content="Hide to Game" Click="HideToGame_Click" Style="{StaticResource PrimaryButton}" Margin="0,2,0,8"/>
                     <Button Content="Refresh Economy" Command="{Binding RefreshEconomyCommand}" Margin="0,0,0,8"/>
                     <Button Content="Clear Ritual Overlay" Command="{Binding ClearRitualOverlayCommand}" Margin="0,0,0,8"/>
+                    <Button Content="Check for Updates" Command="{Binding CheckForUpdatesCommand}" Margin="0,0,0,4"/>
+                    <TextBlock Text="{Binding UpdateStatusText}" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock Text="{Binding CurrentVersionDisplay, StringFormat='Version: {0}'}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AccentLavender}" Margin="0,0,0,3"/>
                     <TextBlock Text="{Binding OverlayToggleHotkey, StringFormat='Overlay: {0} · Ctrl+D Price'}" FontSize="10" Foreground="{DynamicResource AccentGold}" TextWrapping="Wrap" Margin="0,0,0,2"/>
                     <TextBlock Text="Alt+U Well · Alt+R Ritual" FontSize="10" Foreground="{DynamicResource AccentLavender}" TextWrapping="Wrap" Margin="0,0,0,6"/>
                     <TextBlock Text="Local SQLite:" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
@@ -1608,32 +1617,61 @@
                     </Grid.ColumnDefinitions>
 
                     <Border Grid.Column="0" Style="{StaticResource CardBorder}" Margin="0,0,8,0">
-                        <StackPanel>
-                            <TextBlock Text="General &amp; Hotkey Settings" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,10"/>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Margin="0,0,4,0">
+                                <TextBlock Text="General &amp; Hotkey Settings" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,10"/>
 
-                            <TextBlock Text="App Theme"/>
-                            <ComboBox ItemsSource="{Binding AvailableThemes}" SelectedItem="{Binding SelectedTheme}" Margin="0,4,0,2"/>
-                            <TextBlock Text="{Binding SelectedTheme.Description}" FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                <TextBlock Text="App Theme"/>
+                                <ComboBox ItemsSource="{Binding AvailableThemes}" SelectedItem="{Binding SelectedTheme}" Margin="0,4,0,2"/>
+                                <TextBlock Text="{Binding SelectedTheme.Description}" FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,10"/>
 
-                            <TextBlock Text="Full In-Game Overlay Toggle Hotkey (e.g. Shift+Space, F9)"/>
-                            <TextBox Text="{Binding OverlayToggleHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,8"/>
+                                <TextBlock Text="Full In-Game Overlay Toggle Hotkey (e.g. Shift+Space, F9)"/>
+                                <TextBox Text="{Binding OverlayToggleHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,8"/>
 
-                            <TextBlock Text="PoE 2 Client.txt Path"/>
-                            <TextBox Text="{Binding ClientLogPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,8"/>
+                                <TextBlock Text="PoE 2 Client.txt Path"/>
+                                <TextBox Text="{Binding ClientLogPath, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,8"/>
 
-                            <TextBlock Text="Price Check Hotkey"/>
-                            <TextBox Text="{Binding PriceCheckHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,8"/>
+                                <TextBlock Text="Price Check Hotkey"/>
+                                <TextBox Text="{Binding PriceCheckHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,8"/>
 
-                            <TextBlock Text="Well of Souls OCR Hotkey"/>
-                            <TextBox Text="{Binding WellOfSoulsHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,8"/>
+                                <TextBlock Text="Well of Souls OCR Hotkey"/>
+                                <TextBox Text="{Binding WellOfSoulsHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,8"/>
 
-                            <TextBlock Text="Ritual OpenCV Scan Hotkey"/>
-                            <TextBox Text="{Binding RitualScanHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
+                                <TextBlock Text="Ritual OpenCV Scan Hotkey"/>
+                                <TextBox Text="{Binding RitualScanHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
 
-                            <CheckBox Content="Enable Global Hotkeys" IsChecked="{Binding EnableGlobalHotkeys}" Margin="0,0,0,12"/>
+                                <CheckBox Content="Enable Global Hotkeys" IsChecked="{Binding EnableGlobalHotkeys}" Margin="0,0,0,12"/>
 
-                            <Button Content="Save Settings to SQLite" Command="{Binding SaveSettingsCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"/>
-                        </StackPanel>
+                                <!-- GitHub Auto-Updater Section -->
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,6">
+                                            <TextBlock Text="GitHub Auto-Updater" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding CurrentVersionDisplay}" FontSize="11" Foreground="{DynamicResource AccentLavender}"/>
+                                        </DockPanel>
+
+                                        <TextBlock Text="GitHub Repository (owner/repo)" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                                        <TextBox Text="{Binding GitHubRepo, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,6"/>
+
+                                        <TextBlock Text="GitHub Token (Optional — leave blank if signed into `gh` CLI or repo is public)" FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                        <TextBox Text="{Binding GitHubToken, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8"
+                                                 ToolTip="Optional fine-grained PAT with Contents: Read permission for private repos on other PCs"/>
+
+                                        <CheckBox Content="Check for updates automatically on startup" IsChecked="{Binding AutoCheckUpdates}" Margin="0,0,0,8"/>
+
+                                        <WrapPanel Margin="0,0,0,6">
+                                            <Button Content="Check Now" Command="{Binding CheckForUpdatesCommand}" Padding="10,4" Margin="0,0,6,4"/>
+                                            <Button Content="{Binding UpdateButtonLabel}" Command="{Binding DownloadAndInstallUpdateCommand}" Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0,0,6,4"/>
+                                            <Button Content="View Releases" Command="{Binding OpenLatestReleasePageCommand}" Padding="10,4" Margin="0,0,0,4"/>
+                                        </WrapPanel>
+
+                                        <TextBlock Text="{Binding UpdateStatusText}" FontSize="11" Foreground="{DynamicResource SuccessGreen}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Button Content="Save Settings to SQLite" Command="{Binding SaveSettingsCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </ScrollViewer>
                     </Border>
 
                     <Border Grid.Column="1" Style="{StaticResource CardBorder}" Margin="8,0,0,0">

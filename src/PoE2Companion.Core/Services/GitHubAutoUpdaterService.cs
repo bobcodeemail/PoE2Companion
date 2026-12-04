@@ -1,0 +1,384 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Reflection;
+using System.Text.Json;
+using PoE2Companion.Core.Models;
+
+namespace PoE2Companion.Core.Services;
+
+/// <summary>
+/// Checks GitHub Releases on your repository (public or private) for newer portable builds,
+/// downloads the updated PoE2Companion.exe with live progress, verifies its Windows PE header,
+/// and swaps/relaunches the portable executable cleanly.
+/// </summary>
+public sealed class GitHubAutoUpdaterService
+{
+    private readonly HttpClient _http;
+    private readonly string _updatesDir;
+
+    public GitHubAutoUpdaterService(HttpClient? httpClient = null, string? updatesDirectory = null)
+    {
+        _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+        if (!_http.DefaultRequestHeaders.UserAgent.Any())
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd("PoE2Companion-Updater/1.0");
+
+        _updatesDir = string.IsNullOrWhiteSpace(updatesDirectory)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PoE2Companion", "updates")
+            : updatesDirectory;
+    }
+
+    public static string GetCurrentAppVersion(Assembly? entryAssembly = null)
+    {
+        var asm = entryAssembly ?? Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
+        var infoVer = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(infoVer))
+        {
+            var plusIdx = infoVer.IndexOf('+');
+            return plusIdx > 0 ? infoVer[..plusIdx] : infoVer;
+        }
+
+        var v = asm.GetName().Version;
+        return v is not null ? $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}" : "1.0.0";
+    }
+
+    public static bool IsNewerVersion(string currentVersion, string latestTagOrVersion)
+    {
+        var cur = TryParseCleanVersion(currentVersion);
+        var lat = TryParseCleanVersion(latestTagOrVersion);
+
+        if (cur is not null && lat is not null)
+            return lat > cur;
+
+        return !string.Equals(
+            NormalizeVersionString(currentVersion),
+            NormalizeVersionString(latestTagOrVersion),
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static Version? TryParseCleanVersion(string? raw)
+    {
+        var clean = NormalizeVersionString(raw);
+        if (string.IsNullOrWhiteSpace(clean))
+            return null;
+
+        var parts = clean.Split('.', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1 && int.TryParse(parts[0], out var major))
+            return new Version(major, 0, 0, 0);
+
+        return Version.TryParse(clean, out var parsed)
+            ? new Version(
+                Math.Max(0, parsed.Major),
+                Math.Max(0, parsed.Minor),
+                Math.Max(0, parsed.Build),
+                Math.Max(0, parsed.Revision))
+            : null;
+    }
+
+    public static string NormalizeVersionString(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return string.Empty;
+
+        var s = raw.Trim();
+        if (s.StartsWith("v", StringComparison.OrdinalIgnoreCase))
+            s = s[1..];
+
+        int cut = s.IndexOfAny(['-', '+']);
+        if (cut > 0)
+            s = s[..cut];
+
+        return s.Trim();
+    }
+
+    public async Task<UpdateCheckResult> CheckForUpdatesAsync(
+        string gitHubRepo,
+        string? configuredToken = null,
+        string? currentVersionOverride = null,
+        CancellationToken ct = default)
+    {
+        var currentVer = string.IsNullOrWhiteSpace(currentVersionOverride)
+            ? GetCurrentAppVersion()
+            : currentVersionOverride;
+
+        var repo = string.IsNullOrWhiteSpace(gitHubRepo) ? "bobcodeemail/PoE2Companion" : gitHubRepo.Trim().Trim('/');
+        var token = ResolveAuthToken(configuredToken);
+
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/latest");
+            req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+            req.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+            if (!string.IsNullOrWhiteSpace(token))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            using var resp = await _http.SendAsync(req, ct);
+
+            if (resp.StatusCode == HttpStatusCode.NotFound)
+            {
+                var hint = string.IsNullOrWhiteSpace(token)
+                    ? $"No release found for '{repo}' (if the repo is private, sign into GitHub CLI or enter a read-only GitHub Token in Settings)."
+                    : $"No GitHub Release published yet for '{repo}'. Push to main to trigger the GitHub Actions release build.";
+                return new UpdateCheckResult(currentVer, false, null, hint);
+            }
+
+            if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                return new UpdateCheckResult(currentVer, false, null,
+                    "GitHub auth rejected (check your GitHub Token or `gh auth status`).",
+                    $"HTTP {(int)resp.StatusCode}");
+            }
+
+            if (!resp.IsSuccessStatusCode)
+            {
+                return new UpdateCheckResult(currentVer, false, null,
+                    $"Update check returned HTTP {(int)resp.StatusCode}.",
+                    $"HTTP {(int)resp.StatusCode}");
+            }
+
+            var json = await resp.Content.ReadAsStringAsync(ct);
+            var release = ParseLatestReleaseJson(json);
+            if (release is null)
+                return new UpdateCheckResult(currentVer, false, null, "Could not parse latest GitHub release.");
+
+            bool newer = IsNewerVersion(currentVer, release.TagName);
+            var msg = newer
+                ? $"Update available: {release.TagName} (you have v{currentVer})"
+                : $"Up to date (v{currentVer} · latest {release.TagName})";
+
+            return new UpdateCheckResult(currentVer, newer, release, msg);
+        }
+        catch (Exception ex)
+        {
+            return new UpdateCheckResult(currentVer, false, null, $"Update check failed: {ex.Message}", ex.Message);
+        }
+    }
+
+    public static GitHubReleaseInfo? ParseLatestReleaseJson(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        var tag = root.TryGetProperty("tag_name", out var tEl) ? tEl.GetString() : null;
+        if (string.IsNullOrWhiteSpace(tag))
+            return null;
+
+        var name = root.TryGetProperty("name", out var nEl) ? nEl.GetString() ?? tag : tag;
+        var htmlUrl = root.TryGetProperty("html_url", out var uEl) ? uEl.GetString() ?? string.Empty : string.Empty;
+        var body = root.TryGetProperty("body", out var bEl) ? bEl.GetString() ?? string.Empty : string.Empty;
+        var published = root.TryGetProperty("published_at", out var pEl) && DateTimeOffset.TryParse(pEl.GetString(), out var dt)
+            ? dt
+            : DateTimeOffset.UtcNow;
+
+        string? assetName = null;
+        string? assetApiUrl = null;
+        string? assetBrowserUrl = null;
+        long assetSize = 0;
+
+        if (root.TryGetProperty("assets", out var assetsEl) && assetsEl.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var asset in assetsEl.EnumerateArray())
+            {
+                var aName = asset.TryGetProperty("name", out var anEl) ? anEl.GetString() : null;
+                if (string.IsNullOrWhiteSpace(aName) || !aName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                assetName = aName;
+                assetApiUrl = asset.TryGetProperty("url", out var apiEl) ? apiEl.GetString() : null;
+                assetBrowserUrl = asset.TryGetProperty("browser_download_url", out var dlEl) ? dlEl.GetString() : null;
+                assetSize = asset.TryGetProperty("size", out var szEl) && szEl.ValueKind == JsonValueKind.Number ? szEl.GetInt64() : 0;
+                break;
+            }
+        }
+
+        return new GitHubReleaseInfo(tag, name, htmlUrl, assetName, assetApiUrl, assetBrowserUrl, assetSize, body, published);
+    }
+
+    /// <summary>
+    /// Downloads the release's portable PoE2Companion.exe to %LocalAppData%\PoE2Companion\updates\
+    /// and verifies it is a valid Windows PE executable.
+    /// </summary>
+    public async Task<string> DownloadReleaseExecutableAsync(
+        GitHubReleaseInfo release,
+        string? configuredToken = null,
+        IProgress<double>? progress = null,
+        CancellationToken ct = default)
+    {
+        var downloadUrl = !string.IsNullOrWhiteSpace(release.AssetApiUrl)
+            ? release.AssetApiUrl
+            : release.AssetBrowserDownloadUrl;
+
+        if (string.IsNullOrWhiteSpace(downloadUrl))
+            throw new InvalidOperationException($"Release {release.TagName} does not contain a PoE2Companion.exe asset.");
+
+        Directory.CreateDirectory(_updatesDir);
+        var stagingPath = Path.Combine(_updatesDir, $"PoE2Companion_{NormalizeVersionString(release.TagName)}.new.exe");
+        var token = ResolveAuthToken(configuredToken);
+
+        using var req = new HttpRequestMessage(HttpMethod.Get, downloadUrl);
+        if (!string.IsNullOrWhiteSpace(release.AssetApiUrl) && downloadUrl == release.AssetApiUrl)
+        {
+            req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/octet-stream"));
+            req.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+        }
+        if (!string.IsNullOrWhiteSpace(token))
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+        resp.EnsureSuccessStatusCode();
+
+        long totalBytes = resp.Content.Headers.ContentLength ?? release.AssetSizeBytes;
+        await using (var remoteStream = await resp.Content.ReadAsStreamAsync(ct))
+        await using (var fileStream = new FileStream(stagingPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+        {
+            var buffer = new byte[81920];
+            long received = 0;
+            int read;
+            while ((read = await remoteStream.ReadAsync(buffer, ct)) > 0)
+            {
+                await fileStream.WriteAsync(buffer.AsMemory(0, read), ct);
+                received += read;
+                if (totalBytes > 0)
+                    progress?.Report(Math.Clamp((double)received / totalBytes, 0, 1));
+            }
+        }
+
+        // Validate Windows PE header ('MZ') and sane file size
+        var info = new FileInfo(stagingPath);
+        if (!info.Exists || info.Length < 1024 * 1024)
+            throw new InvalidOperationException("Downloaded update file was unexpectedly small or incomplete.");
+
+        var header = new byte[2];
+        await using (var check = File.OpenRead(stagingPath))
+        {
+            _ = await check.ReadAsync(header, ct);
+        }
+        if (header[0] != 'M' || header[1] != 'Z')
+            throw new InvalidOperationException("Downloaded file is not a valid Windows executable (missing PE header).");
+
+        progress?.Report(1.0);
+        return stagingPath;
+    }
+
+    public static bool CanSelfReplaceCurrentExecutable(out string? currentExePath, out string reason)
+    {
+        currentExePath = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(currentExePath) || !File.Exists(currentExePath))
+        {
+            reason = "Could not determine current executable path.";
+            return false;
+        }
+
+        var fileName = Path.GetFileName(currentExePath);
+        if (fileName.Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            reason = "Running via `dotnet run` (dev mode). Launch the portable PoE2Companion.exe to self-update in place.";
+            return false;
+        }
+
+        if (currentExePath.Contains(@"\bin\Debug\", StringComparison.OrdinalIgnoreCase))
+        {
+            reason = "Running from a local Debug build directory. Launch the portable PoE2Companion.exe to self-update in place.";
+            return false;
+        }
+
+        reason = "Ready to replace portable executable.";
+        return true;
+    }
+
+    public static string BuildWindowsSwapScript(int currentPid, string currentExePath, string downloadedExePath)
+    {
+        var backupPath = currentExePath + ".bak";
+        return $"""
+            @echo off
+            setlocal
+            set "PID={currentPid}"
+            set "TARGET={currentExePath}"
+            set "BACKUP={backupPath}"
+            set "NEWEXE={downloadedExePath}"
+
+            :waitloop
+            tasklist /FI "PID eq %PID%" 2>NUL | find /I "%PID%" >NUL
+            if not errorlevel 1 (
+                timeout /t 1 /nobreak >NUL
+                goto waitloop
+            )
+
+            timeout /t 1 /nobreak >NUL
+            if exist "%BACKUP%" del /F /Q "%BACKUP%" >NUL 2>&1
+            move /Y "%TARGET%" "%BACKUP%" >NUL 2>&1
+            move /Y "%NEWEXE%" "%TARGET%" >NUL 2>&1
+            if errorlevel 1 (
+                if exist "%BACKUP%" move /Y "%BACKUP%" "%TARGET%" >NUL 2>&1
+                exit /b 1
+            )
+
+            start "" "%TARGET%"
+            del /F /Q "%BACKUP%" >NUL 2>&1
+            del /F /Q "%~f0" >NUL 2>&1
+            """;
+    }
+
+    /// <summary>
+    /// Writes and starts the background swap script; caller should immediately shut down the app after this returns true.
+    /// </summary>
+    public bool LaunchSelfUpdateAndRestart(string downloadedExePath, out string message)
+    {
+        if (!CanSelfReplaceCurrentExecutable(out var targetExe, out var reason) || targetExe is null)
+        {
+            message = $"{reason} Downloaded update saved at: {downloadedExePath}";
+            return false;
+        }
+
+        Directory.CreateDirectory(_updatesDir);
+        var scriptPath = Path.Combine(_updatesDir, "apply_update.cmd");
+        var script = BuildWindowsSwapScript(Environment.ProcessId, targetExe, downloadedExePath);
+        File.WriteAllText(scriptPath, script);
+
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = "cmd.exe",
+            Arguments = $"/C \"\"{scriptPath}\"\"",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WindowStyle = ProcessWindowStyle.Hidden
+        });
+
+        message = "Applying update and restarting PoE2 Companion...";
+        return true;
+    }
+
+    private static string? ResolveAuthToken(string? configuredToken)
+    {
+        if (!string.IsNullOrWhiteSpace(configuredToken))
+            return configuredToken.Trim();
+
+        // Fallback: use local GitHub CLI token if the user is already signed in via `gh auth login`
+        try
+        {
+            string ghPath = @"C:\Program Files\GitHub CLI\gh.exe";
+            if (!File.Exists(ghPath))
+                ghPath = "gh";
+
+            using var proc = Process.Start(new ProcessStartInfo
+            {
+                FileName = ghPath,
+                Arguments = "auth token",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            });
+
+            if (proc is null)
+                return null;
+
+            var output = proc.StandardOutput.ReadToEnd().Trim();
+            proc.WaitForExit(2000);
+            return proc.ExitCode == 0 && !string.IsNullOrWhiteSpace(output) ? output : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+}

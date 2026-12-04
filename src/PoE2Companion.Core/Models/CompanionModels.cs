@@ -179,7 +179,10 @@ public sealed record AppSettings(
     string Theme = "Velvet Sunset",
     string OverlayToggleHotkey = "Shift+Space",
     double OverlayOpacity = 0.94,
-    bool AlwaysOnTopOverlay = true)
+    bool AlwaysOnTopOverlay = true,
+    string GitHubRepo = "bobcodeemail/PoE2Companion",
+    string? GitHubToken = null,
+    bool AutoCheckUpdates = true)
 {
     public static AppSettings Default => new(
         League: "Standard",
@@ -196,5 +199,26 @@ public sealed record AppSettings(
         Theme: "Velvet Sunset",
         OverlayToggleHotkey: "Shift+Space",
         OverlayOpacity: 0.94,
-        AlwaysOnTopOverlay: true);
+        AlwaysOnTopOverlay: true,
+        GitHubRepo: "bobcodeemail/PoE2Companion",
+        GitHubToken: null,
+        AutoCheckUpdates: true);
 }
+
+public sealed record GitHubReleaseInfo(
+    string TagName,
+    string ReleaseName,
+    string HtmlUrl,
+    string? AssetName,
+    string? AssetApiUrl,
+    string? AssetBrowserDownloadUrl,
+    long AssetSizeBytes,
+    string ReleaseNotes,
+    DateTimeOffset PublishedAtUtc);
+
+public sealed record UpdateCheckResult(
+    string CurrentVersion,
+    bool IsUpdateAvailable,
+    GitHubReleaseInfo? LatestRelease,
+    string StatusMessage,
+    string? ErrorMessage = null);
