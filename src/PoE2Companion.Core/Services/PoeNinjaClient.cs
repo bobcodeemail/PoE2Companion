@@ -158,8 +158,22 @@ public sealed class PoeNinjaClient
                     : 0;
 
                 double? change = null;
-                if (line.TryGetProperty("sparkline", out var sp) && sp.TryGetProperty("totalChange", out var tc) && tc.ValueKind == JsonValueKind.Number)
-                    change = tc.GetDouble();
+                List<double>? sparkPoints = null;
+                if (line.TryGetProperty("sparkline", out var sp) && sp.ValueKind == JsonValueKind.Object)
+                {
+                    if (sp.TryGetProperty("totalChange", out var tc) && tc.ValueKind == JsonValueKind.Number)
+                        change = tc.GetDouble();
+
+                    if (sp.TryGetProperty("data", out var dataEl) && dataEl.ValueKind == JsonValueKind.Array)
+                    {
+                        sparkPoints = [];
+                        foreach (var pt in dataEl.EnumerateArray())
+                        {
+                            if (pt.ValueKind == JsonValueKind.Number)
+                                sparkPoints.Add(pt.GetDouble());
+                        }
+                    }
+                }
 
                 double divineVal = primaryIsDivine ? primaryVal : (divineInPrimary > 0 ? primaryVal / divineInPrimary : 0);
                 double exaltedVal = primaryIsDivine ? primaryVal * exaltedPerPrimary : primaryVal;
@@ -173,7 +187,8 @@ public sealed class PoeNinjaClient
                     ChaosValue: Math.Round(chaosVal, 2),
                     Change24hPercent: change,
                     FetchedAtUtc: now,
-                    IconUrl: iconUrl));
+                    IconUrl: iconUrl,
+                    SparklinePercentPoints: sparkPoints));
             }
         }
 
@@ -199,17 +214,98 @@ public sealed class PoeNinjaClient
             : $"{PoeCdnOrigin}/{rawImage}";
     }
 
+    /// <summary>
+    /// Reconstructs the 7-day price series (in Exalted or Divine) from poe.ninja's relative percentage sparkline points.
+    /// </summary>
+    public static IReadOnlyList<double> ReconstructSevenDayPrices(EconomyRate rate, bool inDivine = false)
+    {
+        double current = inDivine ? rate.DivineValue : rate.ExaltedValue;
+        if (current <= 0)
+            return [];
+
+        var pct = rate.SparklinePercentPoints;
+        if (pct is null || pct.Count < 2)
+            return [current, current, current, current, current, current, current];
+
+        double lastFactor = 1.0 + (pct[^1] / 100.0);
+        if (lastFactor <= 0.01)
+            lastFactor = 0.01;
+
+        double baseline = current / lastFactor;
+        var prices = new List<double>(pct.Count);
+        foreach (var p in pct)
+        {
+            double factor = Math.Max(0.01, 1.0 + (p / 100.0));
+            prices.Add(Math.Round(baseline * factor, inDivine ? 4 : 2));
+        }
+        return prices;
+    }
+
+    /// <summary>
+    /// Computes how much of every other currency equals 1 (and <paramref name="amount"/>) of <paramref name="selected"/>.
+    /// </summary>
+    public static IReadOnlyList<CurrencyCrossRate> ComputeCrossRates(
+        EconomyRate selected,
+        IReadOnlyList<EconomyRate> allRates,
+        double amount = 1.0)
+    {
+        double safeAmt = amount > 0 ? amount : 1.0;
+        double selVal = selected.DivineValue > 0 ? selected.DivineValue : selected.ExaltedValue;
+        bool useDivine = selected.DivineValue > 0;
+        if (selVal <= 0)
+            return [];
+
+        var list = new List<CurrencyCrossRate>();
+        foreach (var other in allRates)
+        {
+            if (other.Name.Equals(selected.Name, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            double otherVal = useDivine ? other.DivineValue : other.ExaltedValue;
+            if (otherVal <= 0)
+                continue;
+
+            double perOne = selVal / otherVal;
+            double forAmount = perOne * safeAmt;
+            double inverse = otherVal / selVal;
+
+            list.Add(new CurrencyCrossRate(other.Name, other.IconUrl, perOne, forAmount, inverse));
+        }
+
+        // Put major base currencies (Divine, Exalted, Chaos, Vaal, Alchemy, Regal, Annul) first, then highest value
+        static int Priority(string name) => name.ToLowerInvariant() switch
+        {
+            "divine orb" => 0,
+            "exalted orb" => 1,
+            "chaos orb" => 2,
+            "mirror of kalandra" => 3,
+            "orb of annulment" => 4,
+            "vaal orb" => 5,
+            "orb of alchemy" => 6,
+            "regal orb" => 7,
+            _ => 10
+        };
+
+        return list
+            .OrderBy(r => Priority(r.TargetName))
+            .ThenBy(r => r.PerOneSelected)
+            .ToList();
+    }
+
     private static IReadOnlyList<EconomyRate> GetFallbackRates()
     {
         var now = DateTimeOffset.UtcNow;
         return
         [
             new EconomyRate("Divine Orb", "Currency", 100.0, 1.0, 25.0, 0.0, now,
-                "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lNb2RWYWx1ZXMiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/2986e220b3/CurrencyModValues.png"),
+                "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lNb2RWYWx1ZXMiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/2986e220b3/CurrencyModValues.png",
+                [-4.0, -2.5, -1.0, 1.2, 2.0, 0.5, 0.0]),
             new EconomyRate("Chaos Orb", "Currency", 4.0, 0.04, 1.0, 0.0, now,
-                "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lSZXJvbGxSYXJlIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/c0ca392a78/CurrencyRerollRare.png"),
+                "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lSZXJvbGxSYXJlIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/c0ca392a78/CurrencyRerollRare.png",
+                [2.0, 1.5, 0.0, -1.0, -0.5, 0.2, 0.0]),
             new EconomyRate("Exalted Orb", "Currency", 1.0, 0.01, 0.25, 0.0, now,
-                "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lBZGRNb2RUb1JhcmUiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/ad7c366789/CurrencyAddModToRare.png")
+                "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lBZGRNb2RUb1JhcmUiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/ad7c366789/CurrencyAddModToRare.png",
+                [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
         ];
     }
 }

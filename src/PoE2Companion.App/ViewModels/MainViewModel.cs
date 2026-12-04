@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -185,6 +186,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _economySearchFilter = string.Empty;
     [ObservableProperty] private string _economyStatusText = "Loading poe.ninja rates...";
 
+    // Economy Graph & Any-Currency Cross-Rate Converter state
+    [ObservableProperty] private EconomyRate? _selectedEconomyCurrency;
+    [ObservableProperty] private EconomyRate? _selectedTargetCurrency;
+    [ObservableProperty] private string _economyConvertAmountText = "1";
+    [ObservableProperty] private string _economyConvertedHeadline = "Select a currency to convert";
+    [ObservableProperty] private bool _economyGraphInDivine;
+    [ObservableProperty] private string _economyGraphUnitLabel = "Showing 7-Day Price in Exalted (Click to switch to Divine)";
+    [ObservableProperty] private string _economyGraphTitle = "7-Day Price Trend";
+    [ObservableProperty] private string _economyGraphChangeBadge = "0.0%";
+    [ObservableProperty] private bool _economyGraphIsPositive = true;
+    [ObservableProperty] private string _economyGraphMaxLabel = "—";
+    [ObservableProperty] private string _economyGraphMidLabel = "—";
+    [ObservableProperty] private string _economyGraphMinLabel = "—";
+    [ObservableProperty] private PointCollection _economyGraphLinePoints = [];
+    [ObservableProperty] private PointCollection _economyGraphAreaPoints = [];
+    [ObservableProperty] private string _economyCrossRateHeader = "Value in Other Currencies";
+
     // Price check state
     [ObservableProperty] private string _itemInputText = string.Empty;
     [ObservableProperty] private ParsedItem? _parsedItem;
@@ -283,6 +301,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<string> AvailableLeagues { get; } = [];
     public ObservableCollection<string> EconomyLeagues { get; } = [];
     public ObservableCollection<EconomyRate> EconomyRates { get; } = [];
+    public ObservableCollection<EconomyRate> AllEconomyCurrencies { get; } = [];
+    public ObservableCollection<CurrencyCrossRate> SelectedCurrencyCrossRates { get; } = [];
+    public ObservableCollection<EconomyChartDot> EconomyGraphDots { get; } = [];
     public ObservableCollection<TradeListing> TradeListings { get; } = [];
     public ObservableCollection<ParsedMod> ParsedItemMods { get; } = [];
     public ObservableCollection<PriceCheckModFilterItem> PriceCheckModFilters { get; } = [];
@@ -391,6 +412,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     partial void OnEconomySearchFilterChanged(string value) => ApplyEconomyFilter();
+    partial void OnSelectedEconomyCurrencyChanged(EconomyRate? value) => RebuildSelectedCurrencyAnalytics();
+    partial void OnSelectedTargetCurrencyChanged(EconomyRate? value) => UpdateCurrencyPairHeadline();
+    partial void OnEconomyConvertAmountTextChanged(string value) => RebuildSelectedCurrencyAnalytics();
+    partial void OnEconomyGraphInDivineChanged(bool value) => RebuildSelectedCurrencyAnalytics();
     partial void OnCraftingBaseSearchTextChanged(string value) => ApplyCraftingBaseSearchFilter();
     partial void OnSimBaseSearchTextChanged(string value) => ApplySimBaseSearchFilter();
     partial void OnRegexIncludeInputChanged(string value) => RebuildRegexPreview();
@@ -564,6 +589,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         var rates = await _ninjaClient.FetchCurrencyRatesAsync(targetLeague);
         _allEconomyRates = rates.ToList();
+
+        var prevSelectedName = SelectedEconomyCurrency?.Name;
+        var prevTargetName = SelectedTargetCurrency?.Name;
+
+        AllEconomyCurrencies.Clear();
+        foreach (var r in _allEconomyRates)
+            AllEconomyCurrencies.Add(r);
+
         ApplyEconomyFilter();
 
         var divine = rates.FirstOrDefault(r => r.Name.Equals("Divine Orb", StringComparison.OrdinalIgnoreCase))
@@ -574,7 +607,147 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             DivineRateSummary = $"1 Divine ≈ {divine.ExaltedValue:0.#} Exalted ({targetLeague})";
         }
 
+        SelectedEconomyCurrency = _allEconomyRates.FirstOrDefault(r => r.Name.Equals(prevSelectedName, StringComparison.OrdinalIgnoreCase))
+            ?? divine
+            ?? _allEconomyRates.FirstOrDefault();
+
+        SelectedTargetCurrency = _allEconomyRates.FirstOrDefault(r => r.Name.Equals(prevTargetName, StringComparison.OrdinalIgnoreCase))
+            ?? _allEconomyRates.FirstOrDefault(r => r.Name.Equals("Exalted Orb", StringComparison.OrdinalIgnoreCase))
+            ?? _allEconomyRates.FirstOrDefault(r => r.Name != SelectedEconomyCurrency?.Name);
+
+        RebuildSelectedCurrencyAnalytics();
         EconomyStatusText = $"{_allEconomyRates.Count} currencies loaded from poe.ninja ({targetLeague})";
+    }
+
+    [RelayCommand]
+    private void ToggleEconomyGraphUnit() => EconomyGraphInDivine = !EconomyGraphInDivine;
+
+    [RelayCommand]
+    private void SwapEconomyCurrencies()
+    {
+        if (SelectedEconomyCurrency is null || SelectedTargetCurrency is null)
+            return;
+
+        var oldFrom = SelectedEconomyCurrency;
+        var oldTo = SelectedTargetCurrency;
+        SelectedEconomyCurrency = oldTo;
+        SelectedTargetCurrency = oldFrom;
+    }
+
+    private double ParseEconomyConvertAmount() =>
+        double.TryParse(EconomyConvertAmountText, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var amt) && amt > 0
+            ? amt
+            : 1.0;
+
+    private void UpdateCurrencyPairHeadline()
+    {
+        if (SelectedEconomyCurrency is null || SelectedTargetCurrency is null)
+        {
+            EconomyConvertedHeadline = "Pick two currencies to convert.";
+            return;
+        }
+
+        double amt = ParseEconomyConvertAmount();
+        double fromVal = SelectedEconomyCurrency.DivineValue > 0 ? SelectedEconomyCurrency.DivineValue : SelectedEconomyCurrency.ExaltedValue;
+        double toVal = SelectedEconomyCurrency.DivineValue > 0 ? SelectedTargetCurrency.DivineValue : SelectedTargetCurrency.ExaltedValue;
+        if (fromVal <= 0 || toVal <= 0)
+        {
+            EconomyConvertedHeadline = "Rate unavailable for selected pair.";
+            return;
+        }
+
+        double converted = (fromVal / toVal) * amt;
+        string fmt = converted >= 1000 ? $"{converted:N0}" : converted >= 10 ? $"{converted:0.##}" : $"{converted:0.####}";
+        EconomyConvertedHeadline = $"{amt:0.##} {SelectedEconomyCurrency.Name} = {fmt} {SelectedTargetCurrency.Name}";
+    }
+
+    private void RebuildSelectedCurrencyAnalytics()
+    {
+        UpdateCurrencyPairHeadline();
+
+        if (SelectedEconomyCurrency is null)
+        {
+            SelectedCurrencyCrossRates.Clear();
+            EconomyGraphLinePoints = [];
+            EconomyGraphAreaPoints = [];
+            EconomyGraphDots.Clear();
+            return;
+        }
+
+        double amt = ParseEconomyConvertAmount();
+        var cross = PoeNinjaClient.ComputeCrossRates(SelectedEconomyCurrency, _allEconomyRates, amt);
+        SelectedCurrencyCrossRates.Clear();
+        foreach (var c in cross)
+            SelectedCurrencyCrossRates.Add(c);
+
+        EconomyCrossRateHeader = $"{amt:0.##}x {SelectedEconomyCurrency.Name} Cost in Other Currencies";
+
+        // Build 7-day price graph geometry (logical canvas 340x130)
+        bool useDiv = EconomyGraphInDivine;
+        string unit = useDiv ? "div" : "ex";
+        EconomyGraphUnitLabel = useDiv ? "Unit: Divine (Switch to Exalted)" : "Unit: Exalted (Switch to Divine)";
+        EconomyGraphTitle = $"{SelectedEconomyCurrency.Name} — 7-Day Trend ({unit})";
+
+        double pctChange = SelectedEconomyCurrency.Change24hPercent ?? 0;
+        EconomyGraphIsPositive = pctChange >= 0;
+        EconomyGraphChangeBadge = pctChange >= 0 ? $"+{pctChange:0.#}%" : $"{pctChange:0.#}%";
+
+        var series = PoeNinjaClient.ReconstructSevenDayPrices(SelectedEconomyCurrency, inDivine: useDiv);
+        if (series.Count < 2)
+        {
+            EconomyGraphLinePoints = [];
+            EconomyGraphAreaPoints = [];
+            EconomyGraphDots.Clear();
+            EconomyGraphMaxLabel = EconomyGraphMidLabel = EconomyGraphMinLabel = "—";
+            return;
+        }
+
+        double minVal = series.Min();
+        double maxVal = series.Max();
+        double span = maxVal - minVal;
+        if (span < 0.0001)
+        {
+            minVal = Math.Max(0, minVal * 0.92);
+            maxVal = maxVal * 1.08 + 0.01;
+            span = maxVal - minVal;
+        }
+
+        string FormatAxis(double v) => v >= 1000 ? $"{v:N0}" : v >= 10 ? $"{v:0.#}" : $"{v:0.###}";
+        EconomyGraphMaxLabel = $"{FormatAxis(maxVal)} {unit}";
+        EconomyGraphMidLabel = $"{FormatAxis((maxVal + minVal) / 2.0)} {unit}";
+        EconomyGraphMinLabel = $"{FormatAxis(minVal)} {unit}";
+
+        const double leftPad = 8;
+        const double rightPad = 8;
+        const double topPad = 10;
+        const double bottomPad = 12;
+        const double canvasW = 340;
+        const double canvasH = 130;
+        double plotW = canvasW - leftPad - rightPad;
+        double plotH = canvasH - topPad - bottomPad;
+
+        var linePts = new PointCollection();
+        var areaPts = new PointCollection { new Point(leftPad, topPad + plotH) };
+        EconomyGraphDots.Clear();
+
+        for (int i = 0; i < series.Count; i++)
+        {
+            double x = leftPad + (plotW * i / (series.Count - 1));
+            double normY = (series[i] - minVal) / span;
+            double y = topPad + plotH - (normY * plotH);
+
+            var pt = new Point(x, y);
+            linePts.Add(pt);
+            areaPts.Add(pt);
+
+            int daysAgo = series.Count - 1 - i;
+            string dayLabel = daysAgo == 0 ? "Today" : $"{daysAgo}d ago";
+            EconomyGraphDots.Add(new EconomyChartDot(x - 3.5, y - 3.5, $"{dayLabel}: {FormatAxis(series[i])} {unit}"));
+        }
+
+        areaPts.Add(new Point(leftPad + plotW, topPad + plotH));
+        EconomyGraphLinePoints = linePts;
+        EconomyGraphAreaPoints = areaPts;
     }
 
     private void ApplyEconomyFilter()
@@ -2008,6 +2181,8 @@ public sealed partial class PriceCheckModFilterItem : ObservableObject
         return new TradeStatFilterSpec(StatId!, min, max);
     }
 }
+
+public sealed record EconomyChartDot(double Left, double Top, string TooltipText);
 
 public sealed record PriceCheckPopupEventArgs(
     ParsedItem Item,

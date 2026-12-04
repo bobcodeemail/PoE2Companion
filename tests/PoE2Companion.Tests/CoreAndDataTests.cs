@@ -741,4 +741,29 @@ public sealed class CoreAndDataTests
         Assert.Contains("move /Y \"%NEWEXE%\" \"%TARGET%\"", script);
         Assert.Contains("start \"\" \"%TARGET%\"", script);
     }
+
+    [Fact]
+    public void PoeNinjaClient_ReconstructsSevenDaySeriesAndComputesCrossCurrencyCosts()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var divine = new EconomyRate("Divine Orb", "Currency", 480.0, 1.0, 2.4, 20.0, now, "https://web.poecdn.com/div.png", [0.0, 5.0, 10.0, 15.0, 20.0]);
+        var exalted = new EconomyRate("Exalted Orb", "Currency", 1.0, 1.0 / 480.0, 0.005, 0.0, now, "https://web.poecdn.com/ex.png");
+        var chaos = new EconomyRate("Chaos Orb", "Currency", 200.0, 200.0 / 480.0, 1.0, 0.0, now, "https://web.poecdn.com/chaos.png");
+
+        var series = PoeNinjaClient.ReconstructSevenDayPrices(divine, inDivine: false);
+        Assert.Equal(5, series.Count);
+        Assert.Equal(400.0, series[0], precision: 1); // 480 / 1.2 = 400 baseline
+        Assert.Equal(480.0, series[^1], precision: 1);
+
+        var cross = PoeNinjaClient.ComputeCrossRates(divine, [divine, exalted, chaos], amount: 5.0);
+        Assert.Equal(2, cross.Count);
+
+        var exRow = cross.Single(c => c.TargetName == "Exalted Orb");
+        Assert.Equal(480.0, exRow.PerOneSelected, precision: 1);
+        Assert.Equal(2400.0, exRow.ForSelectedAmount, precision: 1);
+
+        var chaosRow = cross.Single(c => c.TargetName == "Chaos Orb");
+        Assert.Equal(2.4, chaosRow.PerOneSelected, precision: 2);
+        Assert.Equal(12.0, chaosRow.ForSelectedAmount, precision: 2);
+    }
 }

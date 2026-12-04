@@ -145,71 +145,266 @@
 
             <!-- 1. Overview & Economy -->
             <TabItem Header="Economy">
-                <Grid Margin="4,12,4,4">
+                <Grid Margin="4,10,4,4">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                    <!-- Top Bar: League Filter + Any-Currency Converter -->
+                    <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,0,0,10">
                         <StackPanel>
-                            <DockPanel Margin="0,0,0,6">
+                            <DockPanel Margin="0,0,0,8">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="League:" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <ComboBox ItemsSource="{Binding EconomyLeagues}" SelectedItem="{Binding SelectedEconomyLeague}" Width="180" Margin="0,0,8,0"/>
+                                    <ComboBox ItemsSource="{Binding EconomyLeagues}" SelectedItem="{Binding SelectedEconomyLeague}" Width="175" Margin="0,0,8,0"/>
                                     <Button Content="Refresh" Command="{Binding RefreshEconomyCommand}" Padding="10,5"/>
                                 </StackPanel>
                                 <StackPanel>
-                                    <TextBlock Text="Live Currency Exchange (poe.ninja)" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}"/>
-                                    <TextBlock Text="{Binding DivineRateSummary}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                                    <TextBlock Text="Live Currency Exchange &amp; Converter (poe.ninja)" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}"/>
+                                    <TextBlock Text="{Binding DivineRateSummary}" FontSize="14.5" FontWeight="SemiBold" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </DockPanel>
 
-                            <DockPanel Margin="0,4,0,0">
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Search Currency:" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBox Text="{Binding EconomySearchFilter, UpdateSourceTrigger=PropertyChanged}" Width="190" Padding="7,4"
-                                             ToolTip="Filter currencies by name or category (e.g. Divine, Chaos, Omen, Vaal)"/>
-                                </StackPanel>
+                            <!-- Any-Currency Converter Row -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="72"/>
+                                    <ColumnDefinition Width="1.25*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="1.25*"/>
+                                    <ColumnDefinition Width="1.4*"/>
+                                </Grid.ColumnDefinitions>
 
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Divines:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <TextBox Text="{Binding DivineToConvert, UpdateSourceTrigger=PropertyChanged}" Width="80"/>
-                                    <TextBlock Text="=" VerticalAlignment="Center" Margin="10,0"/>
-                                    <TextBlock Text="{Binding ConvertedExaltedText}" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </DockPanel>
+                                <TextBox Grid.Column="0" Text="{Binding EconomyConvertAmountText, UpdateSourceTrigger=PropertyChanged}"
+                                         Margin="0,0,6,0" ToolTip="Amount of selected currency"/>
+
+                                <ComboBox Grid.Column="1" ItemsSource="{Binding AllEconomyCurrencies}" SelectedItem="{Binding SelectedEconomyCurrency}" Margin="0,0,6,0">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Image Source="{Binding IconUrl}" Width="18" Height="18" Margin="0,0,6,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+
+                                <Button Grid.Column="2" Content="⇄" Command="{Binding SwapEconomyCurrenciesCommand}" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Swap source and target currencies"/>
+
+                                <ComboBox Grid.Column="3" ItemsSource="{Binding AllEconomyCurrencies}" SelectedItem="{Binding SelectedTargetCurrency}" Margin="0,0,10,0">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Image Source="{Binding IconUrl}" Width="18" Height="18" Margin="0,0,6,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+
+                                <Border Grid.Column="4" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="6" Padding="10,5">
+                                    <TextBlock Text="{Binding EconomyConvertedHeadline}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding EconomyConvertedHeadline}"/>
+                                </Border>
+                            </Grid>
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Row="1" Style="{StaticResource CardBorder}">
-                        <DockPanel>
-                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                                <TextBlock Text="Currency Exchange Snapshot" FontWeight="SemiBold"/>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding EconomyStatusText}" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                    <!-- Bottom Split: Left Currency Table | Right 7-Day Graph + Cost in Other Currencies -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.15*"/>
+                            <ColumnDefinition Width="1.05*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left: Searchable Currency Table (click any row to inspect its graph & cross-rates!) -->
+                        <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,0,6,0">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="All Currencies (Click to Inspect)" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding EconomyStatusText}" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                                    </StackPanel>
+                                    <TextBox DockPanel.Dock="Right" Text="{Binding EconomySearchFilter, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="165" Padding="7,4" VerticalAlignment="Center"
+                                             ToolTip="Search currencies by name or category"/>
+                                </DockPanel>
+                                <DataGrid ItemsSource="{Binding EconomyRates}"
+                                          SelectedItem="{Binding SelectedEconomyCurrency, Mode=TwoWay}"
+                                          AutoGenerateColumns="False" IsReadOnly="True"
+                                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderThickness="0" RowHeight="30">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="Currency" Width="2.1*" SortMemberPath="Name">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Image Source="{Binding IconUrl}" Width="22" Height="22" Margin="0,0,8,0"
+                                                               RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="Divine" Binding="{Binding DivineValue, StringFormat={}{0:0.####}}" Width="0.9*"/>
+                                        <DataGridTextColumn Header="Exalted" Binding="{Binding ExaltedValue, StringFormat={}{0:0.##}}" Width="0.9*"/>
+                                        <DataGridTextColumn Header="Chaos" Binding="{Binding ChaosValue, StringFormat={}{0:0.##}}" Width="0.8*"/>
+                                        <DataGridTextColumn Header="7d %" Binding="{Binding Change24hPercent, StringFormat={}{0:0.#}%}" Width="0.75*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
                             </DockPanel>
-                            <DataGrid ItemsSource="{Binding EconomyRates}" AutoGenerateColumns="False" IsReadOnly="True"
-                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderThickness="0" RowHeight="30">
-                                <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="Currency" Width="2.2*" SortMemberPath="Name">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <Image Source="{Binding IconUrl}" Width="22" Height="22" Margin="0,0,8,0"
-                                                           RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="Divine" Binding="{Binding DivineValue, StringFormat={}{0:0.####}}" Width="*"/>
-                                    <DataGridTextColumn Header="Exalted" Binding="{Binding ExaltedValue, StringFormat={}{0:0.##}}" Width="*"/>
-                                    <DataGridTextColumn Header="Chaos" Binding="{Binding ChaosValue, StringFormat={}{0:0.##}}" Width="*"/>
-                                    <DataGridTextColumn Header="24h %" Binding="{Binding Change24hPercent, StringFormat={}{0:0.#}%}" Width="0.8*"/>
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </DockPanel>
-                    </Border>
+                        </Border>
+
+                        <!-- Right: 7-Day Price Graph (Top) + Selected Currency Cost in Other Currencies (Bottom) -->
+                        <Grid Grid.Column="1" Margin="6,0,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="225"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- 7-Day Price Trend Graph Card -->
+                            <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,0,0,8">
+                                <DockPanel>
+                                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border CornerRadius="4" Padding="6,2" Margin="0,0,6,0">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#FF16543D"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding EconomyGraphIsPositive}" Value="False">
+                                                                <Setter Property="Background" Value="#FF7A2438"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding EconomyGraphChangeBadge}" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                            </Border>
+                                            <Button Content="{Binding EconomyGraphUnitLabel}" Command="{Binding ToggleEconomyGraphUnitCommand}" Padding="8,2" FontSize="10.5"/>
+                                        </StackPanel>
+
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Image Source="{Binding SelectedEconomyCurrency.IconUrl}" Width="22" Height="22" Margin="0,0,7,0"
+                                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            <TextBlock Text="{Binding EconomyGraphTitle}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </DockPanel>
+
+                                    <!-- X-Axis Labels -->
+                                    <DockPanel DockPanel.Dock="Bottom" Margin="64,4,4,0">
+                                        <TextBlock DockPanel.Dock="Left" Text="6d ago" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="Today" FontSize="10" Foreground="{DynamicResource AccentLavender}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="3d ago" FontSize="10" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
+                                    </DockPanel>
+
+                                    <!-- Y-Axis + Vector Chart -->
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="62"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <Grid Grid.Column="0" Margin="0,4,6,4">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="*"/>
+                                                <RowDefinition Height="*"/>
+                                                <RowDefinition Height="*"/>
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Grid.Row="0" Text="{Binding EconomyGraphMaxLabel}" FontSize="10" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                                            <TextBlock Grid.Row="1" Text="{Binding EconomyGraphMidLabel}" FontSize="10" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Row="2" Text="{Binding EconomyGraphMinLabel}" FontSize="10" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                                        </Grid>
+
+                                        <Border Grid.Column="1" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="6" Padding="2">
+                                            <Viewbox Stretch="Fill">
+                                                <Canvas Width="340" Height="130">
+                                                    <!-- Horizontal Grid Lines -->
+                                                    <Line X1="8" Y1="10" X2="332" Y2="10" Stroke="{DynamicResource GridLineH}" StrokeThickness="1" StrokeDashArray="3 3"/>
+                                                    <Line X1="8" Y1="64" X2="332" Y2="64" Stroke="{DynamicResource GridLineH}" StrokeThickness="1" StrokeDashArray="3 3"/>
+                                                    <Line X1="8" Y1="118" X2="332" Y2="118" Stroke="{DynamicResource GridLineH}" StrokeThickness="1"/>
+
+                                                    <!-- Translucent Area Fill -->
+                                                    <Polygon Points="{Binding EconomyGraphAreaPoints}" Opacity="0.22">
+                                                        <Polygon.Style>
+                                                            <Style TargetType="Polygon">
+                                                                <Setter Property="Fill" Value="{DynamicResource SuccessGreen}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding EconomyGraphIsPositive}" Value="False">
+                                                                        <Setter Property="Fill" Value="{DynamicResource WarnRed}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Polygon.Style>
+                                                    </Polygon>
+
+                                                    <!-- Crisp Trend Line -->
+                                                    <Polyline Points="{Binding EconomyGraphLinePoints}" StrokeThickness="2.5" StrokeLineJoin="Round">
+                                                        <Polyline.Style>
+                                                            <Style TargetType="Polyline">
+                                                                <Setter Property="Stroke" Value="{DynamicResource SuccessGreen}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding EconomyGraphIsPositive}" Value="False">
+                                                                        <Setter Property="Stroke" Value="{DynamicResource WarnRed}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Polyline.Style>
+                                                    </Polyline>
+
+                                                    <!-- Hoverable Daily Data Dots -->
+                                                    <ItemsControl ItemsSource="{Binding EconomyGraphDots}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <Canvas Width="340" Height="130"/>
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemContainerStyle>
+                                                            <Style TargetType="ContentPresenter">
+                                                                <Setter Property="Canvas.Left" Value="{Binding Left}"/>
+                                                                <Setter Property="Canvas.Top" Value="{Binding Top}"/>
+                                                            </Style>
+                                                        </ItemsControl.ItemContainerStyle>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Ellipse Width="7" Height="7" Fill="#FFFFFF" Stroke="{DynamicResource AccentGold}" StrokeThickness="1.5" ToolTip="{Binding TooltipText}"/>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Canvas>
+                                            </Viewbox>
+                                        </Border>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Selected Currency Cost in Other Currencies -->
+                            <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="12,10">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="{Binding EconomyCrossRateHeader}" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,6"/>
+                                    <DataGrid ItemsSource="{Binding SelectedCurrencyCrossRates}" AutoGenerateColumns="False" IsReadOnly="True"
+                                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderThickness="0" RowHeight="28">
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn Header="Other Currency" Width="2*" SortMemberPath="TargetName">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Image Source="{Binding TargetIconUrl}" Width="20" Height="20" Margin="0,0,7,0"
+                                                                   RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding TargetName}" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="For 1x" Binding="{Binding PerOneDisplay}" Width="*"/>
+                                            <DataGridTextColumn Header="For Qty" Binding="{Binding ForAmountDisplay}" Width="*"/>
+                                            <DataGridTextColumn Header="1 Other =" Binding="{Binding InverseDisplay}" Width="*"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
                 </Grid>
             </TabItem>
 

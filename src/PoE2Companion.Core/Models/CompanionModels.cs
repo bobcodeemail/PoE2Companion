@@ -101,7 +101,32 @@ public sealed record EconomyRate(
     double ChaosValue,
     double? Change24hPercent,
     DateTimeOffset FetchedAtUtc,
-    string? IconUrl = null);
+    string? IconUrl = null,
+    IReadOnlyList<double>? SparklinePercentPoints = null)
+{
+    public override string ToString() => Name;
+}
+
+public sealed record CurrencyCrossRate(
+    string TargetName,
+    string? TargetIconUrl,
+    double PerOneSelected,
+    double ForSelectedAmount,
+    double OneTargetInSelected)
+{
+    public string PerOneDisplay => FormatRate(PerOneSelected);
+    public string ForAmountDisplay => FormatRate(ForSelectedAmount);
+    public string InverseDisplay => FormatRate(OneTargetInSelected);
+
+    private static string FormatRate(double v) => v switch
+    {
+        <= 0 => "—",
+        >= 1000 => $"{v:N0}",
+        >= 10 => $"{v:0.##}",
+        >= 1 => $"{v:0.###}",
+        _ => $"{v:0.####}"
+    };
+}
 
 public sealed record TradeListing(
     string ListingId,
