@@ -669,4 +669,393 @@ public sealed partial class MainViewModel
         RefreshCaseKpis();
         SaveCaseSimState();
     }
+
+    // =========================================================================
+    // 4. HIGHER / LOWER CARD MINIGAME (Escalating Streak Multiplier — Guess Wrong = Lose All!)
+    // =========================================================================
+    [ObservableProperty] private bool _isHiLoViewActive;
+    [ObservableProperty] private string _hiLoWagerText = "25";
+    [ObservableProperty] private bool _isHiLoRoundActive;
+    [ObservableProperty] private bool _hiLoCanCashOut;
+    [ObservableProperty] private string _hiLoCurrentCardRank = "A";
+    [ObservableProperty] private string _hiLoCurrentCardSuit = "♠";
+    [ObservableProperty] private string _hiLoCurrentCardColorHex = "#E2E8F0";
+    [ObservableProperty] private double _hiLoCurrentMultiplier = 1.0;
+    [ObservableProperty] private string _hiLoMultiplierDisplay = "1.00×";
+    [ObservableProperty] private string _hiLoCashOutLabel = "💰 CASH OUT";
+    [ObservableProperty] private string _hiLoStreakBadge = "Streak: 0";
+    [ObservableProperty] private string _hiLoStatusHeadline = "Deal a card and guess Higher or Lower! Each correct guess in a row boosts your multiplier — one wrong guess loses it all!";
+    [ObservableProperty] private string _hiLoStatusColorHex = "#64748B";
+    [ObservableProperty] private double _hiLoCardScale = 1.0;
+
+    public ObservableCollection<string> HiLoCardHistory { get; } = [];
+
+    private int _hiLoCurrentValue = 7;
+    private double _hiLoActiveWager;
+    private int _hiLoStreak;
+
+    private static (string Rank, string Suit, string Hex) FormatPlayingCard(int val, int suitIdx)
+    {
+        string rank = val switch
+        {
+            1 => "A",
+            11 => "J",
+            12 => "Q",
+            13 => "K",
+            _ => val.ToString()
+        };
+        string[] suits = ["♠", "♥", "♦", "♣"];
+        string suit = suits[suitIdx % 4];
+        string hex = (suitIdx % 4 == 1 || suitIdx % 4 == 2) ? "#EF4444" : "#F8FAFC";
+        return (rank, suit, hex);
+    }
+
+    [RelayCommand]
+    private void SetHiLoWagerPreset(string? preset)
+    {
+        if (string.IsNullOrWhiteSpace(preset)) return;
+        if (preset == "Half")
+            HiLoWagerText = Math.Max(1, Math.Round(_walletBalanceUsd / 2.0, 2)).ToString("0.##");
+        else if (preset == "AllIn")
+            HiLoWagerText = Math.Max(1, Math.Round(_walletBalanceUsd, 2)).ToString("0.##");
+        else
+            HiLoWagerText = preset;
+    }
+
+    [RelayCommand]
+    private void StartHiLoRound()
+    {
+        if (IsHiLoRoundActive)
+            return;
+
+        if (!double.TryParse(HiLoWagerText, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double wager) || wager < 1.0)
+        {
+            HiLoStatusHeadline = "Enter a valid wager ($1.00 minimum).";
+            HiLoStatusColorHex = "#EB4B4B";
+            return;
+        }
+
+        wager = Math.Round(wager, 2);
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < wager)
+        {
+            HiLoStatusHeadline = $"Insufficient Wallet Balance (Need ${wager:N2}, Have ${_walletBalanceUsd:N2}).";
+            HiLoStatusColorHex = "#EB4B4B";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+        {
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - wager), 2);
+            RefreshCaseKpis();
+        }
+
+        _hiLoActiveWager = wager;
+        _hiLoStreak = 0;
+        _hiLoCurrentValue = _caseRng.Next(1, 14);
+        var (rank, suit, hex) = FormatPlayingCard(_hiLoCurrentValue, _caseRng.Next(4));
+
+        HiLoCurrentCardRank = rank;
+        HiLoCurrentCardSuit = suit;
+        HiLoCurrentCardColorHex = hex;
+        HiLoCurrentMultiplier = 1.0;
+        HiLoMultiplierDisplay = "1.00×";
+        HiLoStreakBadge = "Streak: 0";
+        HiLoCashOutLabel = $"💰 CASH OUT (${wager:N2})";
+        HiLoCardHistory.Clear();
+        HiLoCardHistory.Add($"{rank}{suit}");
+        IsHiLoRoundActive = true;
+        HiLoCanCashOut = false;
+        HiLoStatusHeadline = $"Dealt {rank}{suit} (A=1, K=13). Will the next card be HIGHER or LOWER?";
+        HiLoStatusColorHex = "#38BDF8";
+        _caseAudio.PlayUnlock();
+    }
+
+    [RelayCommand]
+    private async Task GuessHiLoAsync(string? direction)
+    {
+        if (!IsHiLoRoundActive || string.IsNullOrWhiteSpace(direction))
+            return;
+
+        bool guessedHigher = direction.Equals("Higher", StringComparison.OrdinalIgnoreCase);
+
+        // Quick flip pop animation
+        HiLoCardScale = 0.86;
+        _caseAudio.PlayReelTick();
+        await Task.Delay(95);
+
+        int prevVal = _hiLoCurrentValue;
+        int nextVal = _caseRng.Next(1, 14);
+        var (rank, suit, hex) = FormatPlayingCard(nextVal, _caseRng.Next(4));
+
+        _hiLoCurrentValue = nextVal;
+        HiLoCurrentCardRank = rank;
+        HiLoCurrentCardSuit = suit;
+        HiLoCurrentCardColorHex = hex;
+        HiLoCardScale = 1.08;
+        HiLoCardHistory.Add($"{rank}{suit}");
+        while (HiLoCardHistory.Count > 12)
+            HiLoCardHistory.RemoveAt(0);
+
+        await Task.Delay(90);
+        HiLoCardScale = 1.0;
+
+        if (nextVal == prevVal)
+        {
+            HiLoStatusHeadline = $"TIE ({rank}{suit})! Streak preserved at {_hiLoStreak} ({HiLoCurrentMultiplier:0.00}×) — guess again!";
+            HiLoStatusColorHex = "#FACC15";
+            return;
+        }
+
+        bool correct = guessedHigher ? (nextVal > prevVal) : (nextVal < prevVal);
+        if (correct)
+        {
+            _hiLoStreak++;
+            // Escalating multiplier each guess in a row (harder guesses scale even faster!)
+            int favorable = guessedHigher ? (13 - prevVal) : (prevVal - 1);
+            double stepFactor = Math.Clamp(12.2 / Math.Max(1, favorable), 1.22, 2.85);
+            HiLoCurrentMultiplier = Math.Round(HiLoCurrentMultiplier * stepFactor, 2);
+            HiLoMultiplierDisplay = $"{HiLoCurrentMultiplier:0.00}×";
+            HiLoStreakBadge = $"🔥 Streak: {_hiLoStreak}";
+            double cashVal = Math.Round(_hiLoActiveWager * HiLoCurrentMultiplier * GetMinigamePayoutMultiplier(), 2);
+            HiLoCashOutLabel = $"💰 CASH OUT (${cashVal:N2})";
+            HiLoCanCashOut = true;
+            HiLoStatusHeadline = $"✓ CORRECT! Drew {rank}{suit} → {HiLoCurrentMultiplier:0.00}× (${cashVal:N2})! Keep going or Cash Out!";
+            HiLoStatusColorHex = "#4ADE80";
+            _caseAudio.PlaySlotWin();
+        }
+        else
+        {
+            IsHiLoRoundActive = false;
+            HiLoCanCashOut = false;
+            HiLoStatusHeadline = $"💥 BUST! Drew {rank}{suit} — lost entire ${_hiLoActiveWager:N2} stake (Streak ended at {_hiLoStreak}).";
+            HiLoStatusColorHex = "#F87171";
+            HiLoCurrentMultiplier = 0.0;
+            HiLoMultiplierDisplay = "0.00×";
+            _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
+            SaveCaseSimState();
+        }
+    }
+
+    [RelayCommand]
+    private void CashOutHiLo()
+    {
+        if (!IsHiLoRoundActive || !HiLoCanCashOut)
+            return;
+
+        double payout = Math.Round(_hiLoActiveWager * HiLoCurrentMultiplier * GetMinigamePayoutMultiplier(), 2);
+        double net = Math.Round(payout - _hiLoActiveWager, 2);
+        if (!IsDevInfiniteMoneyActive)
+            _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
+
+        IsHiLoRoundActive = false;
+        HiLoCanCashOut = false;
+        HiLoStatusHeadline = $"💰 CASHED OUT at {HiLoCurrentMultiplier:0.00}× ({_hiLoStreak} in a row)! Won ${payout:N2} (Net +${net:N2})!";
+        HiLoStatusColorHex = "#4ADE80";
+        _caseAudio.PlaySlotWin();
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    // =========================================================================
+    // 5. ENDGAME MONEY-SINK MINIGAME: THE VAAL SINGULARITY (Extreme Risk / Massive Rewards!)
+    // =========================================================================
+    [ObservableProperty] private bool _isSingularityViewActive;
+    [ObservableProperty] private string _selectedSingularityTier = "Tier I — Mirror Forge ($100,000 · Up to 25×)";
+    [ObservableProperty] private bool _isSingularitySpinning;
+    [ObservableProperty] private double _singularityOuterAngle;
+    [ObservableProperty] private double _singularityInnerAngle;
+    [ObservableProperty] private double _singularityCoreScale = 1.0;
+    [ObservableProperty] private string _singularityCoreColorHex = "#A855F7";
+    [ObservableProperty] private string _singularityCoreText = "VOID";
+    [ObservableProperty] private string _singularityHeadline = "ENDGAME MONEY SINK — Sacrifice massive wealth into the Vaal Singularity for a shot at 10×–250× Supernova payouts!";
+    [ObservableProperty] private string _singularityHeadlineColorHex = "#A855F7";
+    [ObservableProperty] private string _singularityStatsBadge = "Total Sacrificed: $0.00 · Biggest Supernova: $0.00";
+
+    public IReadOnlyList<string> SingularityTiers { get; } =
+    [
+        "Tier I — Mirror Forge ($100,000 · Up to 25×)",
+        "Tier II — Void Crucible ($1,000,000 · Up to 50×)",
+        "Tier III — Celestial Singularity ($25,000,000 · Up to 100×)",
+        "Tier IV — Omnipotent Breach ($250,000,000 · Up to 250×)",
+        "ALL-IN SINGULARITY (Entire Wallet · Up to 100×)"
+    ];
+
+    private readonly Stopwatch _singularityStopwatch = new();
+    private bool _isSingularityRenderHooked;
+    private double _singularityStaked;
+    private double _singularityMaxMult;
+    private double _singularityTotalBurned;
+    private double _singularityBiggestWin;
+    private int _singularityLastTick;
+
+    [RelayCommand]
+    private void TriggerVaalSingularity()
+    {
+        if (IsSingularitySpinning)
+            return;
+
+        (double cost, double maxMult) = SelectedSingularityTier switch
+        {
+            var s when s.StartsWith("Tier I") => (100_000.0, 25.0),
+            var s when s.StartsWith("Tier II") => (1_000_000.0, 50.0),
+            var s when s.StartsWith("Tier III") => (25_000_000.0, 100.0),
+            var s when s.StartsWith("Tier IV") => (250_000_000.0, 250.0),
+            _ => (Math.Round(_walletBalanceUsd, 2), 100.0)
+        };
+
+        if (cost < 10_000.0)
+        {
+            SingularityHeadline = "ALL-IN Singularity requires at least $10,000 in your Wallet!";
+            SingularityHeadlineColorHex = "#EB4B4B";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < cost)
+        {
+            SingularityHeadline = $"Insufficient Wallet Balance (Need ${cost:N2}, Have ${_walletBalanceUsd:N2}).";
+            SingularityHeadlineColorHex = "#EB4B4B";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+        {
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - cost), 2);
+            RefreshCaseKpis();
+        }
+
+        _singularityStaked = cost;
+        _singularityMaxMult = maxMult;
+        _singularityTotalBurned += cost;
+        _singularityLastTick = -1;
+        IsSingularitySpinning = true;
+        SingularityCoreColorHex = "#F472B6";
+        SingularityCoreText = "CHARGING";
+        SingularityHeadline = $"⚡ Sacrificed ${cost:N2} into the Vaal Singularity... Stabilizing event horizon...";
+        SingularityHeadlineColorHex = "#C084FC";
+        _caseAudio.PlayUnlock();
+
+        _singularityStopwatch.Restart();
+        if (!_isSingularityRenderHooked)
+        {
+            CompositionTarget.Rendering += OnSingularityRenderFrame;
+            _isSingularityRenderHooked = true;
+        }
+    }
+
+    private void OnSingularityRenderFrame(object? sender, EventArgs e)
+    {
+        const double duration = 2.85;
+        double elapsed = _singularityStopwatch.Elapsed.TotalSeconds;
+        double t = Math.Clamp(elapsed / duration, 0.0, 1.0);
+
+        double accel = 1.0 + t * t * 14.0;
+        SingularityOuterAngle = (SingularityOuterAngle + accel * 2.4) % 360.0;
+        SingularityInnerAngle = (SingularityInnerAngle - accel * 3.8) % 360.0;
+        SingularityCoreScale = 1.0 + Math.Sin(elapsed * (8.0 + t * 24.0)) * (0.06 + t * 0.14);
+
+        int tick = (int)Math.Floor(elapsed * (4.0 + t * 8.0));
+        if (tick != _singularityLastTick && t < 0.96)
+        {
+            _singularityLastTick = tick;
+            _caseAudio.PlayReelTick();
+        }
+
+        if (t >= 1.0)
+        {
+            StopSingularityRenderLoop();
+            IsSingularitySpinning = false;
+            SingularityCoreScale = 1.0;
+            ResolveSingularity();
+        }
+    }
+
+    private void ResolveSingularity()
+    {
+        // Extreme high-risk endgame sink: ~77% total collapse (0x), ~12% minor salvage (0.25x), ~11% MASSIVE SUPERNOVA (4x up to maxMult!)
+        double r = _caseRng.NextDouble();
+        double mult;
+        string label;
+        if (r < 0.004)
+        {
+            mult = _singularityMaxMult;
+            label = $"🌌 MYTHIC SUPERNOVA ({mult:0}×)!!";
+            SingularityCoreColorHex = "#FFD700";
+            SingularityCoreText = $"{mult:0}×";
+        }
+        else if (r < 0.018)
+        {
+            mult = Math.Round(_singularityMaxMult * 0.40, 0);
+            label = $"🔥 HYPERNOVA ERUPTION ({mult:0}×)!";
+            SingularityCoreColorHex = "#FF1E56";
+            SingularityCoreText = $"{mult:0}×";
+        }
+        else if (r < 0.055)
+        {
+            mult = Math.Max(5.0, Math.Round(_singularityMaxMult * 0.18, 0));
+            label = $"⚡ SOLAR FLARE ({mult:0}×)!";
+            SingularityCoreColorHex = "#38E8FF";
+            SingularityCoreText = $"{mult:0}×";
+        }
+        else if (r < 0.115)
+        {
+            mult = 3.0;
+            label = "✨ VOID RESONANCE (3×)!";
+            SingularityCoreColorHex = "#4ADE80";
+            SingularityCoreText = "3×";
+        }
+        else if (r < 0.235)
+        {
+            mult = 0.25;
+            label = "💨 PARTIAL SALVAGE (0.25×)";
+            SingularityCoreColorHex = "#FACC15";
+            SingularityCoreText = "0.25×";
+        }
+        else
+        {
+            mult = 0.0;
+            label = "💀 SINGULARITY COLLAPSED — CONSUMED BY THE VOID";
+            SingularityCoreColorHex = "#EF4444";
+            SingularityCoreText = "VOID";
+        }
+
+        double payout = mult > 0 ? Math.Round(_singularityStaked * mult * (mult >= 1.0 ? GetMinigamePayoutMultiplier() : 1.0), 2) : 0.0;
+        if (payout > 0 && !IsDevInfiniteMoneyActive)
+            _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
+
+        if (payout > _singularityBiggestWin)
+            _singularityBiggestWin = payout;
+
+        SingularityStatsBadge = $"Total Sacrificed: ${_singularityTotalBurned:N2} · Biggest Supernova: ${_singularityBiggestWin:N2}";
+
+        if (mult >= 1.0)
+        {
+            SingularityHeadline = $"{label} Won ${payout:N2} from ${_singularityStaked:N2}!";
+            SingularityHeadlineColorHex = "#4ADE80";
+            _caseAudio.PlaySlotWin();
+        }
+        else if (mult > 0)
+        {
+            SingularityHeadline = $"{label} — Recovered ${payout:N2} out of ${_singularityStaked:N2}.";
+            SingularityHeadlineColorHex = "#FACC15";
+        }
+        else
+        {
+            SingularityHeadline = $"{label} — ${_singularityStaked:N2} vaporized forever.";
+            SingularityHeadlineColorHex = "#F87171";
+            _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
+        }
+
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    private void StopSingularityRenderLoop()
+    {
+        if (_isSingularityRenderHooked)
+        {
+            CompositionTarget.Rendering -= OnSingularityRenderFrame;
+            _isSingularityRenderHooked = false;
+        }
+        _singularityStopwatch.Stop();
+    }
 }

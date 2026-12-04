@@ -187,6 +187,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double _audioVolume = 0.85;
     [ObservableProperty] private string _audioVolumePercentText = "85%";
     [ObservableProperty] private bool _isMusicPlaying;
+    [ObservableProperty] private bool _isMusicLoopEnabled;
     [ObservableProperty] private string _musicToggleLabel = "🎵 Music: OFF";
     [ObservableProperty] private string _currentMusicTrackDisplay = "Monkeys Spinning Monkeys";
     [ObservableProperty] private int _selectedMusicTrackIndex;
@@ -216,6 +217,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _musicService.NextTrack();
         CurrentMusicTrackDisplay = _musicService.CurrentTrackTitle;
+    }
+
+    [RelayCommand]
+    private void ToggleMusicLoop()
+    {
+        IsMusicLoopEnabled = !IsMusicLoopEnabled;
+        _musicService.IsLoopingCurrentTrack = IsMusicLoopEnabled;
     }
 
     partial void OnAudioVolumeChanged(double value)

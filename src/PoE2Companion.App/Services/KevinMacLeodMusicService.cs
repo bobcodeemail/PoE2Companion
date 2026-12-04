@@ -67,6 +67,7 @@ public sealed class KevinMacLeodMusicService : IDisposable
     public event EventHandler<string>? TrackChanged;
 
     public bool IsPlaying => _isPlaying;
+    public bool IsLoopingCurrentTrack { get; set; }
     public int CurrentTrackIndex => _currentIndex;
     public string CurrentTrackTitle => Playlist[_currentIndex].Title;
 
@@ -103,8 +104,16 @@ public sealed class KevinMacLeodMusicService : IDisposable
         _player.MediaEnded += (_, _) =>
         {
             _consecutiveFailures = 0;
-            if (_isPlaying)
+            if (!_isPlaying) return;
+            if (IsLoopingCurrentTrack)
+            {
+                _player.Position = TimeSpan.Zero;
+                _player.Play();
+            }
+            else
+            {
                 NextTrack();
+            }
         };
         _player.MediaOpened += (_, _) => _consecutiveFailures = 0;
         _player.MediaFailed += (_, _) =>

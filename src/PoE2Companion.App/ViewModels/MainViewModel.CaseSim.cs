@@ -288,6 +288,8 @@ public sealed partial class MainViewModel
         IsCrashViewActive = viewName.Equals("Crash", StringComparison.OrdinalIgnoreCase);
         IsCryptoViewActive = viewName.Equals("Crypto", StringComparison.OrdinalIgnoreCase);
         IsScratchViewActive = viewName.Equals("Scratch", StringComparison.OrdinalIgnoreCase);
+        IsHiLoViewActive = viewName.Equals("HiLo", StringComparison.OrdinalIgnoreCase);
+        IsSingularityViewActive = viewName.Equals("Singularity", StringComparison.OrdinalIgnoreCase);
         IsPlinkoViewActive = viewName.Equals("Plinko", StringComparison.OrdinalIgnoreCase);
         if (IsCryptoViewActive) EnsureCryptoMarketInitialized();
         if (IsScratchViewActive) EnsureScratchBoardInitialized();
