@@ -40,7 +40,8 @@ public sealed record CaseDefinition(
     double OpenCostUsd,
     bool HasStatTrak,
     IReadOnlyList<CaseItemDefinition> Items,
-    double? MaxItemValueUsd = null)
+    double? MaxItemValueUsd = null,
+    double RareOddsScale = 1.0)
 {
     public override string ToString() => OpenCostUsd <= 0 ? $"{Name} (FREE)" : $"{Name} (${OpenCostUsd:0.00})";
 }
@@ -286,22 +287,34 @@ public sealed record RpgUpgradeState(
     int DiscountLevel = 0,
     int VariantMagnetLevel = 0,
     int HighRollerLevel = 0,
-    int AscensionLevel = 0)
+    int AscensionLevel = 0,
+    int CrashHiLoLevel = 0,
+    int CryptoScratchLevel = 0,
+    int DicePoolLevel = 0)
 {
     public const int MaxUpgradeLevel = 5;
-    public const int MaxAscensionLevel = 10;
+    public const int MaxAscensionLevel = 20;
     public bool CanAscend => AscensionLevel < MaxAscensionLevel
         && LuckLevel >= MaxUpgradeLevel
         && HagglerLevel >= MaxUpgradeLevel
         && DiscountLevel >= MaxUpgradeLevel
         && VariantMagnetLevel >= MaxUpgradeLevel
-        && HighRollerLevel >= MaxUpgradeLevel;
+        && HighRollerLevel >= MaxUpgradeLevel
+        && CrashHiLoLevel >= MaxUpgradeLevel
+        && CryptoScratchLevel >= MaxUpgradeLevel
+        && DicePoolLevel >= MaxUpgradeLevel;
 
     public double PermanentLuckBonus => (LuckLevel * 0.12) + (AscensionLevel * 0.50);
     public double SellValueMultiplier => 1.0 + (HagglerLevel * 0.08);
     public double CaseCostMultiplier => 1.0 - (DiscountLevel * 0.05);
     public double VariantLuckMultiplier => 1.0 + (VariantMagnetLevel * 0.15) + (AscensionLevel * 0.25);
     public double MinigamePayoutMultiplier => 1.0 + (HighRollerLevel * 0.10);
+    public double CrashHiLoMultiplier => 1.0 + (CrashHiLoLevel * 0.12);
+    public double CryptoScratchMultiplier => 1.0 + (CryptoScratchLevel * 0.12);
+    public double DiceSingularityMultiplier => 1.0 + (DicePoolLevel * 0.15);
+    public double LootPoolWeightMultiplier => 1.0 + (DicePoolLevel * 0.04);
+    public double MaxBankDepositUsd => (AscensionLevel + 1) * 100_000.0;
+    public double BankInterestRatePercent => 1.0 + (AscensionLevel * 2.0);
 }
 
 public sealed record UserProfileState(
@@ -315,7 +328,8 @@ public sealed record UserProfileState(
     string? FriendCode = null,
     List<FriendProfileEntry>? Friends = null,
     RpgUpgradeState? RpgUpgrades = null,
-    string? FriendsSyncFolderPath = null)
+    string? FriendsSyncFolderPath = null,
+    double BankBalanceUsd = 0.0)
 {
     public static UserProfileState Default() => new(
         "Exile",

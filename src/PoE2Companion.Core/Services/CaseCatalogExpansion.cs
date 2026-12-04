@@ -570,8 +570,8 @@ public static class CaseCatalogExpansion
             new("3★ Wish", "Cool Steel", CaseItemRarity.MilSpec, 1.50, 0.00, 0.88, false)
         ]),
 
-        // 10. Swiss Horology Vault (Ultra High-Roller Luxury Watches — 20x Price / 15x Payouts!)
-        new("luxury_watches", "Swiss Horology Vault (Watches)", "Patek Grandmaster Chime · Richard Mille · AP Royal Oak · Rolex Daytona Rainbow", 2500.00, false,
+        // 10. Swiss Horology Vault (Ultra High-Roller Luxury Watches — $4,250 · Extra Rare Odds!)
+        new("luxury_watches", "Swiss Horology Vault (Watches)", "Patek Grandmaster Chime · Richard Mille · AP Royal Oak · Rolex Daytona Rainbow", 4250.00, false,
         [
             new("★ Timepiece", "Patek Philippe Grandmaster Chime", CaseItemRarity.ExceedinglyRare, 427500, 0.00, 0.08, false),
             new("★ Timepiece", "Richard Mille RM 65-01 Split-Seconds", CaseItemRarity.ExceedinglyRare, 360000, 0.00, 0.10, false),
@@ -594,6 +594,6 @@ public static class CaseCatalogExpansion
             new("Watch", "Seiko 5 Sports GMT", CaseItemRarity.MilSpec, 720, 0.00, 0.80, false),
             new("Watch", "G-Shock CasiOak Metal", CaseItemRarity.MilSpec, 630, 0.00, 0.82, false),
             new("Watch", "Casio F-91W (God Tier Classic)", CaseItemRarity.MilSpec, 540, 0.00, 0.88, false)
-        ])
+        ], RareOddsScale: 0.42)
     ];
 }

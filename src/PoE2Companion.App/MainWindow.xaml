@@ -2659,6 +2659,34 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
+                                        <Button Content="Loot Pool" Command="{Binding SelectMinigameViewCommand}" CommandParameter="LootPool" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Deposit up to 25 items into a Jackpot Pool against other players!">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsLootPoolViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="#38BDF8"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="Dice" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Dice" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Roll 2d6 — bet Exact Sum (up to 30×), Doubles, or High/Low!">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsDiceViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="#FACC15"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
                                         <Button Content="Memory (Luck)" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Memory" Padding="10,4" FontSize="11" Margin="0,0,5,4">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -3544,8 +3572,14 @@
                                 <TextBlock Text="Pick a card tier, buy a fresh foil ticket, and scratch tiles individually or cascade-reveal all 9!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,10"/>
 
                                 <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
-                                    <TextBlock Text="Card Tier:" VerticalAlignment="Center" Margin="0,0,8,4"/>
-                                    <ComboBox ItemsSource="{Binding ScratchCardTiers}" SelectedItem="{Binding SelectedScratchTier}" Width="160" Margin="0,0,10,4"/>
+                                    <TextBlock Text="Custom Card Amount ($):" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                                    <TextBox Text="{Binding ScratchCustomAmountText, UpdateSourceTrigger=PropertyChanged}" Width="105" Margin="0,0,8,4"/>
+                                    <Button Content="$10" Command="{Binding SetScratchAmountPresetCommand}" CommandParameter="10" Padding="8,4" Margin="0,0,5,4"/>
+                                    <Button Content="$25" Command="{Binding SetScratchAmountPresetCommand}" CommandParameter="25" Padding="8,4" Margin="0,0,5,4"/>
+                                    <Button Content="$100" Command="{Binding SetScratchAmountPresetCommand}" CommandParameter="100" Padding="8,4" Margin="0,0,5,4"/>
+                                    <Button Content="$500" Command="{Binding SetScratchAmountPresetCommand}" CommandParameter="500" Padding="8,4" Margin="0,0,5,4"/>
+                                    <Button Content="Half" Command="{Binding SetScratchAmountPresetCommand}" CommandParameter="Half" Padding="8,4" Margin="0,0,5,4"/>
+                                    <Button Content="All-In" Command="{Binding SetScratchAmountPresetCommand}" CommandParameter="AllIn" Padding="8,4" Margin="0,0,10,4"/>
                                     <Button Content="🎟 Buy Scratch Card" Command="{Binding BuyScratchCardCommand}" Style="{StaticResource PrimaryButton}" Padding="16,7" FontWeight="Bold" Margin="0,0,8,4"/>
                                     <Button Content="✨ Scratch All" Command="{Binding ScratchAllTilesCommand}" IsEnabled="{Binding HasActiveScratchCard}" Padding="14,7" FontWeight="Bold" Margin="0,0,0,4"/>
                                 </WrapPanel>
@@ -3718,6 +3752,189 @@
 
                                 <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding SingularityHeadlineColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="14,10">
                                     <TextBlock Text="{Binding SingularityHeadline}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ==================== VIEW 3H: JACKPOT LOOT POOL (UP TO 25 ITEMS) ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsLootPoolViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <Border DockPanel.Dock="Right" Background="#122136" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="7" Padding="10,4" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding LootPoolPotSummary}" FontSize="11.5" FontWeight="Bold" Foreground="#7DD3FC"/>
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="Jackpot Loot Pool — Up to 25 Items Winner-Take-All" FontSize="15" FontWeight="Bold" Foreground="#38BDF8"/>
+                                        <TextBlock Text="Select up to 25 items from your Inventory. Rival players fill the pool — your win chance scales with your submitted value!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <!-- Case-Style Horizontal Player Ticket Reel -->
+                                <Border Background="#090B11" BorderBrush="#38BDF8" BorderThickness="1.5" CornerRadius="9" Height="96" ClipToBounds="True" Margin="0,0,0,10">
+                                    <Grid>
+                                        <Canvas ClipToBounds="True">
+                                            <ItemsControl ItemsSource="{Binding LootPoolReelCards}" Canvas.Left="0" Canvas.Top="10">
+                                                <ItemsControl.RenderTransform>
+                                                    <TranslateTransform X="{Binding LootPoolReelOffsetX}"/>
+                                                </ItemsControl.RenderTransform>
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Width="114" Height="74" Margin="0,0,6,0" CornerRadius="7" Background="#141824" BorderBrush="{Binding ColorHex}" BorderThickness="2" Padding="6">
+                                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                                <TextBlock Text="{Binding PlayerName}" FontSize="11" FontWeight="Bold" Foreground="{Binding ColorHex}" TextTrimming="CharacterEllipsis" TextAlignment="Center"/>
+                                                                <TextBlock Text="{Binding SubText}" FontSize="10" Foreground="#CBD5E1" TextAlignment="Center" Margin="0,3,0,0"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Canvas>
+                                        <!-- Golden Center Needle at X=320 -->
+                                        <Rectangle Width="3" Height="96" Fill="#FFD700" HorizontalAlignment="Left" Margin="319,0,0,0" IsHitTestVisible="False"/>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Pool Participants Breakdown -->
+                                <ItemsControl ItemsSource="{Binding LootPoolParticipants}" Margin="0,0,0,10">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding ColorHex}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,6,4">
+                                                <TextBlock Text="{Binding SummaryDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding ColorHex}"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- Controls -->
+                                <WrapPanel Margin="0,0,0,8" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding LootPoolSelectionSummary}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center" Margin="0,0,12,4"/>
+                                    <Button Content="Auto-Add Top 5" Command="{Binding AutoSelectLootPoolItemsCommand}" Padding="10,5" Margin="0,0,6,4"/>
+                                    <Button Content="Clear Selection" Command="{Binding ClearLootPoolSelectionCommand}" Padding="10,5" Margin="0,0,10,4"/>
+                                    <Button Content="🔥 ENTER &amp; ROLL LOOT POOL" Command="{Binding StartLootPoolSpinCommand}" Style="{StaticResource PrimaryButton}" Padding="18,7" FontSize="12.5" FontWeight="Bold" Margin="0,0,0,4"/>
+                                </WrapPanel>
+
+                                <!-- Clickable Inventory Picker (up to 25 items) -->
+                                <Border Background="#0B0D13" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="8" MaxHeight="190" Margin="0,0,0,10">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding LootPoolSelectableItems}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Command="{Binding DataContext.ToggleLootPoolItemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            Width="136" Height="64" Margin="3" Padding="6,4" Cursor="Hand">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                                <Setter Property="Background" Value="#141824"/>
+                                                                <Setter Property="BorderBrush" Value="{Binding RarityColorHex}"/>
+                                                                <Setter Property="BorderThickness" Value="1.5"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                        <Setter Property="Background" Value="#164E30"/>
+                                                                        <Setter Property="BorderBrush" Value="#4ADE80"/>
+                                                                        <Setter Property="BorderThickness" Value="2.5"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding DisplayTitle}" FontSize="10" FontWeight="SemiBold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding ValueDisplay}" FontSize="11" FontWeight="Bold" Foreground="#4ADE80" Margin="0,2,0,0"/>
+                                                        </StackPanel>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Border>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding LootPoolHeadlineColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="14,10">
+                                    <TextBlock Text="{Binding LootPoolHeadline}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ==================== VIEW 3I: ANIMATED DICE MINIGAME ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsDiceViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <Border DockPanel.Dock="Right" Background="#1E293B" BorderBrush="#FACC15" BorderThickness="1" CornerRadius="7" Padding="10,4" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DicePayoutPreview}" FontSize="12" FontWeight="Bold" Foreground="#FACC15"/>
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="High-Stakes Dice (2d6) — Win up to 30×!" FontSize="15" FontWeight="Bold" Foreground="#FACC15"/>
+                                        <TextBlock Text="Call Exact Sum (2–12 up to 30×!), Any Doubles (5.5×), High (8–12 · 2.2×), or Low (2–6 · 2.2×)!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
+                                    <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                                    <TextBox Text="{Binding DiceWagerText, UpdateSourceTrigger=PropertyChanged}" Width="105" Margin="0,0,8,4"/>
+                                    <Button Content="$10" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="10" Padding="9,4" Margin="0,0,5,4"/>
+                                    <Button Content="$25" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="25" Padding="9,4" Margin="0,0,5,4"/>
+                                    <Button Content="$100" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="100" Padding="9,4" Margin="0,0,5,4"/>
+                                    <Button Content="Half" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="Half" Padding="9,4" Margin="0,0,5,4"/>
+                                    <Button Content="All-In" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,0,4"/>
+                                </WrapPanel>
+
+                                <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
+                                    <Button Content="Exact Sum" Command="{Binding SelectDiceBetModeCommand}" CommandParameter="Exact" Padding="12,6" Margin="0,0,6,4"/>
+                                    <ComboBox ItemsSource="{Binding AvailableDiceSums}" SelectedItem="{Binding SelectedDiceTargetSum}" Width="62" Margin="0,0,10,4" ToolTip="Pick exact 2d6 sum (2 or 12 pays 30×!)"/>
+                                    <Button Content="Doubles (5.5×)" Command="{Binding SelectDiceBetModeCommand}" CommandParameter="Doubles" Padding="12,6" Margin="0,0,6,4"/>
+                                    <Button Content="High 8–12 (2.2×)" Command="{Binding SelectDiceBetModeCommand}" CommandParameter="High" Padding="12,6" Margin="0,0,6,4"/>
+                                    <Button Content="Low 2–6 (2.2×)" Command="{Binding SelectDiceBetModeCommand}" CommandParameter="Low" Padding="12,6" Margin="0,0,12,4"/>
+                                    <Button Content="🎲 ROLL DICE" Command="{Binding RollDiceCommand}" Style="{StaticResource PrimaryButton}" Padding="20,8" FontSize="13.5" FontWeight="Bold" Margin="0,0,0,4"/>
+                                </WrapPanel>
+
+                                <!-- Tumbling 2d6 Stage -->
+                                <Border Background="#0B0D13" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1.5" CornerRadius="10" Height="162" Margin="0,0,0,10">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Border Width="94" Height="94" CornerRadius="14" Background="#161925" BorderBrush="#FACC15" BorderThickness="2.5" Margin="0,0,28,0" RenderTransformOrigin="0.5,0.5">
+                                            <Border.RenderTransform>
+                                                <TransformGroup>
+                                                    <RotateTransform Angle="{Binding Dice1Angle}"/>
+                                                    <TranslateTransform Y="{Binding DiceBounceY}"/>
+                                                </TransformGroup>
+                                            </Border.RenderTransform>
+                                            <TextBlock Text="{Binding Dice1Face}" FontSize="58" Foreground="#F8FAFC" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Border Width="94" Height="94" CornerRadius="14" Background="#161925" BorderBrush="#FACC15" BorderThickness="2.5" RenderTransformOrigin="0.5,0.5">
+                                            <Border.RenderTransform>
+                                                <TransformGroup>
+                                                    <RotateTransform Angle="{Binding Dice2Angle}"/>
+                                                    <TranslateTransform Y="{Binding DiceBounceY}"/>
+                                                </TransformGroup>
+                                            </Border.RenderTransform>
+                                            <TextBlock Text="{Binding Dice2Face}" FontSize="58" Foreground="#F8FAFC" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <ItemsControl ItemsSource="{Binding DiceHistory}" Margin="0,0,0,10">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{Binding ColorHex}" CornerRadius="5" Padding="8,3" Margin="0,0,5,4">
+                                                <TextBlock Text="{Binding Label}" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding DiceHeadlineColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="14,10">
+                                    <TextBlock Text="{Binding DiceHeadline}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
                                 </Border>
                             </StackPanel>
                         </Border>
@@ -4364,6 +4581,45 @@
                                         <TextBlock Text="{Binding AscensionStatusBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="#38E8FF" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
+
+                                <!-- Vault Bank (Compounding Interest every 3 minutes!) -->
+                                <Border Background="#101B16" BorderBrush="#4ADE80" BorderThickness="1.5" CornerRadius="9" Padding="13,11" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border Background="#163525" BorderBrush="#4ADE80" BorderThickness="1" CornerRadius="6" Padding="9,3" Margin="0,0,6,0">
+                                                    <TextBlock Text="{Binding BankInterestRateDisplay}" FontSize="11" FontWeight="Bold" Foreground="#86EFAC"/>
+                                                </Border>
+                                                <Border Background="#122136" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="6" Padding="9,3">
+                                                    <TextBlock Text="{Binding BankCountdownDisplay}" FontSize="11" FontWeight="Bold" Foreground="#7DD3FC"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <StackPanel>
+                                                <TextBlock Text="🏦 VAULT BANK — Compounding Interest Every 3 Minutes" FontSize="13" FontWeight="Bold" Foreground="#4ADE80"/>
+                                                <TextBlock Text="{Binding BankCapDisplay}" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+
+                                        <WrapPanel Margin="0,0,0,8" VerticalAlignment="Center">
+                                            <Border Background="#0B1310" BorderBrush="#4ADE80" BorderThickness="1.5" CornerRadius="7" Padding="12,5" Margin="0,0,12,4">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="BANK BALANCE:  " FontSize="10.5" FontWeight="Bold" Foreground="#86EFAC" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding BankBalanceDisplay}" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <TextBox Text="{Binding BankAmountInput, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,6,4" ToolTip="Custom deposit or withdrawal amount"/>
+                                            <Button Content="Deposit" Command="{Binding DepositBankCommand}" Background="#15803D" Foreground="#FFFFFF" FontWeight="Bold" Padding="11,5" Margin="0,0,5,4"/>
+                                            <Button Content="+$10K" Command="{Binding DepositBankCommand}" CommandParameter="10000" Padding="9,5" Margin="0,0,5,4"/>
+                                            <Button Content="+$50K" Command="{Binding DepositBankCommand}" CommandParameter="50000" Padding="9,5" Margin="0,0,5,4"/>
+                                            <Button Content="Deposit MAX" Command="{Binding DepositBankCommand}" CommandParameter="Max" Background="#16A34A" Foreground="#FFFFFF" FontWeight="Bold" Padding="11,5" Margin="0,0,10,4"/>
+                                            <Button Content="Withdraw" Command="{Binding WithdrawBankCommand}" Padding="10,5" Margin="0,0,5,4"/>
+                                            <Button Content="Withdraw 50%" Command="{Binding WithdrawBankCommand}" CommandParameter="Half" Padding="10,5" Margin="0,0,5,4"/>
+                                            <Button Content="Withdraw All" Command="{Binding WithdrawBankCommand}" CommandParameter="All" Background="#991B1B" Foreground="#FFFFFF" Padding="11,5" Margin="0,0,0,4"/>
+                                        </WrapPanel>
+
+                                        <TextBlock Text="{Binding BankStatusText}" FontSize="11" Foreground="#CBD5E1" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
 
                                 <!-- Active Buffs Culmination Dashboard -->
                                 <Border Background="#121724" BorderBrush="#38E8FF" BorderThickness="1" CornerRadius="8" Padding="11,9" Margin="0,0,0,10">

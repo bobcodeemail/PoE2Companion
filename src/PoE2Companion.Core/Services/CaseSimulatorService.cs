@@ -140,7 +140,13 @@ public sealed class CaseSimulatorService
         new("hypernova_titan", "☄️💥 HYPERNOVA TITAN: STAR DEVOURER 💥☄️", 5_000_000_000, "#FB7185", "TRANSCENDENT — Supernova shockwave rings, crimson starfire wings & +260% variant odds!"),
         new("quantum_phantom", "💠🌀 QUANTUM PHANTOM: MULTIVERSE KING 🌀💠", 10_000_000_000, "#2DD4BF", "TRANSCENDENT — Phase-shifting quantum prism aura, emerald-cyan wings & +300% variant odds!"),
         new("omega_leviathan", "🐉⚡ OMEGA LEVIATHAN: ABYSSAL GOD ⚡🐉", 25_000_000_000, "#F97316", "TRANSCENDENT — Molten dragonfire storm, double-helical wings & +350% variant odds!"),
-        new("eternity_absolute", "👑🌌∞ ABSOLUTE ETERNITY: BEYOND REALITY ∞🌌👑", 100_000_000_000, "#FFFFFF", "THE OMNIPOTENT PINNACLE — Prismatic reality-bending cosmos aura, white-gold wings & +400% variant odds!")
+        new("eternity_absolute", "👑🌌∞ ABSOLUTE ETERNITY: BEYOND REALITY ∞🌌👑", 100_000_000_000, "#FFFFFF", "Prismatic reality-bending cosmos aura, white-gold wings & +400% variant odds!"),
+        // 5 Mythic High-Roller Trillionaire Titles
+        new("astral_overgod", "🌠👑 ASTRAL OVERGOD: COSMOS SOVEREIGN 👑🌠", 250_000_000_000, "#38E8FF", "HIGH-ROLLER — Astral hyper-wings, cosmic nebula aura & +450% variant odds!"),
+        new("genesis_prime", "⚡🌌 GENESIS PRIME: ORIGIN OF LOOT 🌌⚡", 500_000_000_000, "#F472B6", "HIGH-ROLLER — Primordial plasma wings, creation burst aura & +500% variant odds!"),
+        new("mythic_paragon", "💎🔥 MYTHIC TRILLIONAIRE: PARAGON OF GREED 🔥💎", 1_000_000_000_000, "#FFD700", "TRILLIONAIRE — Pure 24K liquid-gold wings, sovereign aura & +560% variant odds!"),
+        new("dimension_eater", "🌀👁 DIMENSION EATER: BEYOND INFINITY 👁🌀", 5_000_000_000_000, "#A855F7", "TRILLIONAIRE — Rift-tearing abyssal wings, singularity halo & +625% variant odds!"),
+        new("the_one_above", "👑⚡∞ THE ONE ABOVE ALL: SUPREME ARCHITECT ∞⚡👑", 25_000_000_000_000, "#FFFFFF", "ABSOLUTE APEX — Omnipotent radiant wings, supreme cosmic halo & +700% variant odds!")
     ];
 
     public static ProfileTitleDefinition GetAscensionTitle(int ascensionLevel) => ascensionLevel switch
@@ -154,7 +160,17 @@ public sealed class CaseSimulatorService
         7 => new("asc_7", "🌈 Ascendant VII — Astral Architect 🌈", 0, "#F472B6", "Unlocked by completing Ascension Prestige #7 (+3.5× permanent luck)."),
         8 => new("asc_8", "👑 Ascendant VIII — Eternal Arbiter 👑", 0, "#FACC15", "Unlocked by completing Ascension Prestige #8 (+4.0× permanent luck)."),
         9 => new("asc_9", "⚡ Ascendant IX — Reality Weaver ⚡", 0, "#FB7185", "Unlocked by completing Ascension Prestige #9 (+4.5× permanent luck)."),
-        _ => new("asc_10", "⚡👑 ASCENDED GOD X — OMNIPOTENT 👑⚡", 0, "#FF1E56", "MAX ASCENSION PRESTIGE X (+5.0× permanent luck & cosmic wing aura!).")
+        10 => new("asc_10", "⚡👑 ASCENDED GOD X — OMNIPOTENT 👑⚡", 0, "#FF1E56", "Ascension Prestige X (+5.0× permanent luck & cosmic wing aura!)."),
+        11 => new("asc_11", "🌌 Ascendant XI — Nebula Monarch 🌌", 0, "#38BDF8", "Ascension Prestige XI (+5.5× permanent luck & 23% Bank interest!)."),
+        12 => new("asc_12", "🔥 Ascendant XII — Solar Overlord 🔥", 0, "#F97316", "Ascension Prestige XII (+6.0× permanent luck & 25% Bank interest!)."),
+        13 => new("asc_13", "🧊 Ascendant XIII — Cryo Seraph 🧊", 0, "#38E8FF", "Ascension Prestige XIII (+6.5× permanent luck & 27% Bank interest!)."),
+        14 => new("asc_14", "💠 Ascendant XIV — Prism Warden 💠", 0, "#2DD4BF", "Ascension Prestige XIV (+7.0× permanent luck & 29% Bank interest!)."),
+        15 => new("asc_15", "⚡ Ascendant XV — Chronos Deity ⚡", 0, "#A855F7", "Ascension Prestige XV (+7.5× permanent luck & 31% Bank interest!)."),
+        16 => new("asc_16", "🌈 Ascendant XVI — Multiverse Titan 🌈", 0, "#F472B6", "Ascension Prestige XVI (+8.0× permanent luck & 33% Bank interest!)."),
+        17 => new("asc_17", "☄️ Ascendant XVII — Supernova King ☄️", 0, "#FB7185", "Ascension Prestige XVII (+8.5× permanent luck & 35% Bank interest!)."),
+        18 => new("asc_18", "🐉 Ascendant XVIII — Abyssal Dragon 🐉", 0, "#FACC15", "Ascension Prestige XVIII (+9.0× permanent luck & 37% Bank interest!)."),
+        19 => new("asc_19", "👑 Ascendant XIX — Eternal Demiurge 👑", 0, "#FFD700", "Ascension Prestige XIX (+9.5× permanent luck & 39% Bank interest!)."),
+        _ => new("asc_20", "👑🌌∞ ASCENDED XX — SUPREME IMMORTAL ∞🌌👑", 0, "#FFFFFF", "MAX ASCENSION PRESTIGE XX (+10.0× permanent luck, 41% Bank interest & Supreme Wings!).")
     };
 
     public static double GetTitleVariantOddsBonus(string titleId) => titleId switch
@@ -176,6 +192,11 @@ public sealed class CaseSimulatorService
         "quantum_phantom" => 3.00,
         "omega_leviathan" => 3.50,
         "eternity_absolute" => 4.00,
+        "astral_overgod" => 4.50,
+        "genesis_prime" => 5.00,
+        "mythic_paragon" => 5.60,
+        "dimension_eater" => 6.25,
+        "the_one_above" => 7.00,
         "asc_1" => 0.06,
         "asc_2" => 0.12,
         "asc_3" => 0.18,
@@ -186,6 +207,16 @@ public sealed class CaseSimulatorService
         "asc_8" => 0.48,
         "asc_9" => 0.54,
         "asc_10" => 0.60,
+        "asc_11" => 0.66,
+        "asc_12" => 0.72,
+        "asc_13" => 0.78,
+        "asc_14" => 0.84,
+        "asc_15" => 0.90,
+        "asc_16" => 0.96,
+        "asc_17" => 1.02,
+        "asc_18" => 1.08,
+        "asc_19" => 1.14,
+        "asc_20" => 1.20,
         _ => 0.02
     };
 
@@ -363,7 +394,8 @@ public sealed class CaseSimulatorService
 
     public CaseRolledItem RollSingleItem(CaseDefinition caseDef, Random rng, double luckMultiplier = 1.0, double variantOddsMultiplier = 1.0)
     {
-        var rarity = RollRarity(rng, luckMultiplier);
+        double effectiveLuck = Math.Max(0.25, luckMultiplier * caseDef.RareOddsScale);
+        var rarity = RollRarity(rng, effectiveLuck);
         var pool = caseDef.Items.Where(i => i.Rarity == rarity).ToList();
         if (pool.Count == 0)
             pool = caseDef.Items.ToList();

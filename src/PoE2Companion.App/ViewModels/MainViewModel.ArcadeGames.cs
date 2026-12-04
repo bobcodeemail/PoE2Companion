@@ -150,7 +150,7 @@ public sealed partial class MainViewModel
         _crashCashedOut = true;
         CrashCanCashOut = false;
         double lockedMult = CrashCurrentMultiplier;
-        double payout = Math.Round(_crashActiveWager * lockedMult * GetMinigamePayoutMultiplier(), 2);
+        double payout = Math.Round(_crashActiveWager * lockedMult * GetMinigamePayoutMultiplier() * _rpgUpgrades.CrashHiLoMultiplier, 2);
         double net = Math.Round(payout - _crashActiveWager, 2);
 
         if (!IsDevInfiniteMoneyActive)
@@ -466,22 +466,26 @@ public sealed partial class MainViewModel
     // 3. ANIMATED SCRATCH CARD MINIGAME (3x3 Foil Scratch-Off!)
     // =========================================================================
     [ObservableProperty] private bool _isScratchViewActive;
-    [ObservableProperty] private string _selectedScratchTier = "$25 Gold Card";
+    [ObservableProperty] private string _scratchCustomAmountText = "25";
     [ObservableProperty] private bool _hasActiveScratchCard;
-    [ObservableProperty] private string _scratchResultHeadline = "Buy a foil Scratch Card and click tiles (or Scratch All) — Match 3 symbols to win up to 50×!";
+    [ObservableProperty] private string _scratchResultHeadline = "Enter ANY custom wager for a foil Scratch Card — Match 3 symbols to win up to 50×!";
     [ObservableProperty] private string _scratchResultColorHex = "#64748B";
-
-    public IReadOnlyList<string> ScratchCardTiers { get; } =
-    [
-        "$10 Bronze Card",
-        "$25 Gold Card",
-        "$100 Mythic Card",
-        "$500 Mirror Card"
-    ];
 
     public ObservableCollection<ScratchTileVm> ScratchTiles { get; } = [];
     private double _activeScratchCost;
     private bool _scratchCardResolved;
+
+    [RelayCommand]
+    private void SetScratchAmountPreset(string? preset)
+    {
+        if (string.IsNullOrWhiteSpace(preset)) return;
+        if (preset == "Half")
+            ScratchCustomAmountText = Math.Max(1, Math.Round(_walletBalanceUsd / 2.0, 2)).ToString("0.##");
+        else if (preset == "AllIn")
+            ScratchCustomAmountText = Math.Max(1, Math.Round(_walletBalanceUsd, 2)).ToString("0.##");
+        else
+            ScratchCustomAmountText = preset;
+    }
 
     private void EnsureScratchBoardInitialized()
     {
@@ -496,17 +500,17 @@ public sealed partial class MainViewModel
     private void BuyScratchCard()
     {
         EnsureScratchBoardInitialized();
-        double cost = SelectedScratchTier switch
+        if (!double.TryParse(ScratchCustomAmountText, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double cost) || cost < 1.0)
         {
-            "$10 Bronze Card" => 10.0,
-            "$100 Mythic Card" => 100.0,
-            "$500 Mirror Card" => 500.0,
-            _ => 25.0
-        };
+            ScratchResultHeadline = "Enter a valid custom Scratch Card amount ($1.00 minimum).";
+            ScratchResultColorHex = "#EB4B4B";
+            return;
+        }
+        cost = Math.Round(cost, 2);
 
         if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < cost)
         {
-            ScratchResultHeadline = $"Need ${cost:N2} in Wallet to buy {SelectedScratchTier}.";
+            ScratchResultHeadline = $"Need ${cost:N2} in Wallet to buy this Scratch Card.";
             ScratchResultColorHex = "#EB4B4B";
             return;
         }
@@ -595,7 +599,7 @@ public sealed partial class MainViewModel
             t.TileScale = 1.0;
         }
 
-        ScratchResultHeadline = $"✨ {SelectedScratchTier} ready! Click tiles to scratch off the foil (match 3 to win)!";
+        ScratchResultHeadline = $"✨ ${cost:N2} Foil Scratch Card ready! Click tiles to scratch off the foil (match 3 to win)!";
         ScratchResultColorHex = "#FFD700";
         _caseAudio.PlayUnlock();
     }
@@ -651,7 +655,7 @@ public sealed partial class MainViewModel
         if (winningGroup is not null)
         {
             var rep = winningGroup.First();
-            double payout = Math.Round(_activeScratchCost * rep.HiddenMultiplier * GetMinigamePayoutMultiplier(), 2);
+            double payout = Math.Round(_activeScratchCost * rep.HiddenMultiplier * GetMinigamePayoutMultiplier() * _rpgUpgrades.CryptoScratchMultiplier, 2);
             if (!IsDevInfiniteMoneyActive)
                 _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
 
@@ -842,7 +846,7 @@ public sealed partial class MainViewModel
         if (!IsHiLoRoundActive || !HiLoCanCashOut)
             return;
 
-        double payout = Math.Round(_hiLoActiveWager * HiLoCurrentMultiplier * GetMinigamePayoutMultiplier(), 2);
+        double payout = Math.Round(_hiLoActiveWager * HiLoCurrentMultiplier * GetMinigamePayoutMultiplier() * _rpgUpgrades.CrashHiLoMultiplier, 2);
         double net = Math.Round(payout - _hiLoActiveWager, 2);
         if (!IsDevInfiniteMoneyActive)
             _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
@@ -1018,7 +1022,7 @@ public sealed partial class MainViewModel
             SingularityCoreText = "VOID";
         }
 
-        double payout = mult > 0 ? Math.Round(_singularityStaked * mult * (mult >= 1.0 ? GetMinigamePayoutMultiplier() : 1.0), 2) : 0.0;
+        double payout = mult > 0 ? Math.Round(_singularityStaked * mult * (mult >= 1.0 ? GetMinigamePayoutMultiplier() * _rpgUpgrades.DiceSingularityMultiplier : 1.0), 2) : 0.0;
         if (payout > 0 && !IsDevInfiniteMoneyActive)
             _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
 

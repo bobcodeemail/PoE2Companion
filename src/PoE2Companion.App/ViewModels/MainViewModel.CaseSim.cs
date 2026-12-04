@@ -290,9 +290,12 @@ public sealed partial class MainViewModel
         IsScratchViewActive = viewName.Equals("Scratch", StringComparison.OrdinalIgnoreCase);
         IsHiLoViewActive = viewName.Equals("HiLo", StringComparison.OrdinalIgnoreCase);
         IsSingularityViewActive = viewName.Equals("Singularity", StringComparison.OrdinalIgnoreCase);
+        IsLootPoolViewActive = viewName.Equals("LootPool", StringComparison.OrdinalIgnoreCase);
+        IsDiceViewActive = viewName.Equals("Dice", StringComparison.OrdinalIgnoreCase);
         IsPlinkoViewActive = viewName.Equals("Plinko", StringComparison.OrdinalIgnoreCase);
         if (IsCryptoViewActive) EnsureCryptoMarketInitialized();
         if (IsScratchViewActive) EnsureScratchBoardInitialized();
+        if (IsLootPoolViewActive) RefreshLootPoolSelectableInventory();
         IsBlackjackViewActive = viewName.Equals("Blackjack", StringComparison.OrdinalIgnoreCase);
         IsSlotsViewActive = viewName.Equals("Slots", StringComparison.OrdinalIgnoreCase);
         IsUpgraderViewActive = viewName.Equals("Upgrader", StringComparison.OrdinalIgnoreCase);

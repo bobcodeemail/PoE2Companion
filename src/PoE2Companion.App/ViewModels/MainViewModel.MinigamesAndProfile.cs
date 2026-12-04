@@ -1207,6 +1207,17 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _ascensionModalFlipping;
     [ObservableProperty] private bool _ascensionModalDone;
 
+    // Vault Bank (1% base interest every 3 minutes + +2% interest & +$100K max deposit per Ascension!)
+    [ObservableProperty] private string _bankBalanceDisplay = "$0.00";
+    [ObservableProperty] private string _bankCapDisplay = "Max Deposit: $100,000";
+    [ObservableProperty] private string _bankInterestRateDisplay = "Interest: 1% / 3 min";
+    [ObservableProperty] private string _bankCountdownDisplay = "Next interest in 03:00";
+    [ObservableProperty] private string _bankAmountInput = "10000";
+    [ObservableProperty] private string _bankStatusText = "Deposit up to $100K (+ $100K/Ascension). Earns 1% (+ 2%/Ascension) interest every 3 minutes!";
+    private double _bankBalanceUsd;
+    private int _bankSecondsRemaining = 180;
+    private System.Windows.Threading.DispatcherTimer? _bankInterestTimer;
+
     // Active Buffs Culmination Dashboard (Profile Tab)
     [ObservableProperty] private string _buffTotalLuckText = "1.00×";
     [ObservableProperty] private string _buffTotalLuckBreakdown = "Base 1.00×";
@@ -1289,6 +1300,10 @@ public sealed partial class MainViewModel
                 _ownedTitleIds.Add(id);
         }
 
+        _bankBalanceUsd = Math.Max(0, prof.BankBalanceUsd);
+        EnsureBankTimerStarted();
+        RefreshBankUi();
+
         RefreshRpgUpgradesUi();
         RefreshTitleShop();
         RefreshProfileTrophies();
@@ -1308,7 +1323,127 @@ public sealed partial class MainViewModel
         _myFriendCode,
         _friends.ToList(),
         _rpgUpgrades,
-        _friendsSyncFolderPath);
+        _friendsSyncFolderPath,
+        Math.Round(_bankBalanceUsd, 2));
+
+    private void EnsureBankTimerStarted()
+    {
+        if (_bankInterestTimer is not null)
+            return;
+        _bankInterestTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _bankInterestTimer.Tick += (_, _) =>
+        {
+            if (_bankBalanceUsd <= 0.001)
+            {
+                _bankSecondsRemaining = 180;
+                BankCountdownDisplay = "Deposit funds to start 3:00 interest timer";
+                return;
+            }
+
+            _bankSecondsRemaining--;
+            if (_bankSecondsRemaining <= 0)
+            {
+                _bankSecondsRemaining = 180;
+                double rate = _rpgUpgrades.BankInterestRatePercent / 100.0;
+                double earned = Math.Round(_bankBalanceUsd * rate, 2);
+                if (earned > 0)
+                {
+                    _bankBalanceUsd = Math.Round(_bankBalanceUsd + earned, 2);
+                    BankStatusText = $"🏦 Interest paid! +${earned:N2} ({_rpgUpgrades.BankInterestRatePercent:0}% rate) → Bank: ${_bankBalanceUsd:N2}";
+                    SaveCaseSimState();
+                }
+            }
+            RefreshBankUi();
+        };
+        _bankInterestTimer.Start();
+    }
+
+    private void RefreshBankUi()
+    {
+        BankBalanceDisplay = $"${_bankBalanceUsd:N2}";
+        BankCapDisplay = $"Max Deposit: ${_rpgUpgrades.MaxBankDepositUsd:N0}";
+        BankInterestRateDisplay = $"Rate: {_rpgUpgrades.BankInterestRatePercent:0}% / 3 min";
+        int mins = _bankSecondsRemaining / 60;
+        int secs = _bankSecondsRemaining % 60;
+        BankCountdownDisplay = _bankBalanceUsd > 0.001
+            ? $"Next interest in {mins:00}:{secs:00}"
+            : "Deposit funds to earn interest";
+    }
+
+    [RelayCommand]
+    private void DepositBank(string? preset)
+    {
+        double maxCap = _rpgUpgrades.MaxBankDepositUsd;
+        double headroom = Math.Max(0, Math.Round(maxCap - _bankBalanceUsd, 2));
+        if (headroom < 1.0)
+        {
+            BankStatusText = $"Bank deposit cap reached (${maxCap:N0}). Ascend to raise your cap by +$100,000!";
+            return;
+        }
+
+        double amount = preset switch
+        {
+            "Max" => Math.Min(_walletBalanceUsd, headroom),
+            _ when !string.IsNullOrWhiteSpace(preset) && double.TryParse(preset, out double pv) => pv,
+            _ => double.TryParse(BankAmountInput, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double cv) ? cv : 0
+        };
+
+        amount = Math.Round(Math.Min(amount, headroom), 2);
+        if (amount < 1.0)
+        {
+            BankStatusText = "Enter a valid deposit amount ($1.00 minimum).";
+            return;
+        }
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < amount)
+        {
+            BankStatusText = $"Insufficient Wallet Balance (Have ${_walletBalanceUsd:N2}).";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - amount), 2);
+
+        _bankBalanceUsd = Math.Round(_bankBalanceUsd + amount, 2);
+        BankStatusText = $"Deposited ${amount:N2} into Vault Bank! Earning {_rpgUpgrades.BankInterestRatePercent:0}% every 3 minutes.";
+        _caseAudio.PlayUnlock();
+        RefreshBankUi();
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void WithdrawBank(string? preset)
+    {
+        if (_bankBalanceUsd < 0.01)
+        {
+            BankStatusText = "Your Vault Bank balance is $0.00.";
+            return;
+        }
+
+        double amount = preset switch
+        {
+            "Half" => Math.Round(_bankBalanceUsd * 0.5, 2),
+            "All" => Math.Round(_bankBalanceUsd, 2),
+            _ => double.TryParse(BankAmountInput, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double cv) ? cv : 0
+        };
+
+        amount = Math.Round(Math.Min(amount, _bankBalanceUsd), 2);
+        if (amount < 0.01)
+        {
+            BankStatusText = "Enter a valid withdrawal amount.";
+            return;
+        }
+
+        _bankBalanceUsd = Math.Round(Math.Max(0, _bankBalanceUsd - amount), 2);
+        if (!IsDevInfiniteMoneyActive)
+            _walletBalanceUsd = Math.Round(_walletBalanceUsd + amount, 2);
+
+        BankStatusText = $"Withdrew ${amount:N2} to your Wallet!";
+        _caseAudio.PlaySlotWin();
+        RefreshBankUi();
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
 
     private static double ComputeUpgradeCost(double baseCost, int currentLevel, int ascensionLevel) =>
         Math.Round(baseCost * Math.Pow(2.35, currentLevel) * (1.0 + ascensionLevel * 0.45), 0);
@@ -1338,16 +1473,32 @@ public sealed partial class MainViewModel
             ComputeUpgradeCost(4000, _rpgUpgrades.VariantMagnetLevel, asc),
             $"Current: +{_rpgUpgrades.VariantMagnetLevel * 15}% Variant Power", "#F472B6"));
         RpgUpgradeItems.Add(new RpgUpgradeItemVm(
-            "highroller", "🎰 High-Roller Edge", "+10% Minigame Payouts (Plinko/CoinFlip) per level",
+            "highroller", "🎰 High-Roller Edge", "+10% Minigame Payouts (Plinko/CoinFlip/Roulette) per level",
             _rpgUpgrades.HighRollerLevel, RpgUpgradeState.MaxUpgradeLevel,
             ComputeUpgradeCost(2500, _rpgUpgrades.HighRollerLevel, asc),
             $"Current: +{_rpgUpgrades.HighRollerLevel * 10}% Payouts", "#A855F7"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm(
+            "crash_hilo", "🚀 Crash & Hi-Lo Mastery", "+12% Rocket Crash & Higher/Lower payouts per level",
+            _rpgUpgrades.CrashHiLoLevel, RpgUpgradeState.MaxUpgradeLevel,
+            ComputeUpgradeCost(3500, _rpgUpgrades.CrashHiLoLevel, asc),
+            $"Current: +{_rpgUpgrades.CrashHiLoLevel * 12}% Crash/Hi-Lo", "#F97316"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm(
+            "crypto_scratch", "📈 Crypto & Scratch Edge", "+12% Scratch Card & Crypto sell profits per level",
+            _rpgUpgrades.CryptoScratchLevel, RpgUpgradeState.MaxUpgradeLevel,
+            ComputeUpgradeCost(3500, _rpgUpgrades.CryptoScratchLevel, asc),
+            $"Current: +{_rpgUpgrades.CryptoScratchLevel * 12}% Crypto/Scratch", "#2DD4BF"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm(
+            "dice_pool", "🎲 Dice, Pool & Singularity", "+15% Dice/Singularity payouts & +4% Loot Pool weight per level",
+            _rpgUpgrades.DicePoolLevel, RpgUpgradeState.MaxUpgradeLevel,
+            ComputeUpgradeCost(4500, _rpgUpgrades.DicePoolLevel, asc),
+            $"Current: +{_rpgUpgrades.DicePoolLevel * 15}% Dice/Void · +{_rpgUpgrades.DicePoolLevel * 4}% Pool", "#FB7185"));
 
         CanAscendNow = _rpgUpgrades.CanAscend;
-        AscensionStatusBadge = $"Ascension Prestige {asc} / {RpgUpgradeState.MaxAscensionLevel}  (+{asc * 0.5:0.0}× Permanent Luck · Total Base Luck {GetTotalLuckMultiplier():0.00}×)";
+        AscensionStatusBadge = $"Ascension Prestige {asc} / {RpgUpgradeState.MaxAscensionLevel}  (+{asc * 0.5:0.0}× Permanent Luck · Bank {_rpgUpgrades.BankInterestRatePercent:0}% / 3m)";
         AscensionButtonLabel = asc >= RpgUpgradeState.MaxAscensionLevel
-            ? "MAX ASCENSION X REACHED 👑"
-            : (CanAscendNow ? $"⚡ ASCEND TO PRESTIGE {asc + 1} (+0.5× Permanent Luck & Title)" : "ASCEND (Max all 5 upgrades to Lv 5 first)");
+            ? "MAX ASCENSION XX REACHED 👑"
+            : (CanAscendNow ? $"⚡ ASCEND TO PRESTIGE {asc + 1} (+0.5× Luck · +2% Bank · +$100K Cap)" : "ASCEND (Max all 8 upgrades to Lv 5 first)");
+        RefreshBankUi();
         RefreshActiveBuffsSummary();
         UpdateCaseSpinButtonLabel();
     }
@@ -1404,6 +1555,9 @@ public sealed partial class MainViewModel
             "discount" => _rpgUpgrades with { DiscountLevel = _rpgUpgrades.DiscountLevel + 1 },
             "variant" => _rpgUpgrades with { VariantMagnetLevel = _rpgUpgrades.VariantMagnetLevel + 1 },
             "highroller" => _rpgUpgrades with { HighRollerLevel = _rpgUpgrades.HighRollerLevel + 1 },
+            "crash_hilo" => _rpgUpgrades with { CrashHiLoLevel = _rpgUpgrades.CrashHiLoLevel + 1 },
+            "crypto_scratch" => _rpgUpgrades with { CryptoScratchLevel = _rpgUpgrades.CryptoScratchLevel + 1 },
+            "dice_pool" => _rpgUpgrades with { DicePoolLevel = _rpgUpgrades.DicePoolLevel + 1 },
             _ => _rpgUpgrades
         };
 
@@ -1815,10 +1969,11 @@ public sealed partial class MainViewModel
             ?? allTitles[0];
         EquippedTitleDisplay = equippedDef.Title;
         EquippedTitleColorHex = equippedDef.ColorHex;
-        IsTranscendentTitleEquipped = equippedDef.PriceUsd >= 500_000_000;
+        IsTranscendentTitleEquipped = equippedDef.PriceUsd >= 500_000_000
+            || (equippedDef.Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase) && int.TryParse(equippedDef.Id[4..], out int ascN) && ascN >= 11);
         IsMetaBreakTitleEquipped = equippedDef.PriceUsd >= 250_000_000
             || equippedDef.Id.Equals("metabreaker", StringComparison.OrdinalIgnoreCase)
-            || equippedDef.Id.Equals("asc_10", StringComparison.OrdinalIgnoreCase);
+            || (equippedDef.Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase) && int.TryParse(equippedDef.Id[4..], out int ascM) && ascM >= 10);
         IsPrestigeTitleEquipped = equippedDef.PriceUsd >= 1_000_000 || equippedDef.Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase);
 
         foreach (var t in allTitles)
