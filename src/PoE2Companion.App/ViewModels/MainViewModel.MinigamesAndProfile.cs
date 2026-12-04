@@ -1128,7 +1128,7 @@ public sealed partial class MainViewModel
                 {
                     _caseAudio.PlayReveal(upgraded.Item.Rarity, upgraded.Variant);
                     if (EnableCelebrationAnimations && CaseShowPopups)
-                        GoldItemUnboxedRequested?.Invoke(this, upgraded);
+                        GoldItemUnboxedRequested?.Invoke(this, new CaseRevealEventArgs(upgraded, 1, upgraded.ValueUsd));
                 }
                 else
                 {

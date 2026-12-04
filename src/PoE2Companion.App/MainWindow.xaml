@@ -216,8 +216,24 @@
                         <TextBlock x:Name="GoldCelebrateTitle" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap"/>
                         <TextBlock x:Name="GoldCelebrateMeta" FontSize="11.5" Foreground="#CBD5E1" TextAlignment="Center" TextWrapping="Wrap" Margin="0,5,0,10"/>
 
-                        <Border Background="#22000000" BorderBrush="#66FFFFFF" BorderThickness="1.5" CornerRadius="8" Padding="16,6" HorizontalAlignment="Center" Margin="0,0,0,16">
+                        <Border Background="#22000000" BorderBrush="#66FFFFFF" BorderThickness="1.5" CornerRadius="8" Padding="16,6" HorizontalAlignment="Center" Margin="0,0,0,10">
                             <TextBlock x:Name="GoldCelebrateValue" FontSize="22" FontWeight="Bold" Foreground="#FFD700"/>
+                        </Border>
+
+                        <Border x:Name="GoldCelebrateSpinTotalBadge"
+                                Visibility="Collapsed"
+                                Background="#1A22C55E"
+                                BorderBrush="#554ADE80"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="14,5"
+                                HorizontalAlignment="Center"
+                                Margin="0,0,0,14">
+                            <TextBlock x:Name="GoldCelebrateSpinTotalText"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="#86EFAC"
+                                       TextAlignment="Center"/>
                         </Border>
 
                         <Button x:Name="GoldCollectButton"

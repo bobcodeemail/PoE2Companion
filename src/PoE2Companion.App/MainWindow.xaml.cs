@@ -126,7 +126,7 @@ public partial class MainWindow : Window
         _vm.ShowRitualOverlayRequested += (_, args) => ShowRitualOverlay(args);
         _vm.ClearRitualOverlayRequested += (_, _) => CloseRitualOverlay();
         _vm.SnowAnimationStateChanged += (_, active) => UpdateSnowAnimation(active);
-        _vm.GoldItemUnboxedRequested += (_, item) => PlayGoldCelebration(item);
+        _vm.GoldItemUnboxedRequested += (_, args) => PlayGoldCelebration(args);
 
         InitializeTrayIcon();
 
@@ -510,15 +510,29 @@ public partial class MainWindow : Window
 
     private double _shakeMagnitude;
 
-    private async void PlayGoldCelebration(CaseRolledItem item)
+    private async void PlayGoldCelebration(CaseRevealEventArgs args)
     {
         if (GoldCelebrationOverlay is null)
             return;
 
+        var item = args.Item;
         _goldCelebrationShownUtc = DateTime.UtcNow;
         GoldCelebrateTitle.Text = item.DisplayTitle;
         GoldCelebrateMeta.Text = $"{item.RarityLabel}  ·  {item.WearName} (Float {item.FloatValue:0.0000})  ·  {item.CaseName}";
         GoldCelebrateValue.Text = item.ValueDisplay;
+
+        if (GoldCelebrateSpinTotalBadge is not null && GoldCelebrateSpinTotalText is not null)
+        {
+            if (args.SpinCount > 1)
+            {
+                GoldCelebrateSpinTotalText.Text = $"💰  Total Spin Value ({args.SpinCount}× Cases):  ${args.TotalSpinValueUsd:N2}";
+                GoldCelebrateSpinTotalBadge.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                GoldCelebrateSpinTotalBadge.Visibility = Visibility.Collapsed;
+            }
+        }
 
         Color accentColor;
         Color[] sparkPalette;
@@ -592,13 +606,30 @@ public partial class MainWindow : Window
             sparkCount = 105;
             _shakeMagnitude = 5.0;
         }
-        else
+        else if (item.Item.Rarity == CaseItemRarity.ExceedinglyRare)
         {
             GoldCelebrateBannerText.Text = "★  EXCEEDINGLY RARE GOLD DROP  ★";
             accentColor = Color.FromRgb(255, 215, 0);
             sparkPalette = [Color.FromRgb(255, 215, 0), Color.FromRgb(255, 236, 130), Color.FromRgb(255, 180, 40), Color.FromRgb(255, 250, 210)];
             sparkCount = 145;
             _shakeMagnitude = 12.0;
+        }
+        else
+        {
+            GoldCelebrateBannerText.Text = args.SpinCount > 1
+                ? $"🏆  MOST VALUABLE PULL  ({args.SpinCount}× SPIN)  🏆"
+                : "🏆  HIGH-VALUE PULL  🏆";
+            try
+            {
+                accentColor = (Color)ColorConverter.ConvertFromString(item.RarityColorHex);
+            }
+            catch
+            {
+                accentColor = Color.FromRgb(235, 75, 75);
+            }
+            sparkPalette = [accentColor, Color.FromRgb(255, 255, 255), Color.FromRgb(255, 215, 0)];
+            sparkCount = 115;
+            _shakeMagnitude = 7.0;
         }
 
         var accentBrush = new SolidColorBrush(accentColor);

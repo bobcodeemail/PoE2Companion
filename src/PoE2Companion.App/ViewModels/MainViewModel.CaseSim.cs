@@ -77,7 +77,7 @@ public sealed partial class MainViewModel
     public double CaseReelViewportHalfWidth { get; set; } = 420.0;
     public double CaseWindowHeight { get; set; } = 780.0;
 
-    public event EventHandler<CaseRolledItem>? GoldItemUnboxedRequested;
+    public event EventHandler<CaseRevealEventArgs>? GoldItemUnboxedRequested;
 
     public IReadOnlyList<int> AvailableSpinCounts { get; } = [1, 2, 3, 4, 5, 6, 8, 10];
     public IReadOnlyList<int> AvailableCoinFlipCounts { get; } = [1, 2, 3, 4, 5];
@@ -532,7 +532,7 @@ public sealed partial class MainViewModel
             Variant: variant);
 
         _caseAudio.PlayReveal(previewItem.Item.Rarity, previewItem.Variant);
-        GoldItemUnboxedRequested?.Invoke(this, previewItem);
+        GoldItemUnboxedRequested?.Invoke(this, new CaseRevealEventArgs(previewItem, 1, previewItem.ValueUsd));
     }
 
     [RelayCommand]
@@ -749,9 +749,9 @@ public sealed partial class MainViewModel
             IsCaseSpinning = false;
 
             var best = _currentSpinWinners.OrderByDescending(w => w.ValueUsd).FirstOrDefault();
+            double batchTotal = _currentSpinWinners.Sum(w => w.ValueUsd);
             if (_currentSpinWinners.Count > 1 && best is not null)
             {
-                double batchTotal = _currentSpinWinners.Sum(w => w.ValueUsd);
                 string tag = _currentSpinWinners.Any(w => w.IsHolographic) ? "🌈 HOLO HIT! "
                     : _currentSpinWinners.Any(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare) ? "★ GOLD HIT! "
                     : _currentSpinWinners.Any(w => w.IsShiny) ? "✨ SHINY HIT! "
@@ -763,21 +763,24 @@ public sealed partial class MainViewModel
                 HasCaseLastPullImage = best.HasImage;
             }
 
-            // Pick highest-tier special drop for celebration overlay + sound (MetaBreak > Holo > Pearl > Foil > Gold > Shiny > Glitter)
-            var specialDrop = _currentSpinWinners
-                .Where(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.HasSpecialVariant)
-                .OrderByDescending(w => w.RarityRankScore)
-                .ThenByDescending(w => w.ValueUsd)
-                .FirstOrDefault();
+            // Check if any item in this spin warrants a celebration popup
+            bool hasSpecialDrop = _currentSpinWinners.Any(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.HasSpecialVariant);
+            // For multi-spins (> 1x), ALWAYS showcase the most valuable item pulled instead of the rarest-variant one
+            var showcaseItem = _currentSpinWinners.Count > 1
+                ? best
+                : _currentSpinWinners
+                    .Where(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.HasSpecialVariant)
+                    .OrderByDescending(w => w.ValueUsd)
+                    .FirstOrDefault();
 
             bool showedPopup = false;
-            if (specialDrop is not null)
+            if (hasSpecialDrop && showcaseItem is not null)
             {
-                _caseAudio.PlayReveal(specialDrop.Item.Rarity, specialDrop.Variant);
+                _caseAudio.PlayReveal(showcaseItem.Item.Rarity, showcaseItem.Variant);
                 if (EnableCelebrationAnimations && CaseShowPopups)
                 {
                     showedPopup = true;
-                    GoldItemUnboxedRequested?.Invoke(this, specialDrop);
+                    GoldItemUnboxedRequested?.Invoke(this, new CaseRevealEventArgs(showcaseItem, _currentSpinWinners.Count, batchTotal));
                 }
             }
             else if (best is not null)
@@ -1110,3 +1113,8 @@ public sealed partial class MainViewModel
         RefreshFriendsLeaderboard();
     }
 }
+
+public sealed record CaseRevealEventArgs(
+    CaseRolledItem Item,
+    int SpinCount = 1,
+    double TotalSpinValueUsd = 0);
