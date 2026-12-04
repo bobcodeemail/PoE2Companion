@@ -201,6 +201,69 @@ public sealed class GitHubAutoUpdaterService
     }
 
     /// <summary>
+    /// Fetches the release immediately preceding the current version (or the 2nd latest release with a .exe asset)
+    /// so the user can 1-click rollback to the previous patch if an update breaks something.
+    /// </summary>
+    public async Task<GitHubReleaseInfo?> GetPreviousReleaseAsync(
+        string gitHubRepo,
+        string? configuredToken = null,
+        string? currentVersionOverride = null,
+        CancellationToken ct = default)
+    {
+        var currentVer = string.IsNullOrWhiteSpace(currentVersionOverride)
+            ? GetCurrentAppVersion()
+            : currentVersionOverride;
+        var parsedCurrent = TryParseCleanVersion(currentVer);
+        var repo = string.IsNullOrWhiteSpace(gitHubRepo) ? "bobcodeemail/PoE2Companion" : gitHubRepo.Trim().Trim('/');
+        var token = ResolveAuthToken(configuredToken);
+
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases?per_page=10");
+            req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+            req.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+            if (!string.IsNullOrWhiteSpace(token))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            using var resp = await _http.SendAsync(req, ct);
+            if (!resp.IsSuccessStatusCode)
+                return null;
+
+            var json = await resp.Content.ReadAsStringAsync(ct);
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                return null;
+
+            var releases = new List<GitHubReleaseInfo>();
+            foreach (var el in doc.RootElement.EnumerateArray())
+            {
+                var info = ParseLatestReleaseJson(el.GetRawText());
+                if (info is not null && (!string.IsNullOrWhiteSpace(info.AssetApiUrl) || !string.IsNullOrWhiteSpace(info.AssetBrowserDownloadUrl)))
+                    releases.Add(info);
+            }
+
+            // Pick the newest release strictly older than currentVersion
+            if (parsedCurrent is not null)
+            {
+                var older = releases.FirstOrDefault(r =>
+                {
+                    var rv = TryParseCleanVersion(r.TagName);
+                    return rv is not null && rv < parsedCurrent;
+                });
+                if (older is not null)
+                    return older;
+            }
+
+            // Fallback: 2nd release in the list
+            return releases.Count >= 2 ? releases[1] : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Downloads the release's portable PoE2Companion.exe (handling private-repo GitHub API 302 signed URLs cleanly)
     /// and verifies it is a valid Windows PE executable.
     /// </summary>

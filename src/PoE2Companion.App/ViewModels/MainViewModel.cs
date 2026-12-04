@@ -2311,6 +2311,57 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private async Task RollbackPreviousPatchAsync()
+    {
+        if (IsDownloadingUpdate)
+            return;
+
+        UpdateStatusText = "Finding previous GitHub release to roll back to...";
+        var prev = await _updater.GetPreviousReleaseAsync(GitHubRepo, GitHubToken);
+        if (prev is null)
+        {
+            UpdateStatusText = "No previous release found on GitHub to roll back to.";
+            return;
+        }
+
+        IsDownloadingUpdate = true;
+        UpdateDownloadProgress = 0;
+        UpdateStatusText = $"Rolling back to {prev.TagName} ({prev.AssetName ?? "PoE2Companion.exe"})...";
+
+        try
+        {
+            var progress = new Progress<double>(p =>
+            {
+                int pct = (int)Math.Round(p * 100);
+                UpdateDownloadProgress = pct;
+                UpdateStatusText = $"Rolling back to {prev.TagName}... {pct}%";
+            });
+
+            var downloadedPath = await _updater.DownloadReleaseExecutableAsync(prev, GitHubToken, progress);
+            UpdateDownloadProgress = 100;
+
+            if (_updater.LaunchSelfUpdateAndRestart(downloadedPath, out var msg))
+            {
+                UpdateStatusText = msg;
+                await Task.Delay(250);
+                Application.Current?.Shutdown();
+            }
+            else
+            {
+                UpdateStatusText = msg;
+            }
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText = $"Rollback failed: {ex.Message}";
+        }
+        finally
+        {
+            IsDownloadingUpdate = false;
+        }
+    }
+
+    [RelayCommand]
     private void OpenLatestReleasePage()
     {
         var url = _availableRelease?.HtmlUrl;

@@ -344,18 +344,6 @@ public sealed partial class MainViewModel
         UpdateCaseSpinButtonLabel();
         RebuildSelectedCaseContents(value);
 
-        // Pre-warm image cache in background so clicking Spin has zero decode hitch
-        var urls = value.Items
-            .Select(i => CaseSkinImageCatalog.ResolveImageUrl(i.Weapon, i.SkinName))
-            .Where(u => !string.IsNullOrWhiteSpace(u))
-            .Distinct()
-            .ToList();
-        _ = Task.Run(() =>
-        {
-            foreach (var u in urls)
-                CaseImageCache.Get(u);
-        });
-
         if (!IsCaseSpinning)
         {
             var preview = _caseSimService.GenerateSpin(value, _caseRng, 32, 16);

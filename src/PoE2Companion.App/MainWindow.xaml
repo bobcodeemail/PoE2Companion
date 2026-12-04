@@ -329,7 +329,7 @@
                 </Grid.ColumnDefinitions>
 
         <!-- Sidebar -->
-        <Border Grid.Column="0" Background="{DynamicResource SidebarGradientBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0" Padding="15,14">
+        <Border Grid.Column="0" Background="{DynamicResource SidebarGradientBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0" CornerRadius="0,0,0,11" Padding="15,14">
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Top">
                     <!-- Live Connection Status Card -->
@@ -388,6 +388,8 @@
                     <Button Content="Refresh Economy" Command="{Binding RefreshEconomyCommand}" Margin="0,0,0,7"/>
                     <Button Content="Clear Ritual Overlay" Command="{Binding ClearRitualOverlayCommand}" Margin="0,0,0,7"/>
                     <Button Content="Check for Updates" Command="{Binding CheckForUpdatesCommand}" Margin="0,0,0,6"/>
+                    <Button Content="Rollback Previous Patch" Command="{Binding RollbackPreviousPatchCommand}" Margin="0,0,0,6"
+                            ToolTip="Download and restore the previous GitHub release if a new patch has issues"/>
                     <Button Content="{Binding UpdateButtonLabel}"
                             Command="{Binding DownloadAndInstallUpdateCommand}"
                             Style="{StaticResource PrimaryButton}"

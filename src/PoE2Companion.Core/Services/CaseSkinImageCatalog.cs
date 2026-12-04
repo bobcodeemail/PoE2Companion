@@ -176,6 +176,7 @@ public static class CaseSkinImageCatalog
     public static string? ResolveImageUrl(string weapon, string skinName)
     {
         var exact = $"{weapon} | {skinName}";
+        if (CaseRealAssetCatalog.ExactUrls.TryGetValue(exact, out var realUrl)) return realUrl;
         if (SkinUrls.TryGetValue(exact, out var url)) return url;
         if (skinName.Equals("Vanilla", StringComparison.OrdinalIgnoreCase) && SkinUrls.TryGetValue(weapon, out url)) return url;
         // Strip parenthetical phase/gem suffixes like 'Doppler (Sapphire)' -> 'Doppler'

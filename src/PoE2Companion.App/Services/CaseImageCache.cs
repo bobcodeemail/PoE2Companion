@@ -1,13 +1,13 @@
 using System.Collections.Concurrent;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace PoE2Companion.App.Services;
 
 /// <summary>
-/// Shared, memory-bounded ImageSource cache for all Minigame & Case Simulator artwork.
-/// Prevents WPF from creating hundreds of duplicate BitmapImage decoders / HTTP streams
-/// across multi-track reels, inventory lists, and upgrader grids.
+/// Shared, UI-thread-safe ImageSource cache for all Minigame &amp; Case Simulator artwork.
+/// Prevents WPF from creating duplicate BitmapImage decoders or cross-thread Freezable crashes.
 /// </summary>
 public static class CaseImageCache
 {
@@ -18,31 +18,39 @@ public static class CaseImageCache
         if (string.IsNullOrWhiteSpace(uriString))
             return null;
 
-        return Cache.GetOrAdd(uriString, static key =>
+        if (Cache.TryGetValue(uriString, out var cached))
+            return cached;
+
+        // Never instantiate unfrozen WPF BitmapImages on a background thread (causes cross-thread crash!)
+        var disp = Application.Current?.Dispatcher;
+        if (disp is not null && !disp.CheckAccess())
+            return null;
+
+        try
         {
-            try
-            {
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.UriSource = new Uri(key, UriKind.Absolute);
-                bmp.DecodePixelWidth = 140; // Crisp at card/showcase size while keeping RAM tiny (~70 KB/img)
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-                bmp.EndInit();
-                // Pack URIs decode synchronously and can be frozen immediately for max GPU/WPF speed
-                if (!bmp.IsDownloading && bmp.CanFreeze)
-                    bmp.Freeze();
-                else
-                    bmp.DownloadCompleted += (_, _) =>
-                    {
-                        if (bmp.CanFreeze) bmp.Freeze();
-                    };
-                return bmp;
-            }
-            catch
-            {
-                return null;
-            }
-        });
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.UriSource = new Uri(uriString, UriKind.Absolute);
+            bmp.DecodePixelWidth = 140;
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+            bmp.EndInit();
+
+            if (!bmp.IsDownloading && bmp.CanFreeze)
+                bmp.Freeze();
+            else
+                bmp.DownloadCompleted += (_, _) =>
+                {
+                    if (bmp.CanFreeze) bmp.Freeze();
+                };
+
+            Cache[uriString] = bmp;
+            return bmp;
+        }
+        catch
+        {
+            Cache[uriString] = null;
+            return null;
+        }
     }
 }

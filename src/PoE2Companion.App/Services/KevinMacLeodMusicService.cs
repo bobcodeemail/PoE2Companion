@@ -6,9 +6,8 @@ using System.Windows.Media;
 namespace PoE2Companion.App.Services;
 
 /// <summary>
-/// Streams & locally caches a rotation of Kevin MacLeod's 7 most iconic royalty-free tracks
-/// (CC BY 3.0 / Incompetech). Downloads via HttpClient to %LocalAppData%\PoE2Companion\MusicCache
-/// so Windows MediaPlayer plays them reliably regardless of server Content-Type headers.
+/// Streams &amp; locally pre-caches a rotation of Kevin MacLeod's 8 iconic royalty-free tracks
+/// (including Suave Standpipe) so playback starts instantaneously on click.
 /// </summary>
 public sealed class KevinMacLeodMusicService : IDisposable
 {
@@ -18,6 +17,7 @@ public sealed class KevinMacLeodMusicService : IDisposable
     [
         new("Monkeys Spinning Monkeys", "monkeys_spinning_monkeys.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Monkeys%20Spinning%20Monkeys.mp3"),
         new("Sneaky Snitch", "sneaky_snitch.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sneaky%20Snitch.mp3"),
+        new("Suave Standpipe", "suave_standpipe.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Suave%20Standpipe.mp3"),
         new("Fluffing a Duck", "fluffing_a_duck.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Fluffing%20a%20Duck.mp3"),
         new("Scheming Weasel (Faster)", "scheming_weasel_faster.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Scheming%20Weasel%20faster.mp3"),
         new("Carefree", "carefree.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3"),
@@ -74,6 +74,29 @@ public sealed class KevinMacLeodMusicService : IDisposable
             else
                 Stop();
         };
+
+        // Pre-warm the first two tracks silently in the background so clicking Play starts INSTANTLY!
+        _ = PreCacheTrackAsync(Playlist[0]);
+        _ = PreCacheTrackAsync(Playlist[1]);
+    }
+
+    private async Task PreCacheTrackAsync(TrackInfo track)
+    {
+        try
+        {
+            var localPath = Path.Combine(_cacheDir, track.FileName);
+            if (File.Exists(localPath) && new FileInfo(localPath).Length > 100_000)
+                return;
+
+            var bytes = await Http.GetByteArrayAsync(track.Url);
+            var tmp = localPath + ".pre.tmp";
+            await File.WriteAllBytesAsync(tmp, bytes);
+            if (!File.Exists(localPath))
+                File.Move(tmp, localPath, overwrite: true);
+            else
+                try { File.Delete(tmp); } catch { }
+        }
+        catch { }
     }
 
     public void Toggle()
@@ -92,6 +115,10 @@ public sealed class KevinMacLeodMusicService : IDisposable
 
         var track = Playlist[_currentIndex];
         var localPath = Path.Combine(_cacheDir, track.FileName);
+
+        // Pre-cache the NEXT track in the rotation while this one plays so skips are instant too!
+        var nextTrack = Playlist[(_currentIndex + 1) % Playlist.Count];
+        _ = PreCacheTrackAsync(nextTrack);
 
         if (File.Exists(localPath) && new FileInfo(localPath).Length > 100_000)
         {
