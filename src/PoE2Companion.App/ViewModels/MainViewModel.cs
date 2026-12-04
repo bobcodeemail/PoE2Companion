@@ -266,6 +266,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isCraftingPickerExpanded = true;
     [ObservableProperty] private string _craftingPickerToggleLabel = "▲ Hide Item Picker";
     [ObservableProperty] private string _craftingBaseSearchText = string.Empty;
+    [ObservableProperty] private Poe2DbBaseItemType? _selectedCraftingBaseType;
+    [ObservableProperty] private string _craftingBaseDetailsSummary = string.Empty;
+    [ObservableProperty] private string _craftingBaseImplicitText = string.Empty;
+    [ObservableProperty] private bool _hasCraftingBaseDetails;
     [ObservableProperty] private int _craftingItemLevel = 82;
     [ObservableProperty] private CraftingMethodOption _selectedCraftingMethod = CraftingOutcomePreviewService.AllMethods[0];
     [ObservableProperty] private CraftingOmenOption _selectedCraftingOmen = CraftingOutcomePreviewService.AllOmens[0];
@@ -284,6 +288,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isSimPickerExpanded;
     [ObservableProperty] private string _simPickerToggleLabel = "▼ Change Base (Bows)";
     [ObservableProperty] private string _simBaseSearchText = string.Empty;
+    [ObservableProperty] private Poe2DbBaseItemType? _selectedSimBaseType;
+    [ObservableProperty] private string _simBaseDetailsSummary = string.Empty;
+    [ObservableProperty] private string _simBaseImplicitText = string.Empty;
+    [ObservableProperty] private bool _hasSimBaseDetails;
     [ObservableProperty] private int _simItemLevel = 82;
     [ObservableProperty] private CraftingMethodOption _selectedSimMethod = CraftingOutcomePreviewService.AllMethods[0];
     [ObservableProperty] private CraftingOmenOption _selectedSimOmen = CraftingOutcomePreviewService.AllOmens[0];
@@ -324,6 +332,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<Poe2DbCategoryGroup> CraftingCategoryGroups { get; } = [];
     public ObservableCollection<Poe2DbCategoryGroup> FilteredCraftingCategoryGroups { get; } = [];
     public ObservableCollection<Poe2DbCategoryGroup> FilteredSimCategoryGroups { get; } = [];
+    public ObservableCollection<Poe2DbBaseItemType> CraftingBaseTypes { get; } = [];
+    public ObservableCollection<Poe2DbBaseItemType> SimBaseTypes { get; } = [];
     public ObservableCollection<CraftingMethodOption> CraftingMethods { get; } = [];
     public ObservableCollection<CraftingOmenOption> CraftingOmens { get; } = [];
     public ObservableCollection<CraftingOutcomeRow> CraftingOutcomeRows { get; } = [];
@@ -376,6 +386,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     partial void OnCraftingItemLevelChanged(int value) => RecomputeCraftingPreview();
+    partial void OnSelectedCraftingBaseTypeChanged(Poe2DbBaseItemType? value) => UpdateCraftingBaseDetails();
+    partial void OnSelectedSimBaseTypeChanged(Poe2DbBaseItemType? value) => UpdateSimBaseDetails();
     partial void OnSelectedCraftingMethodChanged(CraftingMethodOption value) => RecomputeCraftingPreview();
     partial void OnSelectedCraftingOmenChanged(CraftingOmenOption value) => RecomputeCraftingPreview();
     partial void OnCraftingUseAbyssalEchoesChanged(bool value) => RecomputeCraftingPreview();
@@ -1248,8 +1260,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             await Application.Current.Dispatcher.InvokeAsync(() =>
             {
                 _activeCraftingDataset = dataset;
+                PopulateBaseTypesList(CraftingBaseTypes, dataset, _craftingImportedItem?.BaseType, out var selectedBase);
+                SelectedCraftingBaseType = selectedBase;
                 RefreshImportedItemBlocking();
-                CraftingDataSourceStatus = $"Loaded {dataset.Modifiers.Count} modifiers from poe2db.tw ({dataset.DisplayName} · {dataset.FetchedAtUtc.ToLocalTime():HH:mm})";
+                CraftingDataSourceStatus = $"Loaded {dataset.Modifiers.Count} mods · {dataset.BaseItems?.Count ?? 0} bases ({dataset.DisplayName} · {dataset.FetchedAtUtc.ToLocalTime():HH:mm})";
                 RecomputeCraftingPreview();
             });
         }
@@ -1270,6 +1284,74 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (_craftingLoadCts == cts)
                 IsLoadingCraftingData = false;
         }
+    }
+
+    private static void PopulateBaseTypesList(
+        ObservableCollection<Poe2DbBaseItemType> target,
+        Poe2DbItemClassDataset dataset,
+        string? preferredBaseName,
+        out Poe2DbBaseItemType selected)
+    {
+        target.Clear();
+        var anyBase = new Poe2DbBaseItemType(
+            Name: $"Any {dataset.DisplayName} Base",
+            Slug: dataset.Slug,
+            IconUrl: null,
+            RequiredLevel: 0,
+            PropertiesSummary: string.Empty,
+            RequirementsText: string.Empty,
+            ImplicitMod: string.Empty);
+        target.Add(anyBase);
+
+        if (dataset.BaseItems is { Count: > 0 })
+        {
+            foreach (var b in dataset.BaseItems)
+                target.Add(b);
+        }
+
+        selected = (!string.IsNullOrWhiteSpace(preferredBaseName)
+            ? target.FirstOrDefault(b => b.Name.Equals(preferredBaseName, StringComparison.OrdinalIgnoreCase))
+            : null) ?? anyBase;
+    }
+
+    private void UpdateCraftingBaseDetails()
+    {
+        var b = SelectedCraftingBaseType;
+        if (b is null || (!b.HasProperties && !b.HasImplicit && string.IsNullOrWhiteSpace(b.RequirementsText)))
+        {
+            HasCraftingBaseDetails = false;
+            CraftingBaseDetailsSummary = string.Empty;
+            CraftingBaseImplicitText = string.Empty;
+            return;
+        }
+
+        var parts = new List<string>();
+        if (b.HasProperties) parts.Add(b.PropertiesSummary);
+        if (!string.IsNullOrWhiteSpace(b.RequirementsText)) parts.Add(b.RequirementsText);
+
+        CraftingBaseDetailsSummary = $"{b.Name}: {string.Join("  |  ", parts)}";
+        CraftingBaseImplicitText = b.HasImplicit ? $"Implicit: {b.ImplicitMod}" : string.Empty;
+        HasCraftingBaseDetails = true;
+    }
+
+    private void UpdateSimBaseDetails()
+    {
+        var b = SelectedSimBaseType;
+        if (b is null || (!b.HasProperties && !b.HasImplicit && string.IsNullOrWhiteSpace(b.RequirementsText)))
+        {
+            HasSimBaseDetails = false;
+            SimBaseDetailsSummary = string.Empty;
+            SimBaseImplicitText = string.Empty;
+            return;
+        }
+
+        var parts = new List<string>();
+        if (b.HasProperties) parts.Add(b.PropertiesSummary);
+        if (!string.IsNullOrWhiteSpace(b.RequirementsText)) parts.Add(b.RequirementsText);
+
+        SimBaseDetailsSummary = $"{b.Name}: {string.Join("  |  ", parts)}";
+        SimBaseImplicitText = b.HasImplicit ? $"Implicit: {b.ImplicitMod}" : string.Empty;
+        HasSimBaseDetails = true;
     }
 
     private void RefreshImportedItemBlocking()
@@ -1441,6 +1523,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         else
         {
+            var matched = CraftingBaseTypes.FirstOrDefault(b => b.Name.Equals(item.BaseType, StringComparison.OrdinalIgnoreCase));
+            if (matched is not null)
+                SelectedCraftingBaseType = matched;
             RefreshImportedItemBlocking();
             RecomputeCraftingPreview();
         }
@@ -1491,7 +1576,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             await Application.Current.Dispatcher.InvokeAsync(() =>
             {
                 _activeSimDataset = dataset;
-                SimDataSourceStatus = $"poe2db.tw ({dataset.DisplayName} · {dataset.Modifiers.Count} total mods)";
+                PopulateBaseTypesList(SimBaseTypes, dataset, null, out var selectedBase);
+                SelectedSimBaseType = selectedBase;
+                SimDataSourceStatus = $"poe2db.tw ({dataset.DisplayName} · {dataset.Modifiers.Count} mods · {dataset.BaseItems?.Count ?? 0} bases)";
                 RecomputeCraftingSimulator();
             });
         }
@@ -1838,6 +1925,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
             var dataset = await _poe2DbClient.GetItemClassModifiersAsync(cat, forceRefresh: false);
             _activeSimDataset = dataset;
+            PopulateBaseTypesList(SimBaseTypes, dataset, parsed.BaseType, out var matchedBase);
+            SelectedSimBaseType = matchedBase;
 
             ClearSimModsInternal(resetLog: false);
             var (families, _) = Poe2DbModifiersClient.DetectExistingModFamiliesAndTags(parsed, dataset);

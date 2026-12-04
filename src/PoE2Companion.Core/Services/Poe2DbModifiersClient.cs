@@ -57,6 +57,24 @@ public sealed partial class Poe2DbModifiersClient
     [GeneratedRegex(@"href=[""'](?:/us/)?([A-Za-z0-9_\-]+)#ModifiersCalc[""']", RegexOptions.IgnoreCase)]
     private static partial Regex ModifiersIndexLinkRegex();
 
+    [GeneratedRegex(@"<div class=""flex-grow-1 ms-2""><a[^>]+href=""([^""]+)""[^>]*>([^<]+)</a>", RegexOptions.IgnoreCase)]
+    private static partial Regex BaseItemAnchorRegex();
+
+    [GeneratedRegex(@"<img[^>]+src=""([^""]+)""", RegexOptions.IgnoreCase)]
+    private static partial Regex ImgSrcRegex();
+
+    [GeneratedRegex(@"<div class=""property"">(.*?)</div>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex PropertyDivRegex();
+
+    [GeneratedRegex(@"<div class=""requirements"">(.*?)</div>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex RequirementsDivRegex();
+
+    [GeneratedRegex(@"<div class=""implicitMod"">(.*?)</div>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex ImplicitDivRegex();
+
+    [GeneratedRegex(@"Level\s+(\d+)", RegexOptions.IgnoreCase)]
+    private static partial Regex ReqLevelRegex();
+
     private readonly HttpClient _http;
     private readonly string _cacheDir;
     private readonly TimeSpan _cacheTtl;
@@ -236,7 +254,7 @@ public sealed partial class Poe2DbModifiersClient
         bool forceRefresh = false,
         CancellationToken ct = default)
     {
-        var cachePath = Path.Combine(_cacheDir, $"{SanitizeFileName(category.Slug)}_v2.json");
+        var cachePath = Path.Combine(_cacheDir, $"{SanitizeFileName(category.Slug)}_v3.json");
 
         if (!forceRefresh && File.Exists(cachePath))
         {
@@ -341,13 +359,83 @@ public sealed partial class Poe2DbModifiersClient
         }
 
         var tiered = AssignTiers(rawMods);
+        var baseItems = ParseBaseItemTypes(html);
 
         return new Poe2DbItemClassDataset(
             Slug: category.Slug,
             DisplayName: category.DisplayName,
             SourceUrl: category.Url,
             FetchedAtUtc: DateTimeOffset.UtcNow,
-            Modifiers: tiered);
+            Modifiers: tiered,
+            BaseItems: baseItems);
+    }
+
+    /// <summary>
+    /// Extracts all specific base item types (e.g. Dualstring Bow, Gemini Bow, Breach Ring)
+    /// along with their base stats, level requirements, and implicit modifiers from the poe2db class HTML page.
+    /// </summary>
+    public static IReadOnlyList<Poe2DbBaseItemType> ParseBaseItemTypes(string html)
+    {
+        var results = new List<Poe2DbBaseItemType>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        const string cardSplit = "<div class=\"d-flex border-top rounded\">";
+        var chunks = html.Split(cardSplit, StringSplitOptions.RemoveEmptyEntries);
+
+        foreach (var chunk in chunks)
+        {
+            if (!chunk.Contains("Poe_Data_BaseItemTypes_hover", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            // Trim chunk at next column/section boundary while keeping the final inner </div> intact
+            int endIdx = chunk.IndexOf("</div></div></div></div>", StringComparison.Ordinal);
+            var card = endIdx > 0 ? chunk[..(endIdx + 6)] : chunk;
+
+            var anchorMatch = BaseItemAnchorRegex().Match(card);
+            if (!anchorMatch.Success)
+                continue;
+
+            var slug = anchorMatch.Groups[1].Value.Trim().TrimStart('/');
+            if (slug.StartsWith("us/", StringComparison.OrdinalIgnoreCase))
+                slug = slug[3..];
+            var name = CleanHtml(anchorMatch.Groups[2].Value);
+            if (string.IsNullOrWhiteSpace(name) || !seen.Add(name))
+                continue;
+
+            var imgMatch = ImgSrcRegex().Match(card);
+            string? iconUrl = imgMatch.Success ? imgMatch.Groups[1].Value.Trim() : null;
+
+            var props = PropertyDivRegex().Matches(card)
+                .Select(m => CleanHtml(m.Groups[1].Value))
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .ToList();
+
+            var reqMatch = RequirementsDivRegex().Match(card);
+            var reqText = reqMatch.Success ? CleanHtml(reqMatch.Groups[1].Value) : string.Empty;
+            int reqLvl = 0;
+            if (!string.IsNullOrWhiteSpace(reqText))
+            {
+                var lvlMatch = ReqLevelRegex().Match(reqText);
+                if (lvlMatch.Success)
+                    int.TryParse(lvlMatch.Groups[1].Value, out reqLvl);
+            }
+
+            var implicits = ImplicitDivRegex().Matches(card)
+                .Select(m => CleanHtml(m.Groups[1].Value))
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .ToList();
+
+            results.Add(new Poe2DbBaseItemType(
+                Name: name,
+                Slug: slug,
+                IconUrl: iconUrl,
+                RequiredLevel: reqLvl,
+                PropertiesSummary: string.Join(" · ", props),
+                RequirementsText: reqText,
+                ImplicitMod: string.Join(" / ", implicits)));
+        }
+
+        return results;
     }
 
     private static Dictionary<string, string> ReadConfigTitles(JsonElement root)

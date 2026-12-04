@@ -41,12 +41,36 @@ public sealed record Poe2DbModifier(
     string SectionKey = "normal",
     string SectionTitle = "Base");
 
+public sealed record Poe2DbBaseItemType(
+    string Name,
+    string Slug,
+    string? IconUrl,
+    int RequiredLevel,
+    string PropertiesSummary,
+    string RequirementsText,
+    string ImplicitMod)
+{
+    public string Url => string.IsNullOrWhiteSpace(Slug)
+        ? "https://poe2db.tw/us/Modifiers"
+        : $"https://poe2db.tw/us/{Slug}";
+
+    public string DisplayLabel => RequiredLevel > 0
+        ? $"{Name} (Lvl {RequiredLevel})"
+        : Name;
+
+    public bool HasImplicit => !string.IsNullOrWhiteSpace(ImplicitMod);
+    public bool HasProperties => !string.IsNullOrWhiteSpace(PropertiesSummary);
+
+    public override string ToString() => DisplayLabel;
+}
+
 public sealed record Poe2DbItemClassDataset(
     string Slug,
     string DisplayName,
     string SourceUrl,
     DateTimeOffset FetchedAtUtc,
-    IReadOnlyList<Poe2DbModifier> Modifiers);
+    IReadOnlyList<Poe2DbModifier> Modifiers,
+    IReadOnlyList<Poe2DbBaseItemType>? BaseItems = null);
 
 public enum CraftingMethod
 {

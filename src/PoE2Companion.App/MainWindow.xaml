@@ -850,36 +850,50 @@
 
                             <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="68"/>
-                                    <ColumnDefinition Width="1.5*"/>
                                     <ColumnDefinition Width="1.35*"/>
-                                    <ColumnDefinition Width="1.3*"/>
+                                    <ColumnDefinition Width="62"/>
+                                    <ColumnDefinition Width="1.35*"/>
+                                    <ColumnDefinition Width="1.25*"/>
+                                    <ColumnDefinition Width="1.15*"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                    <TextBlock Text="Base Type (e.g. Dualstring Bow)" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                                    <ComboBox ItemsSource="{Binding CraftingBaseTypes}" SelectedItem="{Binding SelectedCraftingBaseType}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,6,0">
                                     <TextBlock Text="iLvl" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
                                     <TextBox Text="{Binding CraftingItemLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,0"/>
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" Margin="0,0,6,0">
+                                <StackPanel Grid.Column="2" Margin="0,0,6,0">
                                     <TextBlock Text="Orb Tier / Mod Lvl Floor" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
                                     <ComboBox ItemsSource="{Binding CraftingMethods}" SelectedItem="{Binding SelectedCraftingMethod}" Margin="0,2,0,0"/>
                                 </StackPanel>
-                                <StackPanel Grid.Column="2" Margin="0,0,6,0">
+                                <StackPanel Grid.Column="3" Margin="0,0,6,0">
                                     <TextBlock Text="Omen / Affix Filter" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
                                     <ComboBox ItemsSource="{Binding CraftingOmens}" SelectedItem="{Binding SelectedCraftingOmen}" Margin="0,2,0,0"/>
                                 </StackPanel>
-                                <StackPanel Grid.Column="3" Margin="0,0,8,0">
-                                    <TextBlock Text="Filter Mods / Tags (comma-separated)" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                                <StackPanel Grid.Column="4" Margin="0,0,8,0">
+                                    <TextBlock Text="Filter Mods / Tags" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
                                     <TextBox Text="{Binding CraftingSearchFilter, UpdateSourceTrigger=PropertyChanged}"
                                              ToolTip="Filter by mod text, tag, or Essence (e.g. physical, speed, life) to see filtered odds"
                                              Margin="0,2,0,0"/>
                                 </StackPanel>
-                                <CheckBox Grid.Column="4" Content="Block Existing" IsChecked="{Binding CraftingExcludeExistingFamilies}" VerticalAlignment="Bottom" Margin="0,0,8,6"/>
-                                <Button Grid.Column="5" Content="Simulate Roll" Command="{Binding SimulateCraftCommand}" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom" Padding="10,6" Margin="0,0,5,0"/>
-                                <Button Grid.Column="6" Content="Refresh" Command="{Binding RefreshCraftingDatasetCommand}" VerticalAlignment="Bottom" Padding="9,6"/>
+                                <CheckBox Grid.Column="5" Content="Block Existing" IsChecked="{Binding CraftingExcludeExistingFamilies}" VerticalAlignment="Bottom" Margin="0,0,8,6"/>
+                                <Button Grid.Column="6" Content="Simulate Roll" Command="{Binding SimulateCraftCommand}" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom" Padding="10,6" Margin="0,0,5,0"/>
+                                <Button Grid.Column="7" Content="Refresh" Command="{Binding RefreshCraftingDatasetCommand}" VerticalAlignment="Bottom" Padding="9,6"/>
                             </Grid>
+
+                            <!-- Selected Specific Base Type Stats & Implicit -->
+                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,0,0,6"
+                                    Visibility="{Binding HasCraftingBaseDetails, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding CraftingBaseDetailsSummary}" FontSize="11" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding CraftingBaseImplicitText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Border>
 
                             <DockPanel>
                                 <TextBlock Text="{Binding CraftingPoolSummary}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessGreen}" TextWrapping="Wrap"/>
@@ -1272,30 +1286,44 @@
 
                             <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="68"/>
-                                    <ColumnDefinition Width="1.5*"/>
-                                    <ColumnDefinition Width="1.4*"/>
-                                    <ColumnDefinition Width="1.5*"/>
+                                    <ColumnDefinition Width="1.45*"/>
+                                    <ColumnDefinition Width="62"/>
+                                    <ColumnDefinition Width="1.35*"/>
+                                    <ColumnDefinition Width="1.25*"/>
+                                    <ColumnDefinition Width="1.25*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                    <TextBlock Text="Base Type (e.g. Dualstring Bow)" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                                    <ComboBox ItemsSource="{Binding SimBaseTypes}" SelectedItem="{Binding SelectedSimBaseType}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,6,0">
                                     <TextBlock Text="iLvl" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
                                     <TextBox Text="{Binding SimItemLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,0"/>
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" Margin="0,0,6,0">
+                                <StackPanel Grid.Column="2" Margin="0,0,6,0">
                                     <TextBlock Text="Next Currency / Floor" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
                                     <ComboBox ItemsSource="{Binding CraftingMethods}" SelectedItem="{Binding SelectedSimMethod}" Margin="0,2,0,0"/>
                                 </StackPanel>
-                                <StackPanel Grid.Column="2" Margin="0,0,6,0">
+                                <StackPanel Grid.Column="3" Margin="0,0,6,0">
                                     <TextBlock Text="Active Omen" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
                                     <ComboBox ItemsSource="{Binding CraftingOmens}" SelectedItem="{Binding SelectedSimOmen}" Margin="0,2,0,0"/>
                                 </StackPanel>
-                                <StackPanel Grid.Column="3">
-                                    <TextBlock Text="Filter Remaining Mods / Tags (comma-separated)" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Filter Remaining Mods / Tags" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
                                     <TextBox Text="{Binding SimSearchFilter, UpdateSourceTrigger=PropertyChanged}"
                                              ToolTip="Search remaining outcomes (e.g. lightning, speed, crit) to see combined hit chance"
                                              Margin="0,2,0,0"/>
                                 </StackPanel>
                             </Grid>
+
+                            <!-- Selected Simulator Base Type Stats & Implicit -->
+                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,6,0,0"
+                                    Visibility="{Binding HasSimBaseDetails, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding SimBaseDetailsSummary}" FontSize="11" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding SimBaseImplicitText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
 

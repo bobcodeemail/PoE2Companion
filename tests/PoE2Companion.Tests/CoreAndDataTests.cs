@@ -766,4 +766,20 @@ public sealed class CoreAndDataTests
         Assert.Equal(2.4, chaosRow.PerOneSelected, precision: 2);
         Assert.Equal(12.0, chaosRow.ForSelectedAmount, precision: 2);
     }
+
+    [Fact]
+    public void Poe2DbModifiersClient_ParsesSpecificBaseItemTypesAndImplicits()
+    {
+        const string sampleHtml = """
+            <div class="col"><div class="d-flex border-top rounded"><div class="flex-shrink-0"><a class="whiteitem Bow" data-hover="https://cdn.poe2db.tw/cache2/us/Poe_Data_BaseItemTypes_hover/abc" href="Dualstring_Bow"><img src="https://cdn.poe2db.tw/image/Bow06.webp" /></a></div><div class="flex-grow-1 ms-2"><a class="whiteitem Bow" data-hover="https://cdn.poe2db.tw/cache2/us/Poe_Data_BaseItemTypes_hover/abc" href="Dualstring_Bow">Dualstring Bow</a><div><div class="property">Physical Damage: 19-35</div><div class="property">Attacks per Second: 1.15</div><div class="requirements">Requires: Level 28, 52 Dex</div><div class="implicitMod">+50% Surpassing chance to fire an additional Arrow</div></div></div></div></div>
+            """;
+
+        var bases = Poe2DbModifiersClient.ParseBaseItemTypes(sampleHtml);
+        Assert.Single(bases);
+        Assert.Equal("Dualstring Bow", bases[0].Name);
+        Assert.Equal("Dualstring_Bow", bases[0].Slug);
+        Assert.Equal(28, bases[0].RequiredLevel);
+        Assert.Contains("Physical Damage: 19-35", bases[0].PropertiesSummary);
+        Assert.Contains("additional Arrow", bases[0].ImplicitMod);
+    }
 }
