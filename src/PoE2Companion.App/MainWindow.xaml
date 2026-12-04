@@ -41,7 +41,7 @@
                         <CheckBox Content="On Top" IsChecked="{Binding AlwaysOnTopOverlay}" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"
                                   ToolTip="Keep overlay floating above Path of Exile 2 (use Borderless Windowed mode in PoE 2)"/>
                         <Button Content="Back to Game" Click="HideToGame_Click" Style="{StaticResource PrimaryButton}" Padding="10,3" FontSize="11" Margin="0,0,6,0"
-                                ToolTip="Collapse overlay to the compact HUD pill and return focus to Path of Exile 2"/>
+                                ToolTip="Hide overlay and return focus to Path of Exile 2 (press Shift+Space to reopen)"/>
                         <Button Content="✕" Click="CloseApp_Click" Padding="9,3" FontSize="11" ToolTip="Exit PoE2 Companion"/>
                     </StackPanel>
 
@@ -89,7 +89,7 @@
                     <TextBlock Text="{Binding GameStatusText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"/>
                     <TextBlock Text="{Binding CurrentZone, StringFormat='Zone: {0}'}" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,12"/>
 
-                    <Button Content="Toggle Floating HUD" Click="ToggleHud_Click" Style="{StaticResource PrimaryButton}" Margin="0,2,0,8"/>
+                    <Button Content="Hide to Game" Click="HideToGame_Click" Style="{StaticResource PrimaryButton}" Margin="0,2,0,8"/>
                     <Button Content="Refresh Economy" Command="{Binding RefreshEconomyCommand}" Margin="0,0,0,8"/>
                     <Button Content="Clear Ritual Overlay" Command="{Binding ClearRitualOverlayCommand}" Margin="0,0,0,8"/>
                 </StackPanel>
@@ -1581,13 +1581,9 @@
                             <TextBox Text="{Binding WellOfSoulsHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,8"/>
 
                             <TextBlock Text="Ritual OpenCV Scan Hotkey"/>
-                            <TextBox Text="{Binding RitualScanHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,8"/>
+                            <TextBox Text="{Binding RitualScanHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
 
-                            <TextBlock Text="HUD Toggle Hotkey"/>
-                            <TextBox Text="{Binding HudToggleHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
-
-                            <CheckBox Content="Enable Global Hotkeys" IsChecked="{Binding EnableGlobalHotkeys}" Margin="0,0,0,6"/>
-                            <CheckBox Content="Auto-Hide Floating HUD When PoE 2 Is Not Focused" IsChecked="{Binding AutoHideHudWhenUnfocused}" Margin="0,0,0,12"/>
+                            <CheckBox Content="Enable Global Hotkeys" IsChecked="{Binding EnableGlobalHotkeys}" Margin="0,0,0,12"/>
 
                             <Button Content="Save Settings to SQLite" Command="{Binding SaveSettingsCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"/>
                         </StackPanel>

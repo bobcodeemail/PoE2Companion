@@ -48,7 +48,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public event EventHandler<WellOfSoulsScanReport>? ShowWellOfSoulsOverlayRequested;
     public event EventHandler<RitualOverlayEventArgs>? ShowRitualOverlayRequested;
     public event EventHandler? ClearRitualOverlayRequested;
-    public event EventHandler? ToggleHudRequested;
     public event EventHandler? ToggleMainOverlayRequested;
 
     public MainViewModel()
@@ -398,7 +397,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             ("toggle_overlay", OverlayToggleHotkey, false),
             ("price_check", PriceCheckHotkey, true),
-            ("toggle_hud", HudToggleHotkey, false),
             ("ocr_scan", OcrScanHotkey, false),
             ("well_of_souls", WellOfSoulsHotkey, false),
             ("ritual_scan", RitualScanHotkey, false)
@@ -458,8 +456,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Application.Current?.Dispatcher.InvokeAsync(() => ToggleMainOverlayRequested?.Invoke(this, EventArgs.Empty));
         else if (actionId == "price_check")
             _ = TriggerInGamePriceCheckAsync();
-        else if (actionId == "toggle_hud")
-            Application.Current?.Dispatcher.InvokeAsync(() => ToggleHudRequested?.Invoke(this, EventArgs.Empty));
         else if (actionId == "ocr_scan")
             _ = ScanAroundCursorAsync();
         else if (actionId == "well_of_souls")
