@@ -611,20 +611,54 @@ public partial class MainWindow : Window
 
         if (!string.IsNullOrWhiteSpace(item.ImageUrl))
         {
-            var img = Services.CaseImageCache.Get(item.ImageUrl);
-            if (img is not null)
-            {
-                GoldCelebrateImage.Source = img;
-                GoldCelebrateImage.Visibility = Visibility.Visible;
-            }
-            else
-            {
-                GoldCelebrateImage.Visibility = Visibility.Collapsed;
-            }
+            Services.CaseImageCache.SetAsyncSource(GoldCelebrateImage, item.ImageUrl);
+            GoldCelebrateImage.Visibility = Visibility.Visible;
         }
         else
         {
             GoldCelebrateImage.Visibility = Visibility.Collapsed;
+        }
+
+        // Phase 0: Sol's RNG-Inspired Void & Accelerating 8-Point Celestial Star Cutscene!
+        if (SolCutsceneOverlay is not null && SolCenterStar is not null && SolOuterRing is not null && SolInnerRing is not null)
+        {
+            SolCutsceneOverlay.Visibility = Visibility.Visible;
+            SolCenterStar.Fill = accentBrush;
+            SolCenterStarGlow.Stroke = accentBrush;
+            SolOuterRing.Stroke = accentBrush;
+            SolInnerRing.Stroke = item.IsMetaBreak ? new SolidColorBrush(Color.FromRgb(0, 245, 255)) : Brushes.White;
+            SolPulseRing.Stroke = accentBrush;
+
+            int cutsceneMs = item.IsMetaBreak ? 1750 : (useHeavyImpactFrames ? 1050 : 520);
+            double targetSpin = item.IsMetaBreak ? 900.0 : (useHeavyImpactFrames ? 540.0 : 270.0);
+            double peakScale = item.IsMetaBreak ? 2.8 : (useHeavyImpactFrames ? 2.1 : 1.5);
+            var accelEase = new PowerEase { Power = 3.2, EasingMode = EasingMode.EaseIn };
+
+            var starSpin = new DoubleAnimation(0, targetSpin, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = accelEase };
+            var starGrow = new DoubleAnimation(0.22, peakScale, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = accelEase };
+            var outerSpin = new DoubleAnimation(0, -targetSpin * 0.65, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = accelEase };
+            var innerSpin = new DoubleAnimation(0, targetSpin * 0.85, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = accelEase };
+
+            SolStarRotate.BeginAnimation(RotateTransform.AngleProperty, starSpin);
+            SolStarScale.BeginAnimation(ScaleTransform.ScaleXProperty, starGrow);
+            SolStarScale.BeginAnimation(ScaleTransform.ScaleYProperty, starGrow);
+            SolOuterRingRotate.BeginAnimation(RotateTransform.AngleProperty, outerSpin);
+            SolInnerRingRotate.BeginAnimation(RotateTransform.AngleProperty, innerSpin);
+
+            // Rhythmic Sol's RNG expanding pulse rings during the buildup
+            int pulses = item.IsMetaBreak ? 3 : (useHeavyImpactFrames ? 2 : 1);
+            int stepMs = cutsceneMs / pulses;
+            for (int p = 0; p < pulses; p++)
+            {
+                var pScale = new DoubleAnimation(0.2, 4.2, TimeSpan.FromMilliseconds(Math.Max(280, stepMs))) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+                var pFade = new DoubleAnimation(0.95, 0.0, TimeSpan.FromMilliseconds(Math.Max(280, stepMs)));
+                SolPulseScale.BeginAnimation(ScaleTransform.ScaleXProperty, pScale);
+                SolPulseScale.BeginAnimation(ScaleTransform.ScaleYProperty, pScale);
+                SolPulseRing.BeginAnimation(OpacityProperty, pFade);
+                await Task.Delay(stepMs);
+            }
+
+            SolCutsceneOverlay.Visibility = Visibility.Collapsed;
         }
 
         // Phase 1: Ultra-Hard Anime Impact Frames (Blinding White -> Pitch Black Invert -> Chromatic Overdrive!)
@@ -852,6 +886,8 @@ public partial class MainWindow : Window
         GoldHaloRotate.BeginAnimation(RotateTransform.AngleProperty, null);
         GoldSparkCanvas.Children.Clear();
         _goldSparks.Clear();
+        if (SolCutsceneOverlay is not null)
+            SolCutsceneOverlay.Visibility = Visibility.Collapsed;
         if (MetaBreakShardLayer is not null)
             MetaBreakShardLayer.Visibility = Visibility.Collapsed;
         GoldCelebrationOverlay.Visibility = Visibility.Collapsed;

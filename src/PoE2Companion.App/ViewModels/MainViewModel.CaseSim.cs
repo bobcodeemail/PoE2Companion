@@ -135,6 +135,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private double _caseCardWidth = 132.0;
     [ObservableProperty] private double _caseCardImageHeight = 62.0;
     [ObservableProperty] private double _caseCardTopOffset = 7.0;
+    [ObservableProperty] private int _caseReelColumns = 1;
     [ObservableProperty] private string _caseOpenButtonLabel = "Spin 1× ($3.34)";
     [ObservableProperty] private double _variantShimmerOpacity = 0.28;
 
@@ -397,10 +398,12 @@ public sealed partial class MainViewModel
     private void RecalculateTrackScale()
     {
         int count = Math.Max(1, CaseReelTracks.Count);
+        CaseReelColumns = count >= 6 ? 2 : 1;
+        int rows = CaseReelColumns == 2 ? (int)Math.Ceiling(count / 2.0) : count;
         double availableHeight = Math.Max(260.0, CaseWindowHeight - 365.0);
-        double headerAndMargin = count >= 4 ? 22.0 : 27.0;
+        double headerAndMargin = rows >= 4 ? 22.0 : 27.0;
         // Keep healthy minimum height (86px) so icons stay crisp and NEVER squash into thin rectangles
-        double trackH = Math.Clamp((availableHeight / count) - headerAndMargin, 86.0, 128.0);
+        double trackH = Math.Clamp((availableHeight / rows) - headerAndMargin, 86.0, 128.0);
         double cardH = Math.Max(74.0, trackH - 12.0);
         double cardW = Math.Clamp(cardH * 1.18, 96.0, 132.0);
         double imgH = Math.Max(38.0, cardH - 36.0);
@@ -588,10 +591,16 @@ public sealed partial class MainViewModel
 
         _currentSpinWinners.Clear();
 
-        // Pre-compute track scaling BEFORE building tracks so stride math matches rendered card width!
+        // Pre-compute 2-column layout (5 left + 5 right for 10-spin!) and track scaling BEFORE building tracks
+        CaseReelColumns = trackCount >= 6 ? 2 : 1;
+        int rows = CaseReelColumns == 2 ? (int)Math.Ceiling(trackCount / 2.0) : trackCount;
+        double effectiveHalfWidth = CaseReelColumns == 2
+            ? Math.Max(140.0, (CaseReelViewportHalfWidth / 2.0) - 8.0)
+            : CaseReelViewportHalfWidth;
+
         double availableHeight = Math.Max(260.0, CaseWindowHeight - 365.0);
-        double headerAndMargin = trackCount >= 4 ? 22.0 : 27.0;
-        double trackH = Math.Clamp((availableHeight / trackCount) - headerAndMargin, 86.0, 128.0);
+        double headerAndMargin = rows >= 4 ? 22.0 : 27.0;
+        double trackH = Math.Clamp((availableHeight / rows) - headerAndMargin, 86.0, 128.0);
         double cardH = Math.Max(74.0, trackH - 12.0);
         double cardW = Math.Clamp(cardH * 1.18, 96.0, 132.0);
         CaseTrackHeight = Math.Round(trackH, 1);
@@ -604,8 +613,8 @@ public sealed partial class MainViewModel
         double baseDuration = CaseQuickSpin ? 0.85 : 4.75;
         double staggerStep = CaseQuickSpin ? 0.10 : 0.25;
 
-        // Dynamically calculate right-side tail cards from actual viewport width so there is NEVER a blank gap on the right!
-        int tailCards = Math.Max(14, (int)Math.Ceiling(CaseReelViewportHalfWidth / stride) + 5);
+        // Dynamically calculate right-side tail cards from actual column width so there is NEVER a blank gap on the right!
+        int tailCards = Math.Max(14, (int)Math.Ceiling(effectiveHalfWidth / stride) + 5);
         int winIdx = trackCount >= 4 ? 46 : 56;
         int reelLen = winIdx + tailCards;
         double luck = GetTotalLuckMultiplier();
@@ -618,7 +627,7 @@ public sealed partial class MainViewModel
         {
             var spin = _caseSimService.GenerateSpin(SelectedCase, _caseRng, reelLen, winIdx, luck);
             double winnerCenterX = spin.WinnerIndex * stride + (CaseCardWidth / 2.0) + (spin.SubCardOffsetFraction * CaseCardWidth);
-            double targetX = CaseReelViewportHalfWidth - winnerCenterX;
+            double targetX = effectiveHalfWidth - winnerCenterX;
 
             if (i < CaseReelTracks.Count)
             {

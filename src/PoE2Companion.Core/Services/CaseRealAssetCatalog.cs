@@ -84,7 +84,7 @@ public static class CaseRealAssetCatalog
         ["Spectre | Prime Spectre"] = "https://media.valorant-api.com/weaponskinchromas/48b6e421-4f93-5a00-62b3-20a1d320b040/fullrender.png",
         ["Classic | Prime Classic"] = "https://media.valorant-api.com/weaponskins/d653f4a7-4e92-2559-0a97-2c9d46d009b3/displayicon.png",
         ["Bulldog | Araxys Bulldog"] = "https://media.valorant-api.com/weaponskins/26d0c312-46c2-1912-302a-b7b8f62640ca/displayicon.png",
-        ["Marshal | Sovereign Marshal"] = "https://media.valorant-api.com/weaponskins/5211efa8-4efd-09bb-6cee-72b86a8a5972/displayicon.png",
+        ["Marshal | Sovereign Marshal"] = "https://media.valorant-api.com/weaponskinchromas/18c67b9a-419d-aa6d-224f-869f7e541fff/fullrender.png",
         ["Sidearm | Smite Classic"] = "https://media.valorant-api.com/weaponskins/22fdc42d-4ad6-2bec-8033-8a8bdf178826/displayicon.png",
         ["Sidearm | Sakura Classic"] = "https://media.valorant-api.com/weaponskins/6ba7a7a0-4057-4d5c-7c98-579f232db298/displayicon.png",
         ["SMG | Avalanche Spectre"] = "https://media.valorant-api.com/weaponskins/a0938d46-4593-19b4-1aa5-f3b32ecb9963/displayicon.png",
@@ -126,6 +126,7 @@ public static class CaseRealAssetCatalog
         ["Clue Rare | Dragon Claws"] = "https://oldschool.runescape.wiki/images/Dragon_claws_detail.png",
         ["Clue Rare | Ranger Boots"] = "https://oldschool.runescape.wiki/images/Ranger_boots_detail.png",
         ["Clue Rare | Primordial Boots"] = "https://oldschool.runescape.wiki/images/Primordial_boots_detail.png",
+        ["Clue Rare | Amulet of Torture (or)"] = "https://oldschool.runescape.wiki/images/Amulet_of_torture_%28or%29_detail.png",
         ["Clue Rare | Armadyl Godsword"] = "https://oldschool.runescape.wiki/images/Armadyl_godsword_detail.png",
         ["Gear | Abyssal Whip"] = "https://oldschool.runescape.wiki/images/Abyssal_whip_detail.png",
         ["Gear | Barrows — Dharok's Greataxe"] = "https://oldschool.runescape.wiki/images/Dharok%27s_greataxe_detail.png",
@@ -183,7 +184,15 @@ public static class CaseRealAssetCatalog
         ["5★ Wish | Aqua Simulacra Bow"] = "https://enka.network/ui/UI_EquipIcon_Bow_Kirin.png",
         ["5★ Wish | Skyward Harp"] = "https://enka.network/ui/UI_EquipIcon_Bow_Dvalin.png",
         ["4★ Wish | The Catch (R5)"] = "https://enka.network/ui/UI_EquipIcon_Pole_Mori.png",
+        ["4★ Wish | Sacrificial Sword"] = "https://enka.network/ui/UI_EquipIcon_Sword_Fossil.png",
+        ["4★ Wish | Favonius Lance"] = "https://enka.network/ui/UI_EquipIcon_Pole_Zephyrus.png",
         ["4★ Wish | Widsith Catalyst"] = "https://enka.network/ui/UI_EquipIcon_Catalyst_Troupe.png",
+        ["4★ Wish | Serpent Spine"] = "https://enka.network/ui/UI_EquipIcon_Claymore_Kione.png",
+        ["4★ Wish | Stringless Bow"] = "https://enka.network/ui/UI_EquipIcon_Bow_Troupe.png",
+        ["4★ Wish | Dragon's Bane"] = "https://enka.network/ui/UI_EquipIcon_Pole_Stardust.png",
+        ["3★ Wish | Thrilling Tales of Dragon Slayers"] = "https://enka.network/ui/UI_EquipIcon_Catalyst_Pulpfic.png",
+        ["3★ Wish | Harbinger of Dawn"] = "https://enka.network/ui/UI_EquipIcon_Sword_Dawn.png",
+        ["3★ Wish | Cool Steel"] = "https://enka.network/ui/UI_EquipIcon_Sword_Steel.png",
         ["3★ Wish | Debate Club"] = "https://enka.network/ui/UI_EquipIcon_Claymore_Reasoning.png"
     };
 }
