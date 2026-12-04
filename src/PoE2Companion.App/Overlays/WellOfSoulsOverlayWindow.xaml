@@ -1,0 +1,43 @@
+<Window x:Class="PoE2Companion.App.Overlays.WellOfSoulsOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        Width="500"
+        SizeToContent="Height"
+        KeyDown="Window_KeyDown">
+    <Border Background="{DynamicResource OverlayGradientBg}" BorderBrush="{DynamicResource AccentGold}" BorderThickness="1" CornerRadius="10" Padding="14" MouseLeftButtonDown="Header_MouseDown">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,4">
+                <Button DockPanel.Dock="Right" Content="✕" Padding="8,2" Click="Close_Click"/>
+                <TextBlock Text="Well of Souls — Tiers, Weights &amp; Odds" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
+            </DockPanel>
+            <TextBlock x:Name="ContextText" FontSize="11" Foreground="{DynamicResource AccentLavender}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+            <TextBlock x:Name="MetaText" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,8"/>
+
+            <ItemsControl x:Name="ChoicesList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{DynamicResource WosOverlayCardBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Border Background="{DynamicResource WosTierBadgeBg}" BorderBrush="{DynamicResource AccentGold}" BorderThickness="1" CornerRadius="5" Padding="6,1" Margin="0,0,8,0">
+                                        <TextBlock Text="{Binding TierLabel}" FontWeight="Bold" FontSize="12" Foreground="#FFFFFF"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding SummaryLine}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                </DockPanel>
+                                <TextBlock Text="{Binding WeightAndOddsText}" FontSize="11" Foreground="{DynamicResource SuccessGreen}" Margin="0,4,0,0"/>
+                                <TextBlock Text="{Binding RawOcrText, StringFormat='OCR: {0}'}" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="Drag to move · Press Esc to close" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="0,4,0,0"/>
+        </StackPanel>
+    </Border>
+</Window>

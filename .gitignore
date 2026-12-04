@@ -1,0 +1,18 @@
+## .NET / Visual Studio / Rider
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.cache
+*.log
+TestResults/
+
+## Local runtime data & caches
+*.db
+*.db-shm
+*.db-wal
+poe2db_cache/
+trade2_stats_cache.json
+Templates/

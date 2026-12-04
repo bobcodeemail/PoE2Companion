@@ -1,0 +1,23 @@
+<Window x:Class="PoE2Companion.App.Overlays.HudOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        Left="24" Top="24">
+    <Border Background="{DynamicResource OverlayGradientBg}" BorderBrush="{DynamicResource AccentGold}" BorderThickness="1" CornerRadius="10" Padding="12,8" MouseLeftButtonDown="Border_MouseLeftButtonDown">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,4">
+                <TextBlock Text="PoE2 Companion" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
+                <Button x:Name="LockButton" Content="Unlock" FontSize="10" Padding="6,2" Margin="14,0,0,0" Click="ToggleClickThrough_Click"/>
+            </DockPanel>
+            <TextBlock Text="{Binding CurrentZone, StringFormat='Zone: {0}'}" FontSize="12"/>
+            <TextBlock Text="{Binding SpeedrunElapsedDisplay, StringFormat='Timer: {0}'}" FontSize="12" FontFamily="Consolas" Foreground="{DynamicResource SuccessGreen}"/>
+            <TextBlock Text="{Binding DivineRateSummary}" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+        </StackPanel>
+    </Border>
+</Window>

@@ -1,0 +1,193 @@
+namespace PoE2Companion.Core.Models;
+
+public enum ItemRarity
+{
+    Unknown,
+    Normal,
+    Magic,
+    Rare,
+    Unique,
+    Currency,
+    Gem,
+    DivinationCard,
+    Quest
+}
+
+public enum ModKind
+{
+    Explicit,
+    Implicit,
+    Crafted,
+    Fractured,
+    Enchant,
+    Rune,
+    Desecrated,
+    Pseudo
+}
+
+public sealed record ParsedMod(
+    string RawText,
+    string NormalizedTemplate,
+    ModKind Kind,
+    IReadOnlyList<double> Values,
+    bool SelectedByDefault = true);
+
+public sealed record WeaponDpsInfo(
+    double PhysicalDps,
+    double ElementalDps,
+    double ChaosDps,
+    double TotalDps,
+    double AttacksPerSecond,
+    double? CriticalHitChance);
+
+public sealed record DefenceInfo(
+    int? Armour,
+    int? Evasion,
+    int? EnergyShield,
+    int? BlockChance,
+    int? Spirit);
+
+public sealed record ParsedItem(
+    string RawText,
+    string ItemClass,
+    ItemRarity Rarity,
+    string Name,
+    string BaseType,
+    int? ItemLevel,
+    int? Quality,
+    int? StackSize,
+    int? MaxStackSize,
+    int? WaystoneTier,
+    int? GemLevel,
+    int SocketCount,
+    bool IsCorrupted,
+    bool IsUnidentified,
+    bool IsMirrored,
+    WeaponDpsInfo? WeaponDps,
+    DefenceInfo? Defences,
+    IReadOnlyList<ParsedMod> Mods)
+{
+    public string DisplayTitle =>
+        string.IsNullOrWhiteSpace(Name) || Name.Equals(BaseType, StringComparison.OrdinalIgnoreCase)
+            ? BaseType
+            : $"{Name} — {BaseType}";
+}
+
+public sealed record RegexPreset(
+    string Id,
+    string Name,
+    string Category,
+    string Pattern,
+    DateTimeOffset UpdatedAtUtc);
+
+public sealed record ChatMacro(
+    string Id,
+    string Label,
+    string CommandText,
+    string HotkeyGesture,
+    bool Enabled);
+
+public sealed record HotkeyBinding(
+    string ActionId,
+    string DisplayName,
+    string Gesture,
+    bool OnlyWhenGameFocused = true);
+
+public sealed record EconomyRate(
+    string Name,
+    string Category,
+    double ExaltedValue,
+    double DivineValue,
+    double ChaosValue,
+    double? Change24hPercent,
+    DateTimeOffset FetchedAtUtc);
+
+public sealed record TradeListing(
+    string ListingId,
+    string ItemName,
+    double PriceAmount,
+    string PriceCurrency,
+    string AccountName,
+    DateTimeOffset IndexedAtUtc,
+    int? ItemLevel,
+    bool IsCorrupted);
+
+public sealed record PriceCheckResult(
+    string QueryId,
+    string TradeUrl,
+    int TotalMatches,
+    IReadOnlyList<TradeListing> Listings,
+    string? SuggestedRangeText,
+    string? ErrorMessage);
+
+public sealed record TradeStatEntry(
+    string Id,
+    string Text,
+    string Type,
+    string NormalizedPattern);
+
+public sealed record TradeStatFilterSpec(
+    string StatId,
+    double? Min,
+    double? Max);
+
+public sealed record PriceCheckSearchOptions(
+    bool MatchExactBaseType,
+    bool UseItemLevelFilter,
+    int? MinItemLevel,
+    bool UseWeaponDpsFilter,
+    double? MinWeaponDps,
+    bool? CorruptedFilter, // null = Any, true = Corrupted Only, false = Uncorrupted Only
+    IReadOnlyList<TradeStatFilterSpec> StatFilters);
+
+public sealed record PriceCheckHistoryItem(
+    long Id,
+    string ItemTitle,
+    string BaseType,
+    string Rarity,
+    string SuggestedPrice,
+    string TradeUrl,
+    DateTimeOffset CheckedAtUtc);
+
+public sealed record ZoneChangeEvent(
+    DateTimeOffset Timestamp,
+    string AreaName,
+    int? AreaLevel,
+    string RawLine);
+
+public sealed record SpeedrunSplit(
+    string ZoneName,
+    TimeSpan SplitTime,
+    TimeSpan? PersonalBestTime)
+{
+    public TimeSpan? Delta => PersonalBestTime is { } pb ? SplitTime - pb : null;
+}
+
+public sealed record AppSettings(
+    string League,
+    string? ClientLogPath,
+    bool EnableGlobalHotkeys,
+    bool EnableHudOverlay,
+    bool AutoHideHudWhenUnfocused,
+    string PriceCheckHotkey,
+    string RegexOverlayHotkey,
+    string HudToggleHotkey,
+    string OcrScanHotkey,
+    string WellOfSoulsHotkey = "Alt+U",
+    string RitualScanHotkey = "Alt+R",
+    string Theme = "Velvet Sunset")
+{
+    public static AppSettings Default => new(
+        League: "Standard",
+        ClientLogPath: null,
+        EnableGlobalHotkeys: true,
+        EnableHudOverlay: true,
+        AutoHideHudWhenUnfocused: true,
+        PriceCheckHotkey: "Ctrl+D",
+        RegexOverlayHotkey: "Ctrl+Shift+R",
+        HudToggleHotkey: "Ctrl+Shift+H",
+        OcrScanHotkey: "Alt+W",
+        WellOfSoulsHotkey: "Alt+U",
+        RitualScanHotkey: "Alt+R",
+        Theme: "Velvet Sunset");
+}
