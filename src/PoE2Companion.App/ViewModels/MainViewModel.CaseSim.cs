@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
-using System.Windows.Threading;
+using System.Diagnostics;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PoE2Companion.App.Services;
@@ -44,9 +45,8 @@ public sealed partial class MainViewModel
     private readonly CaseSimulatorService _caseSimService = new();
     private readonly CaseAudioService _caseAudio = new();
     private readonly Random _caseRng = new();
-    private readonly DispatcherTimer _caseSpinTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
-
-    private DateTime _spinStartUtc;
+    private readonly Stopwatch _caseSpinStopwatch = new();
+    private bool _isCaseRenderHooked;
     private readonly List<CaseRolledItem> _currentSpinWinners = [];
 
     private int _casesOpenedCount;
@@ -129,8 +129,6 @@ public sealed partial class MainViewModel
 
     private void InitializeCaseSimulator()
     {
-        _caseSpinTimer.Tick += OnCaseSpinTick;
-
         AvailableCases.Clear();
         foreach (var c in CaseSimulatorService.AllCases)
             AvailableCases.Add(c);
@@ -455,20 +453,34 @@ public sealed partial class MainViewModel
         CaseLastPullImageUrl = null;
         HasCaseLastPullImage = false;
 
-        _spinStartUtc = DateTime.UtcNow;
-        _caseSpinTimer.Start();
+        _caseSpinStopwatch.Restart();
+        if (!_isCaseRenderHooked)
+        {
+            CompositionTarget.Rendering += OnCaseSpinRenderFrame;
+            _isCaseRenderHooked = true;
+        }
     }
 
-    private void OnCaseSpinTick(object? sender, EventArgs e)
+    private void StopCaseSpinRenderLoop()
+    {
+        if (_isCaseRenderHooked)
+        {
+            CompositionTarget.Rendering -= OnCaseSpinRenderFrame;
+            _isCaseRenderHooked = false;
+        }
+        _caseSpinStopwatch.Stop();
+    }
+
+    private void OnCaseSpinRenderFrame(object? sender, EventArgs e)
     {
         if (CaseReelTracks.Count == 0)
         {
-            _caseSpinTimer.Stop();
+            StopCaseSpinRenderLoop();
             IsCaseSpinning = false;
             return;
         }
 
-        double elapsed = (DateTime.UtcNow - _spinStartUtc).TotalSeconds;
+        double elapsed = _caseSpinStopwatch.Elapsed.TotalSeconds;
         double stride = CaseCardWidth + CaseCardGap;
         bool allDone = true;
         bool tickedThisFrame = false;
@@ -512,7 +524,7 @@ public sealed partial class MainViewModel
 
         if (allDone)
         {
-            _caseSpinTimer.Stop();
+            StopCaseSpinRenderLoop();
             IsCaseSpinning = false;
 
             var best = _currentSpinWinners.OrderByDescending(w => w.ValueUsd).FirstOrDefault();

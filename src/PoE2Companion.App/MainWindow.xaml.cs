@@ -57,6 +57,8 @@ public partial class MainWindow : Window
     }
 
     private const int WmSysCommand = 0x0112;
+    private const int WmGetMinMaxInfo = 0x0024;
+    private const int MonitorDefaultToNearest = 0x00000002;
     private const int ScSizeLeft = 0xF001;
     private const int ScSizeRight = 0xF002;
     private const int ScSizeTop = 0xF003;
@@ -66,8 +68,42 @@ public partial class MainWindow : Window
     private const int ScSizeBottomLeft = 0xF007;
     private const int ScSizeBottomRight = 0xF008;
 
+    private bool _restoreDragPending;
+    private Point _restoreDragStartPoint;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Win32Point { public int X; public int Y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Win32Rect { public int Left; public int Top; public int Right; public int Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MinMaxInfo
+    {
+        public Win32Point ptReserved;
+        public Win32Point ptMaxSize;
+        public Win32Point ptMaxPosition;
+        public Win32Point ptMinTrackSize;
+        public Win32Point ptMaxTrackSize;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    private struct MonitorInfo
+    {
+        public int cbSize;
+        public Win32Rect rcMonitor;
+        public Win32Rect rcWork;
+        public int dwFlags;
+    }
+
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, int dwFlags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MonitorInfo lpmi);
 
     public MainWindow()
     {
@@ -85,6 +121,11 @@ public partial class MainWindow : Window
 
         _snowTimer.Tick += OnSnowTick;
         _goldBurstTimer.Tick += OnGoldBurstTick;
+        SourceInitialized += (_, _) =>
+        {
+            if (PresentationSource.FromVisual(this) is HwndSource source)
+                source.AddHook(WndProc);
+        };
         Loaded += (_, _) =>
         {
             UpdateSnowAnimation(_vm.IsSnowAnimationEnabled);
@@ -259,16 +300,82 @@ public partial class MainWindow : Window
         }
     }
 
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmGetMinMaxInfo)
+        {
+            var mmi = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+            var monitor = MonitorFromWindow(hwnd, MonitorDefaultToNearest);
+            if (monitor != IntPtr.Zero)
+            {
+                var info = new MonitorInfo { cbSize = Marshal.SizeOf<MonitorInfo>() };
+                if (GetMonitorInfo(monitor, ref info))
+                {
+                    var work = info.rcWork;
+                    var mon = info.rcMonitor;
+                    mmi.ptMaxPosition.X = Math.Abs(work.Left - mon.Left);
+                    mmi.ptMaxPosition.Y = Math.Abs(work.Top - mon.Top);
+                    mmi.ptMaxSize.X = Math.Abs(work.Right - work.Left);
+                    mmi.ptMaxSize.Y = Math.Abs(work.Bottom - work.Top);
+                    Marshal.StructureToPtr(mmi, lParam, true);
+                    handled = true;
+                }
+            }
+        }
+        return IntPtr.Zero;
+    }
+
     private void OverlayHeader_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ClickCount == 2)
         {
+            _restoreDragPending = false;
             WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
             return;
         }
 
         if (e.ButtonState == MouseButtonState.Pressed)
-            DragMove();
+        {
+            if (WindowState == WindowState.Maximized)
+            {
+                _restoreDragPending = true;
+                _restoreDragStartPoint = e.GetPosition(this);
+            }
+            else
+            {
+                _restoreDragPending = false;
+                DragMove();
+            }
+        }
+    }
+
+    private void OverlayHeader_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_restoreDragPending || e.LeftButton != MouseButtonState.Pressed)
+        {
+            _restoreDragPending = false;
+            return;
+        }
+
+        var current = e.GetPosition(this);
+        if (Math.Abs(current.X - _restoreDragStartPoint.X) < 5 && Math.Abs(current.Y - _restoreDragStartPoint.Y) < 5)
+            return;
+
+        _restoreDragPending = false;
+        if (WindowState == WindowState.Maximized)
+        {
+            double xRatio = ActualWidth > 0 ? current.X / ActualWidth : 0.5;
+            var screenPos = PointToScreen(current);
+            var dpi = VisualTreeHelper.GetDpi(this);
+            double dipX = screenPos.X / dpi.DpiScaleX;
+            double dipY = screenPos.Y / dpi.DpiScaleY;
+
+            WindowState = WindowState.Normal;
+            Left = dipX - (RestoreBounds.Width > 0 ? RestoreBounds.Width : Width) * xRatio;
+            Top = dipY - Math.Min(current.Y, 22);
+        }
+
+        try { DragMove(); } catch { }
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)

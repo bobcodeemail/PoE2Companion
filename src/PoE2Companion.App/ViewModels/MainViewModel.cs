@@ -70,7 +70,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         WellOfSoulsHotkey = Settings.WellOfSoulsHotkey;
         RitualScanHotkey = Settings.RitualScanHotkey;
         OverlayToggleHotkey = string.IsNullOrWhiteSpace(Settings.OverlayToggleHotkey) ? "Shift+Space" : Settings.OverlayToggleHotkey;
-        OverlayOpacity = Math.Clamp(Settings.OverlayOpacity <= 0 ? 0.94 : Settings.OverlayOpacity, 0.55, 1.0);
+        OverlayOpacity = Math.Clamp(Settings.OverlayOpacity <= 0 || Math.Abs(Settings.OverlayOpacity - 0.94) < 0.001 ? 1.0 : Settings.OverlayOpacity, 0.55, 1.0);
         AlwaysOnTopOverlay = Settings.AlwaysOnTopOverlay;
         GitHubRepo = string.IsNullOrWhiteSpace(Settings.GitHubRepo) ? "bobcodeemail/PoE2Companion" : Settings.GitHubRepo;
         GitHubToken = Settings.GitHubToken ?? string.Empty;
@@ -164,9 +164,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _wellOfSoulsHotkey = "Alt+U";
     [ObservableProperty] private string _ritualScanHotkey = "Alt+R";
     [ObservableProperty] private string _overlayToggleHotkey = "Shift+Space";
-    [ObservableProperty] private double _overlayOpacity = 0.94;
+    [ObservableProperty] private double _overlayOpacity = 1.0;
     [ObservableProperty] private bool _alwaysOnTopOverlay = true;
-    [ObservableProperty] private string _overlayOpacityPercentText = "94%";
+    [ObservableProperty] private string _overlayOpacityPercentText = "100%";
 
     // GitHub Auto-Updater state
     [ObservableProperty] private string _currentVersionDisplay = "v1.0.0";
