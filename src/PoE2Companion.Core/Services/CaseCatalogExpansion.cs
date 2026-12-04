@@ -430,8 +430,9 @@ public static class CaseCatalogExpansion
         ]),
 
         // 5. Valorant — Night Market Vault
-        new("valorant_vault", "Valorant — Night Market Vault", "Kuronami no Yaiba · RGX Blade · Reaver Karambit · Prime Vandal · Oni Phantom", 12.50, false,
+        new("valorant_vault", "Valorant — Night Market Vault", "★ Riot Gun Buddy · Kuronami no Yaiba · RGX Blade · Reaver Karambit · Prime Vandal", 12.50, false,
         [
+            new("★ Buddy", "Riot Gun Buddy", CaseItemRarity.ExceedinglyRare, 6500, 0.00, 0.05, false),
             new("★ Melee", "Kuronami no Yaiba (Dual Chains)", CaseItemRarity.ExceedinglyRare, 4100, 0.00, 0.08, false),
             new("★ Melee", "RGX 11z Pro Firefly Butterfly", CaseItemRarity.ExceedinglyRare, 3650, 0.00, 0.10, false),
             new("★ Melee", "Reaver Karambit (Black/Red)", CaseItemRarity.ExceedinglyRare, 3850, 0.00, 0.10, false),
@@ -456,8 +457,7 @@ public static class CaseCatalogExpansion
             new("Sidearm", "Sakura Classic", CaseItemRarity.MilSpec, 3.1, 0.00, 0.80, false),
             new("SMG", "Avalanche Spectre", CaseItemRarity.MilSpec, 2.5, 0.00, 0.82, false),
             new("Rifle", "Wasteland Vandal", CaseItemRarity.MilSpec, 2.8, 0.00, 0.82, false),
-            new("Shotgun", "Convex Judge", CaseItemRarity.MilSpec, 1.9, 0.00, 0.88, false),
-            new("Buddy", "Riot Gun Buddy", CaseItemRarity.MilSpec, 4.5, 0.00, 0.75, false)
+            new("Shotgun", "Convex Judge", CaseItemRarity.MilSpec, 1.9, 0.00, 0.88, false)
         ]),
 
         // 6. RuneScape — Master Clue Casket

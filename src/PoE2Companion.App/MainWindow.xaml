@@ -2984,8 +2984,8 @@
                                 <DockPanel Margin="0,0,0,10">
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding CoinFlipStreakText}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
                                     <StackPanel>
-                                        <TextBlock Text="Vault Coin Flip — Double or Nothing (2×)" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
-                                        <TextBlock Text="Wager directly from your persistent Minigames Wallet. Fair 50/50 odds — win 2× your bet!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                        <TextBlock Text="Vault Coin Flip — Escalating Fire Streak (2.0× + 0.1×/Win!)" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
+                                        <TextBlock Text="Wager directly from your Wallet. Every consecutive win ignites the coin and boosts your payout by +0.1×!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
 
@@ -3002,12 +3002,12 @@
                                 <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
                                     <TextBlock Text="Coins (1-5):" VerticalAlignment="Center" Margin="0,0,6,4"/>
                                     <ComboBox ItemsSource="{Binding AvailableCoinFlipCounts}" SelectedItem="{Binding SelectedCoinFlipCount}" Width="62" Margin="0,0,12,4"/>
-                                    <Button Content="Call Heads — Divine (2×)" Command="{Binding PlayCoinFlipCommand}" CommandParameter="Heads" Style="{StaticResource PrimaryButton}" Padding="18,9" FontSize="13" FontWeight="Bold" Margin="0,0,10,4"/>
-                                    <Button Content="Call Tails — Chaos (2×)" Command="{Binding PlayCoinFlipCommand}" CommandParameter="Tails" Padding="18,9" FontSize="13" FontWeight="Bold" Margin="0,0,0,4"/>
+                                    <Button Content="{Binding CoinFlipHeadsButtonLabel}" Command="{Binding PlayCoinFlipCommand}" CommandParameter="Heads" Style="{StaticResource PrimaryButton}" Padding="18,9" FontSize="13" FontWeight="Bold" Margin="0,0,10,4"/>
+                                    <Button Content="{Binding CoinFlipTailsButtonLabel}" Command="{Binding PlayCoinFlipCommand}" CommandParameter="Tails" Padding="18,9" FontSize="13" FontWeight="Bold" Margin="0,0,0,4"/>
                                 </WrapPanel>
 
-                                <!-- Animated Multi-Coin 3D-Spinning Stage (Up to 5 Coins Simultaneously!) -->
-                                <Border Background="#0B0D13" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" MinHeight="168" Padding="10,16" Margin="0,0,0,12">
+                                <!-- Animated Multi-Coin 3D-Spinning Stage with Escalating Win-Streak Fire! -->
+                                <Border Background="#0B0D13" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" MinHeight="186" Padding="10,20" Margin="0,0,0,12">
                                     <ItemsControl ItemsSource="{Binding CoinFlipCoins}" HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
@@ -3016,22 +3016,83 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <StackPanel Margin="10,4" HorizontalAlignment="Center">
-                                                    <Border Width="86" Height="86" CornerRadius="43"
-                                                            Background="{DynamicResource CraftSubPanelBg}"
-                                                            BorderBrush="{Binding FaceColorHex}"
-                                                            BorderThickness="3.5"
-                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                            RenderTransformOrigin="0.5,0.5">
-                                                        <Border.RenderTransform>
-                                                            <TransformGroup>
-                                                                <ScaleTransform ScaleX="{Binding ScaleX}" ScaleY="1"/>
-                                                                <TranslateTransform Y="{Binding OffsetY}"/>
-                                                            </TransformGroup>
-                                                        </Border.RenderTransform>
-                                                        <TextBlock Text="{Binding FaceText}" FontSize="14" FontWeight="Bold" Foreground="{Binding FaceColorHex}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                    </Border>
-                                                    <TextBlock Text="{Binding ResultBadge}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding FaceColorHex}" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                                                <StackPanel Margin="16,6" HorizontalAlignment="Center">
+                                                    <Grid Width="118" Height="118" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <!-- Escalating Win-Streak Fire Aura + Flickering Flame Crown -->
+                                                        <Grid HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                              IsHitTestVisible="False"
+                                                              Opacity="{Binding DataContext.CoinFlipFireOpacity, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                              Visibility="{Binding DataContext.HasCoinFlipFire, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
+                                                              RenderTransformOrigin="0.5,0.6">
+                                                            <Grid.RenderTransform>
+                                                                <TransformGroup>
+                                                                    <ScaleTransform ScaleX="{Binding DataContext.CoinFlipFireScale, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                                    ScaleY="{Binding DataContext.CoinFlipFireScale, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                                    <TranslateTransform Y="{Binding OffsetY}"/>
+                                                                </TransformGroup>
+                                                            </Grid.RenderTransform>
+                                                            <!-- Glowing Heat Halo -->
+                                                            <Ellipse Width="106" Height="106"
+                                                                     Fill="{Binding DataContext.CoinFlipFirePrimaryHex, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                     Opacity="0.34"/>
+                                                            <!-- Outer Flickering Flame Crown -->
+                                                            <Path Data="M 59,0 C 70,18 82,14 86,34 C 98,28 106,46 102,68 C 98,92 80,108 59,108 C 38,108 20,92 16,68 C 12,46 20,28 32,34 C 36,14 48,18 59,0 Z"
+                                                                  Width="118" Height="114" Stretch="Fill"
+                                                                  Fill="{Binding DataContext.CoinFlipFirePrimaryHex, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                  Opacity="0.72"
+                                                                  RenderTransformOrigin="0.5,0.85">
+                                                                <Path.RenderTransform>
+                                                                    <ScaleTransform x:Name="OuterFlamePulse" ScaleX="1" ScaleY="1"/>
+                                                                </Path.RenderTransform>
+                                                                <Path.Triggers>
+                                                                    <EventTrigger RoutedEvent="Loaded">
+                                                                        <BeginStoryboard>
+                                                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                                                <DoubleAnimation Storyboard.TargetName="OuterFlamePulse" Storyboard.TargetProperty="ScaleY" From="0.93" To="1.12" Duration="0:0:0.22"/>
+                                                                                <DoubleAnimation Storyboard.TargetName="OuterFlamePulse" Storyboard.TargetProperty="ScaleX" From="1.04" To="0.96" Duration="0:0:0.18"/>
+                                                                            </Storyboard>
+                                                                        </BeginStoryboard>
+                                                                    </EventTrigger>
+                                                                </Path.Triggers>
+                                                            </Path>
+                                                            <!-- Inner Hot Flame Core -->
+                                                            <Path Data="M 59,18 C 68,32 76,30 80,48 C 88,58 88,82 74,94 C 66,102 52,102 44,94 C 30,82 30,58 38,48 C 42,30 50,32 59,18 Z"
+                                                                  Width="96" Height="96" Stretch="Fill"
+                                                                  Fill="{Binding DataContext.CoinFlipFireCoreHex, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                  Opacity="0.78"
+                                                                  RenderTransformOrigin="0.5,0.85">
+                                                                <Path.RenderTransform>
+                                                                    <ScaleTransform x:Name="InnerFlamePulse" ScaleX="1" ScaleY="1"/>
+                                                                </Path.RenderTransform>
+                                                                <Path.Triggers>
+                                                                    <EventTrigger RoutedEvent="Loaded">
+                                                                        <BeginStoryboard>
+                                                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                                                <DoubleAnimation Storyboard.TargetName="InnerFlamePulse" Storyboard.TargetProperty="ScaleY" From="1.08" To="0.91" Duration="0:0:0.17"/>
+                                                                            </Storyboard>
+                                                                        </BeginStoryboard>
+                                                                    </EventTrigger>
+                                                                </Path.Triggers>
+                                                            </Path>
+                                                        </Grid>
+
+                                                        <!-- 3D Spinning Coin -->
+                                                        <Border Width="86" Height="86" CornerRadius="43"
+                                                                Background="{DynamicResource CraftSubPanelBg}"
+                                                                BorderBrush="{Binding FaceColorHex}"
+                                                                BorderThickness="3.5"
+                                                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                RenderTransformOrigin="0.5,0.5">
+                                                            <Border.RenderTransform>
+                                                                <TransformGroup>
+                                                                    <ScaleTransform ScaleX="{Binding ScaleX}" ScaleY="1"/>
+                                                                    <TranslateTransform Y="{Binding OffsetY}"/>
+                                                                </TransformGroup>
+                                                            </Border.RenderTransform>
+                                                            <TextBlock Text="{Binding FaceText}" FontSize="14" FontWeight="Bold" Foreground="{Binding FaceColorHex}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding ResultBadge}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding FaceColorHex}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>

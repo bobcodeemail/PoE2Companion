@@ -591,7 +591,7 @@ public sealed class CaseSimulatorService
             new("Loot", "Wheat", CaseItemRarity.MilSpec, 0.08, 0.00, 0.90, false)
         ], MaxItemValueUsd: 500.0),
 
-        new("exotic_cars", "Exotic Supercars Case", "High-Roller Crate · Bugatti Chiron · Koenigsegg Jesko · Pagani Huayra · LaFerrari", 250.00, false,
+        new("exotic_cars", "Exotic Supercars Case", "High-Roller Crate · Bugatti Chiron · Koenigsegg Jesko · Pagani Huayra · LaFerrari", 400.00, false,
         [
             new("★ Hypercar", "Bugatti Chiron Super Sport", CaseItemRarity.ExceedinglyRare, 45000, 0.00, 0.15, false),
             new("★ Hypercar", "Koenigsegg Jesko Absolut", CaseItemRarity.ExceedinglyRare, 38000, 0.00, 0.15, false),

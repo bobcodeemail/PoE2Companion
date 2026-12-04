@@ -175,7 +175,14 @@ public sealed partial class MainViewModel
     [ObservableProperty] private int _selectedCoinFlipCount = 1;
     [ObservableProperty] private string _coinFlipResultHeadline = "Call Heads (Divine) or Tails (Chaos) — 2× Payout per winning coin!";
     [ObservableProperty] private string _coinFlipResultColorHex = "#64748B";
-    [ObservableProperty] private string _coinFlipStreakText = "Streak: 0";
+    [ObservableProperty] private string _coinFlipStreakText = "Streak: 0 · Payout: 2.0×";
+    [ObservableProperty] private string _coinFlipHeadsButtonLabel = "Call Heads — Divine (2.0×)";
+    [ObservableProperty] private string _coinFlipTailsButtonLabel = "Call Tails — Chaos (2.0×)";
+    [ObservableProperty] private bool _hasCoinFlipFire;
+    [ObservableProperty] private double _coinFlipFireOpacity;
+    [ObservableProperty] private double _coinFlipFireScale = 1.0;
+    [ObservableProperty] private string _coinFlipFirePrimaryHex = "#FF8C00";
+    [ObservableProperty] private string _coinFlipFireCoreHex = "#FFD700";
     [ObservableProperty] private bool _isCoinFlipping;
     private int _coinFlipStreak;
     private readonly Stopwatch _coinFlipStopwatch = new();
@@ -1205,7 +1212,10 @@ public sealed partial class MainViewModel
             int wins = CoinFlipCoins.Count(c => c.TargetSide.Equals(_coinFlipPendingCall, StringComparison.OrdinalIgnoreCase));
             int total = CoinFlipCoins.Count;
             double totalStaked = Math.Round(_coinFlipPendingWagerPerCoin * total, 2);
-            double payout = Math.Round(wins * _coinFlipPendingWagerPerCoin * 2.0 * GetMinigamePayoutMultiplier(), 2);
+
+            // Base 2.0x + 0.1x per consecutive win in current streak!
+            double activeMultiplier = Math.Round(2.0 + Math.Max(0, _coinFlipStreak) * 0.1, 1);
+            double payout = Math.Round(wins * _coinFlipPendingWagerPerCoin * activeMultiplier * GetMinigamePayoutMultiplier(), 2);
 
             if (payout > 0 && !IsDevInfiniteMoneyActive)
                 _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
@@ -1214,21 +1224,70 @@ public sealed partial class MainViewModel
             if (net >= 0)
             {
                 _coinFlipStreak = _coinFlipStreak >= 0 ? _coinFlipStreak + 1 : 1;
-                CoinFlipResultHeadline = $"WIN! {wins}/{total} landed {_coinFlipPendingCall} — Payout ${payout:N2} (Net +${net:N2})!";
+                CoinFlipResultHeadline = $"WIN ({activeMultiplier:0.0}×)! {wins}/{total} landed {_coinFlipPendingCall} — Payout ${payout:N2} (Net +${net:N2})!";
                 CoinFlipResultColorHex = "#4ADE80";
                 _caseAudio.PlaySlotWin();
             }
             else
             {
                 _coinFlipStreak = _coinFlipStreak <= 0 ? _coinFlipStreak - 1 : -1;
-                CoinFlipResultHeadline = $"BUST! {wins}/{total} landed {_coinFlipPendingCall} — Payout ${payout:N2} (Net -${Math.Abs(net):N2}).";
+                CoinFlipResultHeadline = $"BUST! {wins}/{total} landed {_coinFlipPendingCall} — Payout ${payout:N2} (Net -${Math.Abs(net):N2}). Streak extinguished!";
                 CoinFlipResultColorHex = "#F87171";
                 _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
             }
 
-            CoinFlipStreakText = _coinFlipStreak > 0 ? $"Win Streak: {_coinFlipStreak} 🔥" : $"Loss Streak: {Math.Abs(_coinFlipStreak)}";
+            UpdateCoinFlipStreakVisuals();
             RefreshCaseKpis();
             SaveCaseSimState();
+        }
+    }
+
+    private void UpdateCoinFlipStreakVisuals()
+    {
+        int winStreak = Math.Max(0, _coinFlipStreak);
+        double nextMult = Math.Round(2.0 + winStreak * 0.1, 1);
+        CoinFlipHeadsButtonLabel = $"Call Heads — Divine ({nextMult:0.0}×)";
+        CoinFlipTailsButtonLabel = $"Call Tails — Chaos ({nextMult:0.0}×)";
+
+        if (winStreak > 0)
+        {
+            HasCoinFlipFire = true;
+            CoinFlipFireOpacity = Math.Round(Math.Min(1.0, 0.42 + winStreak * 0.11), 2);
+            CoinFlipFireScale = Math.Round(Math.Min(1.65, 1.06 + winStreak * 0.10), 2);
+
+            if (winStreak >= 7)
+            {
+                CoinFlipFirePrimaryHex = "#00E5FF";
+                CoinFlipFireCoreHex = "#FFFFFF";
+                CoinFlipStreakText = $"🔵🔥 PLASMA STREAK: {winStreak} · Next Win: {nextMult:0.0}×";
+            }
+            else if (winStreak >= 5)
+            {
+                CoinFlipFirePrimaryHex = "#FF1E56";
+                CoinFlipFireCoreHex = "#FFE600";
+                CoinFlipStreakText = $"🔥🔥🔥 INFERNO STREAK: {winStreak} · Next Win: {nextMult:0.0}×";
+            }
+            else if (winStreak >= 3)
+            {
+                CoinFlipFirePrimaryHex = "#FF3B00";
+                CoinFlipFireCoreHex = "#FFAE00";
+                CoinFlipStreakText = $"🔥🔥 BLAZING STREAK: {winStreak} · Next Win: {nextMult:0.0}×";
+            }
+            else
+            {
+                CoinFlipFirePrimaryHex = "#FF8C00";
+                CoinFlipFireCoreHex = "#FFD700";
+                CoinFlipStreakText = $"🔥 Win Streak: {winStreak} · Next Win: {nextMult:0.0}×";
+            }
+        }
+        else
+        {
+            HasCoinFlipFire = false;
+            CoinFlipFireOpacity = 0.0;
+            CoinFlipFireScale = 1.0;
+            CoinFlipStreakText = _coinFlipStreak < 0
+                ? $"Loss Streak: {Math.Abs(_coinFlipStreak)} · Payout: 2.0×"
+                : "Streak: 0 · Payout: 2.0×";
         }
     }
 
