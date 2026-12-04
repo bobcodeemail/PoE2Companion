@@ -302,6 +302,54 @@ public partial class MainWindow : Window
         GoldCelebrateMeta.Text = $"{item.RarityLabel}  ·  {item.WearName} (Float {item.FloatValue:0.0000})  ·  {item.CaseName}";
         GoldCelebrateValue.Text = item.ValueDisplay;
 
+        // Style the celebration overlay dynamically for Holographic, Shiny, or Gold drops!
+        Color accentColor;
+        Color[] sparkPalette;
+        if (item.IsHolographic)
+        {
+            GoldCelebrateBannerText.Text = "🌈  HOLOGRAPHIC VARIANT UNBOXED  (4.5×)  🌈";
+            accentColor = Color.FromRgb(244, 114, 182); // Prismatic Pink-Magenta
+            sparkPalette =
+            [
+                Color.FromRgb(244, 114, 182),
+                Color.FromRgb(168, 85, 247),
+                Color.FromRgb(34, 211, 238),
+                Color.FromRgb(250, 204, 21),
+                Color.FromRgb(74, 222, 128)
+            ];
+        }
+        else if (item.IsShiny)
+        {
+            GoldCelebrateBannerText.Text = "✨  SHINY VARIANT UNBOXED  (2.25×)  ✨";
+            accentColor = Color.FromRgb(56, 189, 248); // Electric Diamond Cyan
+            sparkPalette =
+            [
+                Color.FromRgb(56, 189, 248),
+                Color.FromRgb(186, 230, 253),
+                Color.FromRgb(255, 255, 255),
+                Color.FromRgb(125, 211, 252)
+            ];
+        }
+        else
+        {
+            GoldCelebrateBannerText.Text = "★  EXCEEDINGLY RARE GOLD DROP  ★";
+            accentColor = Color.FromRgb(255, 215, 0); // Radiant Gold
+            sparkPalette =
+            [
+                Color.FromRgb(255, 215, 0),
+                Color.FromRgb(255, 236, 130),
+                Color.FromRgb(255, 180, 40),
+                Color.FromRgb(255, 250, 210)
+            ];
+        }
+
+        var accentBrush = new SolidColorBrush(accentColor);
+        accentBrush.Freeze();
+        GoldShowcaseCard.BorderBrush = accentBrush;
+        GoldCelebrateBannerText.Foreground = accentBrush;
+        GoldCelebrateValue.Foreground = accentBrush;
+        GoldCollectButton.Background = accentBrush;
+
         if (!string.IsNullOrWhiteSpace(item.ImageUrl))
         {
             try
@@ -322,28 +370,26 @@ public partial class MainWindow : Window
         GoldCelebrationOverlay.Visibility = Visibility.Visible;
 
         // Smooth fade-in on backdrop
-        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240));
+        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220));
         GoldCelebrationOverlay.BeginAnimation(OpacityProperty, fadeIn);
 
-        // Impactful spring pop-in on the central gold card
+        // Impactful spring pop-in on the central showcase card
         var popEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.55 };
         var scaleAnim = new DoubleAnimation(0.35, 1.0, TimeSpan.FromMilliseconds(460)) { EasingFunction = popEase };
         GoldCardScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleAnim);
         GoldCardScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
 
-        // Continuous radiant golden halo rotation
-        var spinAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(10)) { RepeatBehavior = RepeatBehavior.Forever };
+        // Continuous radiant halo rotation
+        var spinAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(9)) { RepeatBehavior = RepeatBehavior.Forever };
         GoldHaloRotate.BeginAnimation(RotateTransform.AngleProperty, spinAnim);
 
-        // Spawn radial golden particle burst
-        SpawnGoldSparkBurst();
+        // Spawn radial particle burst matching drop variant
+        SpawnGoldSparkBurst(sparkPalette);
         if (!_goldBurstTimer.IsEnabled)
             _goldBurstTimer.Start();
-
-        try { SystemSounds.Exclamation.Play(); } catch { }
     }
 
-    private void SpawnGoldSparkBurst()
+    private void SpawnGoldSparkBurst(Color[] palette)
     {
         GoldSparkCanvas.Children.Clear();
         _goldSparks.Clear();
@@ -351,15 +397,7 @@ public partial class MainWindow : Window
         double cx = Math.Max(ActualWidth, 1000) / 2.0;
         double cy = Math.Max(ActualHeight, 650) / 2.0;
 
-        Color[] palette =
-        [
-            Color.FromRgb(255, 215, 0),
-            Color.FromRgb(255, 236, 130),
-            Color.FromRgb(255, 180, 40),
-            Color.FromRgb(255, 250, 210)
-        ];
-
-        for (int i = 0; i < 88; i++)
+        for (int i = 0; i < 95; i++)
         {
             double angle = _snowRng.NextDouble() * Math.PI * 2.0;
             double speed = 2.8 + _snowRng.NextDouble() * 11.5;

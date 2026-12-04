@@ -71,8 +71,9 @@
                     </Rectangle>
                 </Grid>
 
-                <!-- Central Pop-In Gold Showcase Card -->
-                <Border Width="490"
+                <!-- Central Pop-In Gold / Shiny / Holo Showcase Card -->
+                <Border x:Name="GoldShowcaseCard"
+                        Width="500"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         CornerRadius="14"
@@ -91,22 +92,23 @@
                         <ScaleTransform x:Name="GoldCardScale" ScaleX="1" ScaleY="1"/>
                     </Border.RenderTransform>
                     <StackPanel HorizontalAlignment="Center">
-                        <Border Background="#44FFD700" BorderBrush="#FFD700" BorderThickness="1" CornerRadius="14" Padding="14,4" HorizontalAlignment="Center" Margin="0,0,0,12">
-                            <TextBlock Text="★  EXCEEDINGLY RARE GOLD DROP  ★" FontSize="11.5" FontWeight="Bold" Foreground="#FFE57F"/>
+                        <Border Background="#33FFFFFF" BorderBrush="#88FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14,4" HorizontalAlignment="Center" Margin="0,0,0,12">
+                            <TextBlock x:Name="GoldCelebrateBannerText" Text="★  EXCEEDINGLY RARE GOLD DROP  ★" FontSize="11.5" FontWeight="Bold" Foreground="#FFE57F"/>
                         </Border>
 
-                        <Border Width="210" Height="142" CornerRadius="10" Background="#22FFD700" BorderBrush="#88FFD700" BorderThickness="1" Margin="0,0,0,14" Padding="12">
+                        <Border Width="210" Height="142" CornerRadius="10" Background="#22FFFFFF" BorderBrush="#55FFFFFF" BorderThickness="1" Margin="0,0,0,14" Padding="12">
                             <Image x:Name="GoldCelebrateImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
 
                         <TextBlock x:Name="GoldCelebrateTitle" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="GoldCelebrateMeta" FontSize="11.5" Foreground="#E2C77A" TextAlignment="Center" TextWrapping="Wrap" Margin="0,5,0,10"/>
+                        <TextBlock x:Name="GoldCelebrateMeta" FontSize="11.5" Foreground="#CBD5E1" TextAlignment="Center" TextWrapping="Wrap" Margin="0,5,0,10"/>
 
-                        <Border Background="#332609" BorderBrush="#FFD700" BorderThickness="1.5" CornerRadius="8" Padding="16,6" HorizontalAlignment="Center" Margin="0,0,0,16">
+                        <Border Background="#22000000" BorderBrush="#66FFFFFF" BorderThickness="1.5" CornerRadius="8" Padding="16,6" HorizontalAlignment="Center" Margin="0,0,0,16">
                             <TextBlock x:Name="GoldCelebrateValue" FontSize="22" FontWeight="Bold" Foreground="#FFD700"/>
                         </Border>
 
-                        <Button Content="Collect &amp; Continue"
+                        <Button x:Name="GoldCollectButton"
+                                Content="Collect &amp; Continue"
                                 Click="DismissGoldCelebration_Click"
                                 Padding="26,9"
                                 FontSize="13"
@@ -2053,8 +2055,12 @@
                                         </StackPanel>
                                         <Button Grid.Column="2" Content="{Binding CaseOpenButtonLabel}" Command="{Binding OpenCaseCommand}" Style="{StaticResource PrimaryButton}"
                                                 VerticalAlignment="Bottom" Padding="18,7" FontSize="12.5" FontWeight="Bold" Margin="0,0,10,0"/>
-                                        <CheckBox Grid.Column="3" Content="Quick Spin" IsChecked="{Binding CaseQuickSpin}" VerticalAlignment="Bottom" Margin="0,0,0,6"
-                                                  ToolTip="Shorten roulette deceleration from ~3.5s to ~0.6s"/>
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,6">
+                                            <CheckBox Content="Quick Spin" IsChecked="{Binding CaseQuickSpin}" Margin="0,0,10,0"
+                                                      ToolTip="Shorten roulette deceleration from ~3.5s to ~0.6s"/>
+                                            <CheckBox Content="Sound" IsChecked="{Binding CaseSoundEnabled}"
+                                                      ToolTip="Play CS:GO-style case unlock, ticking, and reveal sounds"/>
+                                        </StackPanel>
                                     </Grid>
                                 </StackPanel>
                             </Border>
@@ -2091,11 +2097,11 @@
                                                                     </ItemsControl.ItemsPanel>
                                                                     <ItemsControl.ItemTemplate>
                                                                         <DataTemplate>
-                                                                            <Border Width="132"
+                                                                            <Border Width="{Binding DataContext.CaseCardWidth, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                                     Height="{Binding DataContext.CaseCardHeight, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                                     Margin="0,0,6,0"
-                                                                                    Background="#151822"
-                                                                                    BorderBrush="{Binding RarityColorHex}"
+                                                                                    Background="{Binding CardBackgroundHex}"
+                                                                                    BorderBrush="{Binding CardBorderHex}"
                                                                                     BorderThickness="1.5"
                                                                                     CornerRadius="6"
                                                                                     ClipToBounds="True">
@@ -2124,6 +2130,12 @@
                                                                                                    HorizontalAlignment="Center"
                                                                                                    VerticalAlignment="Center"
                                                                                                    Visibility="{Binding IsGoldMysteryTile, Converter={StaticResource BoolToVis}}"/>
+
+                                                                                        <Border Grid.Row="0" Background="{Binding CardBorderHex}" CornerRadius="3" Padding="4,0.5"
+                                                                                                HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                                                                Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}">
+                                                                                            <TextBlock Text="{Binding VariantBadge}" FontSize="7.5" FontWeight="Bold" Foreground="#0B0D13"/>
+                                                                                        </Border>
 
                                                                                         <TextBlock Grid.Row="0" Text="ST™" FontSize="8.5" FontWeight="Bold" Foreground="#FF9800"
                                                                                                    HorizontalAlignment="Right" VerticalAlignment="Top"
@@ -2411,16 +2423,50 @@
 
                                 <CheckBox Content="Enable Global Hotkeys" IsChecked="{Binding EnableGlobalHotkeys}" Margin="0,0,0,10"/>
 
-                                <!-- Minigames Animation Preview -->
-                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,12">
-                                    <DockPanel>
-                                        <Button DockPanel.Dock="Right" Content="Preview Gold Drop ★" Command="{Binding PreviewGoldDropAnimationCommand}" Style="{StaticResource PrimaryButton}" Padding="11,4" FontSize="11"/>
-                                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                                            <TextBlock Text="Minigames Gold Drop Celebration" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}"/>
-                                            <TextBlock Text="Test the full-screen golden sparkle burst &amp; pop-in showcase animation." FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                    </DockPanel>
-                                </Border>
+                                <!-- Minigames Animation Preview & Dev Mode Sub-Tabs -->
+                                <TabControl Background="Transparent" BorderThickness="0" Margin="0,0,0,12">
+                                    <TabItem Header="Animation Previews">
+                                        <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="11,10" Margin="0,4,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="Rare Drop Celebration Previews" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,3"/>
+                                                <TextBlock Text="Preview each drop celebration overlay and sound effect (Gold 0.26%, Shiny 2.5%, Holographic 0.8%)." FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                                <WrapPanel>
+                                                    <Button Content="Preview Gold ★" Command="{Binding PreviewGoldDropAnimationCommand}" Style="{StaticResource PrimaryButton}" Padding="11,4" FontSize="11" Margin="0,0,6,4"/>
+                                                    <Button Content="Preview Shiny ✨" Command="{Binding PreviewShinyDropAnimationCommand}" Padding="11,4" FontSize="11" Margin="0,0,6,4"/>
+                                                    <Button Content="Preview Holographic 🌈" Command="{Binding PreviewHoloDropAnimationCommand}" Padding="11,4" FontSize="11" Margin="0,0,0,4"/>
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </TabItem>
+                                    <TabItem Header="Developer Mode">
+                                        <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="11,10" Margin="0,4,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="Temporary Infinite Wallet (Dev Mode)" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,3"/>
+                                                <TextBlock Text="{Binding DevModeStatusText}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox Grid.Column="0" Text="{Binding DevModePasswordInput, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0"
+                                                             ToolTip="Enter developer password to unlock temporary infinite money"/>
+                                                    <Button Grid.Column="1" Command="{Binding ToggleDevModeCommand}" Padding="12,4" FontSize="11">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                                                <Setter Property="Content" Value="Unlock Dev Mode"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsDevInfiniteMoneyActive}" Value="True">
+                                                                        <Setter Property="Content" Value="Disable Dev Mode"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </TabItem>
+                                </TabControl>
 
                                 <!-- GitHub Auto-Updater Section -->
                                 <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,12">

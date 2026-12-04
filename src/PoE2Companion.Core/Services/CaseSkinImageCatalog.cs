@@ -128,6 +128,28 @@ public static class CaseSkinImageCatalog
         ["Currency | Vaal Orb"] = "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lWYWFsIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/72bc84396c/CurrencyVaal.png",
         ["Currency | Orb of Annulment"] = "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQW5udWxsT3JiIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/2daba8ccca/AnnullOrb.png",
         ["Currency | Regal Orb"] = "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lVcGdyYWRlTWFnaWNUb1JhcmUiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/e8fb148e80/CurrencyUpgradeMagicToRare.png",
+
+        // Minecraft Free Loot Chest icons
+        ["★ Artifact | Nether Star"] = "pack://application:,,,/Assets/CaseItems/Mc_NetherStar.png",
+        ["★ Artifact | Netherite Sword (Sharpness V)"] = "pack://application:,,,/Assets/CaseItems/Mc_NetheriteSword.png",
+        ["★ Artifact | Totem of Undying"] = "pack://application:,,,/Assets/CaseItems/Mc_Totem.png",
+        ["★ Artifact | Elytra Wings"] = "pack://application:,,,/Assets/CaseItems/Mc_Elytra.png",
+        ["Rare Gear | Diamond Sword"] = "pack://application:,,,/Assets/CaseItems/Mc_DiamondSword.png",
+        ["Rare Gear | Enchanted Golden Apple"] = "pack://application:,,,/Assets/CaseItems/Mc_GoldenApple.png",
+        ["Rare Gear | Trident"] = "pack://application:,,,/Assets/CaseItems/Mc_Trident.png",
+        ["Treasure | Diamond"] = "pack://application:,,,/Assets/CaseItems/Mc_Diamond.png",
+        ["Treasure | Emerald"] = "pack://application:,,,/Assets/CaseItems/Mc_Emerald.png",
+        ["Treasure | Ender Pearl"] = "pack://application:,,,/Assets/CaseItems/Mc_EnderPearl.png",
+        ["Ore | Gold Ingot"] = "pack://application:,,,/Assets/CaseItems/Mc_GoldIngot.png",
+        ["Ore | Iron Ingot"] = "pack://application:,,,/Assets/CaseItems/Mc_IronIngot.png",
+        ["Ore | Redstone Dust"] = "pack://application:,,,/Assets/CaseItems/Mc_Redstone.png",
+        ["Ore | Lapis Lazuli"] = "pack://application:,,,/Assets/CaseItems/Mc_Lapis.png",
+        ["Ore | Coal"] = "pack://application:,,,/Assets/CaseItems/Mc_Coal.png",
+        ["Loot | Apple"] = "pack://application:,,,/Assets/CaseItems/Mc_Apple.png",
+        ["Loot | Stick"] = "pack://application:,,,/Assets/CaseItems/Mc_Stick.png",
+        ["Loot | Feather"] = "pack://application:,,,/Assets/CaseItems/Mc_Feather.png",
+        ["Loot | Bone"] = "pack://application:,,,/Assets/CaseItems/Mc_Bone.png",
+        ["Loot | Wheat"] = "pack://application:,,,/Assets/CaseItems/Mc_Wheat.png",
     };
 
     public static string? ResolveImageUrl(string weapon, string skinName)

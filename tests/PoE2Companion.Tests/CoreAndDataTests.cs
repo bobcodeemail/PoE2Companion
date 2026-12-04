@@ -887,6 +887,15 @@ public sealed class CoreAndDataTests
         Assert.InRange(blues, 7600, 8400); // ~79.92%
         Assert.InRange(golds, 8, 60);      // ~0.26% (expected ~26)
 
+        // Verify free Minecraft Loot Chest never exceeds $500 max item value
+        var mcCase = CaseSimulatorService.AllCases.Single(c => c.Id == "minecraft_free");
+        Assert.Equal(0.0, mcCase.OpenCostUsd);
+        for (int i = 0; i < 400; i++)
+        {
+            var mcRoll = svc.RollSingleItem(mcCase, rng);
+            Assert.True(mcRoll.ValueUsd <= 500.0, $"Minecraft item exceeded $500 cap: {mcRoll.DisplayTitle} (${mcRoll.ValueUsd})");
+        }
+
         // Verify Operation Breakout case exists and state persists across restarts/updates
         var breakout = CaseSimulatorService.AllCases.Single(c => c.Id == "breakout");
         var rolled = svc.RollSingleItem(breakout, rng);

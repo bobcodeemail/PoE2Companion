@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PoE2Companion.App.Services;
 using PoE2Companion.Core.Models;
 using PoE2Companion.Core.Services;
 
@@ -32,16 +33,16 @@ public sealed partial class CaseReelTrackVm : ObservableObject
     internal double TargetOffsetX { get; set; }
     internal double DurationSeconds { get; set; }
     internal bool IsCompleted { get; set; }
+    internal int LastTickCardIndex { get; set; } = -1;
 }
 
 public sealed partial class MainViewModel
 {
-    private const double CaseCardWidth = 132.0;
     private const double CaseCardGap = 6.0;
-    private const double CaseCardStride = CaseCardWidth + CaseCardGap;
     private const int MaxStoredInventoryItems = 2000;
 
     private readonly CaseSimulatorService _caseSimService = new();
+    private readonly CaseAudioService _caseAudio = new();
     private readonly Random _caseRng = new();
     private readonly DispatcherTimer _caseSpinTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
 
@@ -99,11 +100,20 @@ public sealed partial class MainViewModel
     [ObservableProperty] private int _selectedSpinCount = 1;
     [ObservableProperty] private bool _isCaseSpinning;
     [ObservableProperty] private bool _caseQuickSpin;
+    [ObservableProperty] private bool _caseSoundEnabled = true;
     [ObservableProperty] private double _caseTrackHeight = 128.0;
     [ObservableProperty] private double _caseCardHeight = 112.0;
+    [ObservableProperty] private double _caseCardWidth = 132.0;
     [ObservableProperty] private double _caseCardImageHeight = 62.0;
     [ObservableProperty] private double _caseCardTopOffset = 7.0;
     [ObservableProperty] private string _caseOpenButtonLabel = "Spin 1× ($3.34)";
+
+    // Temporary Dev Mode (Password: okok)
+    [ObservableProperty] private string _devModePasswordInput = string.Empty;
+    [ObservableProperty] private bool _isDevInfiniteMoneyActive;
+    [ObservableProperty] private string _devModeStatusText = "Enter dev password to enable temporary infinite wallet (resets on restart).";
+
+    partial void OnCaseSoundEnabledChanged(bool value) => _caseAudio.IsEnabled = value;
     [ObservableProperty] private string _caseLastPullHeadline = "Pick a case and click Open Case or Multi-Spin 5×!";
     [ObservableProperty] private string _caseLastPullSubline = "Authentic CS:GO odds: 79.92% Blue · 15.98% Purple · 3.20% Pink · 0.64% Red · 0.26% Gold ★";
     [ObservableProperty] private string _caseLastPullColorHex = "#4B69FF";
@@ -246,9 +256,14 @@ public sealed partial class MainViewModel
     {
         if (SelectedCase is null) return;
         int count = Math.Clamp(SelectedSpinCount, 1, 10);
+        if (SelectedCase.OpenCostUsd <= 0)
+        {
+            CaseOpenButtonLabel = $"Spin {count}× (FREE)";
+            return;
+        }
         double total = SelectedCase.OpenCostUsd * count;
-        CaseOpenButtonLabel = count == 1
-            ? $"Spin 1× (${total:N2})"
+        CaseOpenButtonLabel = IsDevInfiniteMoneyActive
+            ? $"Spin {count}× (DEV ∞)"
             : $"Spin {count}× (${total:N2})";
     }
 
@@ -264,15 +279,18 @@ public sealed partial class MainViewModel
     private void RecalculateTrackScale()
     {
         int count = Math.Max(1, CaseReelTracks.Count);
-        double availableHeight = Math.Max(220.0, CaseWindowHeight - 365.0);
-        double headerAndMargin = count >= 6 ? 21.0 : 27.0;
-        double trackH = Math.Clamp((availableHeight / count) - headerAndMargin, 50.0, 128.0);
-        double cardH = Math.Max(42.0, trackH - 10.0);
-        double imgH = Math.Max(18.0, cardH - 36.0);
-        double topOff = Math.Max(2.0, (trackH - cardH) / 2.0);
+        double availableHeight = Math.Max(260.0, CaseWindowHeight - 365.0);
+        double headerAndMargin = count >= 4 ? 22.0 : 27.0;
+        // Keep healthy minimum height (86px) so icons stay crisp and NEVER squash into thin rectangles
+        double trackH = Math.Clamp((availableHeight / count) - headerAndMargin, 86.0, 128.0);
+        double cardH = Math.Max(74.0, trackH - 12.0);
+        double cardW = Math.Clamp(cardH * 1.18, 96.0, 132.0);
+        double imgH = Math.Max(38.0, cardH - 36.0);
+        double topOff = Math.Max(3.0, (trackH - cardH) / 2.0);
 
         CaseTrackHeight = Math.Round(trackH, 1);
         CaseCardHeight = Math.Round(cardH, 1);
+        CaseCardWidth = Math.Round(cardW, 1);
         CaseCardImageHeight = Math.Round(imgH, 1);
         CaseCardTopOffset = Math.Round(topOff, 1);
     }
@@ -304,24 +322,61 @@ public sealed partial class MainViewModel
     private void OpenCase() => StartMultiTrackSpin(Math.Clamp(SelectedSpinCount, 1, 10));
 
     [RelayCommand]
-    private void PreviewGoldDropAnimation()
+    private void PreviewGoldDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.ExceedinglyRare, CaseItemVariant.Normal);
+
+    [RelayCommand]
+    private void PreviewShinyDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.Covert, CaseItemVariant.Shiny);
+
+    [RelayCommand]
+    private void PreviewHoloDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.ExceedinglyRare, CaseItemVariant.Holographic);
+
+    private void TriggerPreviewCelebration(CaseItemRarity rarity, CaseItemVariant variant)
     {
         var poeCase = AvailableCases.FirstOrDefault(c => c.Id == "poe2_reliquary") ?? AvailableCases.FirstOrDefault();
-        var goldDef = poeCase?.Items.FirstOrDefault(i => i.Rarity == CaseItemRarity.ExceedinglyRare)
+        var itemDef = poeCase?.Items.FirstOrDefault(i => i.Rarity == rarity)
             ?? new CaseItemDefinition("★ Reliquary", "Mirror of Kalandra (Foil)", CaseItemRarity.ExceedinglyRare, 1650, 0.00, 0.05);
 
+        double mult = variant switch { CaseItemVariant.Holographic => 4.5, CaseItemVariant.Shiny => 2.25, _ => 1.0 };
         var previewItem = new CaseRolledItem(
-            goldDef,
+            itemDef,
             poeCase?.Name ?? "PoE 2 Mirror Reliquary",
             IsStatTrak: true,
             FloatValue: 0.0042,
             WearName: "Factory New",
             WearShort: "FN",
-            ValueUsd: Math.Round(goldDef.BaseFieldTestedValueUsd * 2.35 * 1.85, 2),
+            ValueUsd: Math.Round(itemDef.BaseFieldTestedValueUsd * 2.35 * 1.85 * mult, 2),
             RolledAtUtc: DateTimeOffset.UtcNow,
-            ImageUrl: CaseSkinImageCatalog.ResolveImageUrl(goldDef.Weapon, goldDef.SkinName));
+            ImageUrl: CaseSkinImageCatalog.ResolveImageUrl(itemDef.Weapon, itemDef.SkinName),
+            Variant: variant);
 
+        _caseAudio.PlayReveal(previewItem.Item.Rarity, previewItem.Variant);
         GoldItemUnboxedRequested?.Invoke(this, previewItem);
+    }
+
+    [RelayCommand]
+    private void ToggleDevMode()
+    {
+        if (IsDevInfiniteMoneyActive)
+        {
+            IsDevInfiniteMoneyActive = false;
+            DevModeStatusText = "Dev Mode disabled. Restored your saved wallet balance.";
+            RefreshCaseKpis();
+            UpdateCaseSpinButtonLabel();
+            return;
+        }
+
+        if (string.Equals(DevModePasswordInput.Trim(), "okok", StringComparison.Ordinal))
+        {
+            IsDevInfiniteMoneyActive = true;
+            DevModePasswordInput = string.Empty;
+            DevModeStatusText = "Dev Mode ACTIVE — Temporary Infinite Wallet enabled (does not overwrite saved wallet).";
+            RefreshCaseKpis();
+            UpdateCaseSpinButtonLabel();
+        }
+        else
+        {
+            DevModeStatusText = "Incorrect dev password.";
+        }
     }
 
     private void StartMultiTrackSpin(int trackCount)
@@ -330,29 +385,44 @@ public sealed partial class MainViewModel
             return;
 
         double totalCost = Math.Round(SelectedCase.OpenCostUsd * trackCount, 2);
-        if (_walletBalanceUsd + 0.001 < totalCost)
+        if (!IsDevInfiniteMoneyActive && totalCost > 0 && _walletBalanceUsd + 0.001 < totalCost)
         {
             CaseLastPullHeadline = $"Insufficient Wallet Balance (Need ${totalCost:N2}, Have ${_walletBalanceUsd:N2})";
-            CaseLastPullSubline = "Sell items in your Inventory or click '+$100 Refill' in the wallet bar!";
+            CaseLastPullSubline = "Sell items in your Inventory, open the FREE Minecraft Loot Chest, or click '+$100 Refill'!";
             CaseLastPullColorHex = "#EB4B4B";
             return;
         }
 
-        // Deduct from persistent wallet upfront
-        _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - totalCost), 2);
-        _caseTotalSpentUsd = Math.Round(_caseTotalSpentUsd + totalCost, 2);
-        RefreshCaseKpis();
+        if (!IsDevInfiniteMoneyActive && totalCost > 0)
+        {
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - totalCost), 2);
+            _caseTotalSpentUsd = Math.Round(_caseTotalSpentUsd + totalCost, 2);
+            RefreshCaseKpis();
+        }
 
         _currentSpinWinners.Clear();
         CaseReelTracks.Clear();
 
+        // Pre-compute track scaling BEFORE building tracks so stride math matches rendered card width!
+        double availableHeight = Math.Max(260.0, CaseWindowHeight - 365.0);
+        double headerAndMargin = trackCount >= 4 ? 22.0 : 27.0;
+        double trackH = Math.Clamp((availableHeight / trackCount) - headerAndMargin, 86.0, 128.0);
+        double cardH = Math.Max(74.0, trackH - 12.0);
+        double cardW = Math.Clamp(cardH * 1.18, 96.0, 132.0);
+        CaseTrackHeight = Math.Round(trackH, 1);
+        CaseCardHeight = Math.Round(cardH, 1);
+        CaseCardWidth = Math.Round(cardW, 1);
+        CaseCardImageHeight = Math.Round(Math.Max(38.0, cardH - 36.0), 1);
+        CaseCardTopOffset = Math.Round(Math.Max(3.0, (trackH - cardH) / 2.0), 1);
+
+        double stride = CaseCardWidth + CaseCardGap;
         double baseDuration = CaseQuickSpin ? 0.55 : 3.45;
         double staggerStep = CaseQuickSpin ? 0.08 : 0.22;
 
         for (int i = 0; i < trackCount; i++)
         {
             var spin = _caseSimService.GenerateSpin(SelectedCase, _caseRng);
-            double winnerCenterX = spin.WinnerIndex * CaseCardStride + (CaseCardWidth / 2.0) + (spin.SubCardOffsetFraction * CaseCardWidth);
+            double winnerCenterX = spin.WinnerIndex * stride + (CaseCardWidth / 2.0) + (spin.SubCardOffsetFraction * CaseCardWidth);
             double targetX = CaseReelViewportHalfWidth - winnerCenterX;
 
             var track = new CaseReelTrackVm
@@ -364,6 +434,7 @@ public sealed partial class MainViewModel
                 DurationSeconds = baseDuration + (i * staggerStep),
                 OffsetX = 0,
                 IsCompleted = false,
+                LastTickCardIndex = -1,
                 StatusBadge = trackCount > 1 ? $"#{i + 1} SPINNING..." : "SPINNING...",
                 StatusColorHex = "#8E8E96"
             };
@@ -374,7 +445,7 @@ public sealed partial class MainViewModel
             CaseReelTracks.Add(track);
         }
 
-        RecalculateTrackScale();
+        _caseAudio.PlayUnlock();
         IsCaseSpinning = true;
         CaseLastPullHeadline = trackCount > 1
             ? $"Multi-Spinning {trackCount}× {SelectedCase.Name}..."
@@ -398,7 +469,9 @@ public sealed partial class MainViewModel
         }
 
         double elapsed = (DateTime.UtcNow - _spinStartUtc).TotalSeconds;
+        double stride = CaseCardWidth + CaseCardGap;
         bool allDone = true;
+        bool tickedThisFrame = false;
 
         foreach (var track in CaseReelTracks)
         {
@@ -409,12 +482,24 @@ public sealed partial class MainViewModel
             double eased = 1.0 - Math.Pow(1.0 - t, 4.0);
             track.OffsetX = track.StartOffsetX + (track.TargetOffsetX - track.StartOffsetX) * eased;
 
+            // Trigger authentic CS:GO card-crossing tick sound as cards pass the golden center needle
+            int currentCardIdx = (int)Math.Floor((CaseReelViewportHalfWidth - track.OffsetX) / stride);
+            if (currentCardIdx != track.LastTickCardIndex)
+            {
+                track.LastTickCardIndex = currentCardIdx;
+                if (!tickedThisFrame && t < 0.99)
+                {
+                    _caseAudio.PlayReelTick();
+                    tickedThisFrame = true;
+                }
+            }
+
             if (t >= 1.0)
             {
                 track.IsCompleted = true;
                 var winner = track.ActiveSpin.Winner;
                 track.StatusBadge = $"{winner.DisplayTitle}  ({winner.ValueDisplay})";
-                track.StatusColorHex = winner.RarityColorHex;
+                track.StatusColorHex = winner.VariantAccentHex;
 
                 _currentSpinWinners.Add(winner);
                 CompleteCaseRoll(winner, updateHeadline: CaseReelTracks.Count == 1);
@@ -430,25 +515,37 @@ public sealed partial class MainViewModel
             _caseSpinTimer.Stop();
             IsCaseSpinning = false;
 
-            if (_currentSpinWinners.Count > 1)
+            var best = _currentSpinWinners.OrderByDescending(w => w.ValueUsd).FirstOrDefault();
+            if (_currentSpinWinners.Count > 1 && best is not null)
             {
-                var best = _currentSpinWinners.OrderByDescending(w => w.ValueUsd).First();
                 double batchTotal = _currentSpinWinners.Sum(w => w.ValueUsd);
-                string goldTag = _currentSpinWinners.Any(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare) ? "★ GOLD HIT! " : string.Empty;
-                CaseLastPullHeadline = $"{goldTag}{_currentSpinWinners.Count}× Best Pull: {best.DisplayTitle} ({best.ValueDisplay})";
+                string tag = _currentSpinWinners.Any(w => w.IsHolographic) ? "🌈 HOLO HIT! "
+                    : _currentSpinWinners.Any(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare) ? "★ GOLD HIT! "
+                    : _currentSpinWinners.Any(w => w.IsShiny) ? "✨ SHINY HIT! "
+                    : string.Empty;
+                CaseLastPullHeadline = $"{tag}{_currentSpinWinners.Count}× Best Pull: {best.DisplayTitle} ({best.ValueDisplay})";
                 CaseLastPullSubline = $"{_currentSpinWinners.Count}-Case Total: ${batchTotal:N2} · Best: {best.RarityLabel} · {best.WearName} ({best.FloatValue:0.0000})";
-                CaseLastPullColorHex = best.RarityColorHex;
+                CaseLastPullColorHex = best.VariantAccentHex;
                 CaseLastPullImageUrl = best.ImageUrl;
                 HasCaseLastPullImage = best.HasImage;
             }
 
-            // Trigger cinematic Gold Drop celebration if any track hit a Rare Special (★ Gold)!
-            var topGold = _currentSpinWinners
-                .Where(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare)
-                .OrderByDescending(w => w.ValueUsd)
+            // Pick highest-tier special drop for celebration overlay + sound (Holo > Gold > Shiny)
+            var specialDrop = _currentSpinWinners
+                .Where(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.HasSpecialVariant)
+                .OrderByDescending(w => w.IsHolographic ? 3 : (w.Item.Rarity == CaseItemRarity.ExceedinglyRare ? 2 : 1))
+                .ThenByDescending(w => w.ValueUsd)
                 .FirstOrDefault();
-            if (topGold is not null)
-                GoldItemUnboxedRequested?.Invoke(this, topGold);
+
+            if (specialDrop is not null)
+            {
+                _caseAudio.PlayReveal(specialDrop.Item.Rarity, specialDrop.Variant);
+                GoldItemUnboxedRequested?.Invoke(this, specialDrop);
+            }
+            else if (best is not null)
+            {
+                _caseAudio.PlayReveal(best.Item.Rarity, best.Variant);
+            }
 
             RebuildFilteredInventory();
             SaveCaseSimState();
@@ -577,7 +674,7 @@ public sealed partial class MainViewModel
         }
 
         wager = Math.Round(wager, 2);
-        if (_walletBalanceUsd + 0.001 < wager)
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < wager)
         {
             CoinFlipResultHeadline = $"Not enough in Wallet (Need ${wager:N2}, Have ${_walletBalanceUsd:N2}).";
             CoinFlipResultColorHex = "#EB4B4B";
@@ -589,17 +686,21 @@ public sealed partial class MainViewModel
 
         if (won)
         {
-            _walletBalanceUsd = Math.Round(_walletBalanceUsd + wager, 2);
+            if (!IsDevInfiniteMoneyActive)
+                _walletBalanceUsd = Math.Round(_walletBalanceUsd + wager, 2);
             _coinFlipStreak = _coinFlipStreak >= 0 ? _coinFlipStreak + 1 : 1;
             CoinFlipResultHeadline = $"WIN! Landed {landed} ({(landed == "Heads" ? "Divine" : "Chaos")}) — Won +${wager:N2}!";
             CoinFlipResultColorHex = "#4ADE80";
+            _caseAudio.PlayReveal(CaseItemRarity.Classified, CaseItemVariant.Normal);
         }
         else
         {
-            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - wager), 2);
+            if (!IsDevInfiniteMoneyActive)
+                _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - wager), 2);
             _coinFlipStreak = _coinFlipStreak <= 0 ? _coinFlipStreak - 1 : -1;
             CoinFlipResultHeadline = $"BUST! Landed {landed} ({(landed == "Heads" ? "Divine" : "Chaos")}) — Lost -${wager:N2}.";
             CoinFlipResultColorHex = "#F87171";
+            _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
         }
 
         CoinFlipStreakText = _coinFlipStreak > 0 ? $"Win Streak: {_coinFlipStreak} 🔥" : $"Loss Streak: {Math.Abs(_coinFlipStreak)}";
@@ -634,7 +735,7 @@ public sealed partial class MainViewModel
         double invVal = CaseInventory.Sum(i => i.ValueUsd);
         double net = (invVal + _walletBalanceUsd) - CaseSimulatorService.DefaultStartingWalletUsd;
 
-        WalletBalanceDisplay = $"${_walletBalanceUsd:N2}";
+        WalletBalanceDisplay = IsDevInfiniteMoneyActive ? "∞ (DEV)" : $"${_walletBalanceUsd:N2}";
         CaseOpenedKpi = $"Opened: {_casesOpenedCount:N0}";
         CaseSpentKpi = $"Spent: ${_caseTotalSpentUsd:N2}";
         CaseValueKpi = $"Inventory: ${invVal:N2}";

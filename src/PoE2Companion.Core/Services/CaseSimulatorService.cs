@@ -94,6 +94,18 @@ public sealed class CaseSimulatorService
         return CaseItemRarity.MilSpec;
     }
 
+    // Rare Variant probabilities
+    public const double ProbHolographic = 0.008; // 0.8% (1 in 125)
+    public const double ProbShiny = 0.025;       // 2.5% (1 in 40)
+
+    public CaseItemVariant RollVariant(Random rng)
+    {
+        double r = rng.NextDouble();
+        if (r < ProbHolographic) return CaseItemVariant.Holographic;
+        if (r < ProbHolographic + ProbShiny) return CaseItemVariant.Shiny;
+        return CaseItemVariant.Normal;
+    }
+
     public CaseRolledItem RollSingleItem(CaseDefinition caseDef, Random rng)
     {
         var rarity = RollRarity(rng);
@@ -103,6 +115,7 @@ public sealed class CaseSimulatorService
 
         var item = pool[rng.Next(pool.Count)];
         bool isStatTrak = caseDef.HasStatTrak && item.CanBeStatTrak && rng.NextDouble() < 0.10;
+        var variant = RollVariant(rng);
 
         // Slightly skew float distribution realistically toward mid-range while allowing low-float FN gems
         double u = (rng.NextDouble() + rng.NextDouble() * 0.5) / 1.5;
@@ -110,8 +123,16 @@ public sealed class CaseSimulatorService
         var (wearName, wearShort, wearMult) = GetWearFromFloat(floatVal);
 
         double statMult = isStatTrak ? 1.85 : 1.0;
+        double variantMult = variant switch
+        {
+            CaseItemVariant.Holographic => 4.50,
+            CaseItemVariant.Shiny => 2.25,
+            _ => 1.0
+        };
         double lowFloatBonus = floatVal < 0.01 ? 1.35 : (floatVal < 0.03 ? 1.15 : 1.0);
-        double value = Math.Round(Math.Max(0.05, item.BaseFieldTestedValueUsd * wearMult * statMult * lowFloatBonus), 2);
+        double value = Math.Round(Math.Max(0.05, item.BaseFieldTestedValueUsd * wearMult * statMult * variantMult * lowFloatBonus), 2);
+        if (caseDef.MaxItemValueUsd is double cap)
+            value = Math.Min(value, cap);
 
         return new CaseRolledItem(
             item,
@@ -122,7 +143,8 @@ public sealed class CaseSimulatorService
             wearShort,
             value,
             DateTimeOffset.UtcNow,
-            CaseSkinImageCatalog.ResolveImageUrl(item.Weapon, item.SkinName));
+            CaseSkinImageCatalog.ResolveImageUrl(item.Weapon, item.SkinName),
+            variant);
     }
 
     public CaseSpinResult GenerateSpin(CaseDefinition caseDef, Random rng)
@@ -143,7 +165,8 @@ public sealed class CaseSimulatorService
                     gold,
                     winner.IsStatTrak,
                     IsWinner: true,
-                    ImageUrl: gold ? null : winner.ImageUrl));
+                    ImageUrl: gold ? null : winner.ImageUrl,
+                    Variant: winner.Variant));
             }
             else
             {
@@ -157,7 +180,8 @@ public sealed class CaseSimulatorService
                     gold,
                     filler.IsStatTrak,
                     IsWinner: false,
-                    ImageUrl: gold ? null : filler.ImageUrl));
+                    ImageUrl: gold ? null : filler.ImageUrl,
+                    Variant: filler.Variant));
             }
         }
 
@@ -322,6 +346,30 @@ public sealed class CaseSimulatorService
             new("Currency", "Vaal Orb", CaseItemRarity.MilSpec, 0.18),
             new("Currency", "Orb of Annulment", CaseItemRarity.MilSpec, 0.55),
             new("Currency", "Regal Orb", CaseItemRarity.MilSpec, 0.14)
-        ])
+        ]),
+
+        new("minecraft_free", "Minecraft Loot Chest (FREE)", "Free Case · Nether Star · Netherite Sword · Elytra · Totem (Max $500)", 0.00, false,
+        [
+            new("★ Artifact", "Nether Star", CaseItemRarity.ExceedinglyRare, 240, 0.00, 0.25, false),
+            new("★ Artifact", "Netherite Sword (Sharpness V)", CaseItemRarity.ExceedinglyRare, 195, 0.00, 0.30, false),
+            new("★ Artifact", "Totem of Undying", CaseItemRarity.ExceedinglyRare, 165, 0.00, 0.35, false),
+            new("★ Artifact", "Elytra Wings", CaseItemRarity.ExceedinglyRare, 150, 0.00, 0.40, false),
+            new("Rare Gear", "Diamond Sword", CaseItemRarity.Covert, 42, 0.00, 0.50, false),
+            new("Rare Gear", "Enchanted Golden Apple", CaseItemRarity.Covert, 36, 0.00, 0.40, false),
+            new("Rare Gear", "Trident", CaseItemRarity.Covert, 28, 0.00, 0.55, false),
+            new("Treasure", "Diamond", CaseItemRarity.Classified, 7.50, 0.00, 0.60, false),
+            new("Treasure", "Emerald", CaseItemRarity.Classified, 5.20, 0.00, 0.60, false),
+            new("Treasure", "Ender Pearl", CaseItemRarity.Classified, 3.80, 0.00, 0.60, false),
+            new("Ore", "Gold Ingot", CaseItemRarity.Restricted, 1.35, 0.00, 0.70, false),
+            new("Ore", "Iron Ingot", CaseItemRarity.Restricted, 0.95, 0.00, 0.70, false),
+            new("Ore", "Redstone Dust", CaseItemRarity.Restricted, 0.75, 0.00, 0.75, false),
+            new("Ore", "Lapis Lazuli", CaseItemRarity.Restricted, 0.70, 0.00, 0.75, false),
+            new("Ore", "Coal", CaseItemRarity.Restricted, 0.55, 0.00, 0.80, false),
+            new("Loot", "Apple", CaseItemRarity.MilSpec, 0.16, 0.00, 0.85, false),
+            new("Loot", "Stick", CaseItemRarity.MilSpec, 0.06, 0.00, 0.90, false),
+            new("Loot", "Feather", CaseItemRarity.MilSpec, 0.09, 0.00, 0.90, false),
+            new("Loot", "Bone", CaseItemRarity.MilSpec, 0.11, 0.00, 0.90, false),
+            new("Loot", "Wheat", CaseItemRarity.MilSpec, 0.08, 0.00, 0.90, false)
+        ], MaxItemValueUsd: 500.0)
     ];
 }
