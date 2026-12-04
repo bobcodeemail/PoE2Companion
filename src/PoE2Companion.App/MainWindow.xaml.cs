@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Media;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -22,15 +23,19 @@ public partial class MainWindow : Window
     private WellOfSoulsOverlayWindow? _wellOfSoulsOverlay;
     private RitualHighlightOverlayWindow? _ritualOverlay;
 
-    // Animated Snow Particle Overlay state
-    private readonly DispatcherTimer _snowTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
+    // Animated Snow Particle Overlay state (VSync CompositionTarget.Rendering)
     private readonly List<SnowFlake> _snowFlakes = [];
     private readonly Random _snowRng = new();
+    private readonly Stopwatch _snowStopwatch = new();
+    private double _lastSnowElapsed;
+    private bool _isSnowRenderHooked;
     private double _snowTick;
 
-    // Gold Drop Celebration Particle Burst state
-    private readonly DispatcherTimer _goldBurstTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    // Gold/Variant Drop Celebration Particle Burst state (VSync CompositionTarget.Rendering)
     private readonly List<GoldSpark> _goldSparks = [];
+    private readonly Stopwatch _goldBurstStopwatch = new();
+    private double _lastGoldBurstElapsed;
+    private bool _isGoldBurstRenderHooked;
     private DateTime _goldCelebrationShownUtc;
 
     private sealed class GoldSpark
@@ -119,8 +124,6 @@ public partial class MainWindow : Window
         _vm.SnowAnimationStateChanged += (_, active) => UpdateSnowAnimation(active);
         _vm.GoldItemUnboxedRequested += (_, item) => PlayGoldCelebration(item);
 
-        _snowTimer.Tick += OnSnowTick;
-        _goldBurstTimer.Tick += OnGoldBurstTick;
         SourceInitialized += (_, _) =>
         {
             if (PresentationSource.FromVisual(this) is HwndSource source)
@@ -139,8 +142,8 @@ public partial class MainWindow : Window
 
         Closed += (_, _) =>
         {
-            _snowTimer.Stop();
-            _goldBurstTimer.Stop();
+            StopSnowRenderLoop();
+            StopGoldBurstRenderLoop();
             _priceOverlay?.Close();
             _wellOfSoulsOverlay?.Close();
             _ritualOverlay?.Close();
@@ -184,7 +187,7 @@ public partial class MainWindow : Window
 
         if (!active)
         {
-            _snowTimer.Stop();
+            StopSnowRenderLoop();
             SnowCanvas.Visibility = Visibility.Collapsed;
             return;
         }
@@ -192,8 +195,23 @@ public partial class MainWindow : Window
         SnowCanvas.Visibility = Visibility.Visible;
         InitializeSnowFlakes();
 
-        if (!_snowTimer.IsEnabled)
-            _snowTimer.Start();
+        if (!_isSnowRenderHooked)
+        {
+            _snowStopwatch.Restart();
+            _lastSnowElapsed = 0;
+            CompositionTarget.Rendering += OnSnowRenderFrame;
+            _isSnowRenderHooked = true;
+        }
+    }
+
+    private void StopSnowRenderLoop()
+    {
+        if (_isSnowRenderHooked)
+        {
+            CompositionTarget.Rendering -= OnSnowRenderFrame;
+            _isSnowRenderHooked = false;
+        }
+        _snowStopwatch.Stop();
     }
 
     private void InitializeSnowFlakes()
@@ -255,7 +273,7 @@ public partial class MainWindow : Window
 
     private void ReflowSnowFlakesIfNeeded()
     {
-        if (!_snowTimer.IsEnabled || _snowFlakes.Count == 0)
+        if (!_isSnowRenderHooked || _snowFlakes.Count == 0)
             return;
 
         double w = Math.Max(ActualWidth, 400);
@@ -267,19 +285,24 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnSnowTick(object? sender, EventArgs e)
+    private void OnSnowRenderFrame(object? sender, EventArgs e)
     {
         if (!IsVisible || SnowCanvas.Visibility != Visibility.Visible)
             return;
 
+        double now = _snowStopwatch.Elapsed.TotalSeconds;
+        double dt = Math.Clamp(now - _lastSnowElapsed, 0.001, 0.05);
+        _lastSnowElapsed = now;
+        double frameScale = dt * 30.0; // Normalized to original 30fps speed so 60/120/144fps is identical speed, just ultra-smooth!
+
         double w = Math.Max(ActualWidth, 400);
         double h = Math.Max(ActualHeight, 300);
-        _snowTick += 1.0;
+        _snowTick += frameScale;
 
         foreach (var f in _snowFlakes)
         {
-            f.Y += f.SpeedY;
-            f.X += Math.Sin(_snowTick * f.DriftFreq + f.Phase) * f.DriftAmp;
+            f.Y += f.SpeedY * frameScale;
+            f.X += Math.Sin(_snowTick * f.DriftFreq + f.Phase) * f.DriftAmp * frameScale;
 
             if (f.Y > h + 4)
             {
@@ -552,8 +575,23 @@ public partial class MainWindow : Window
         GoldHaloRotate.BeginAnimation(RotateTransform.AngleProperty, spinAnim);
 
         SpawnGoldSparkBurst(sparkPalette, sparkCount);
-        if (!_goldBurstTimer.IsEnabled)
-            _goldBurstTimer.Start();
+        if (!_isGoldBurstRenderHooked)
+        {
+            _goldBurstStopwatch.Restart();
+            _lastGoldBurstElapsed = 0;
+            CompositionTarget.Rendering += OnGoldBurstRenderFrame;
+            _isGoldBurstRenderHooked = true;
+        }
+    }
+
+    private void StopGoldBurstRenderLoop()
+    {
+        if (_isGoldBurstRenderHooked)
+        {
+            CompositionTarget.Rendering -= OnGoldBurstRenderFrame;
+            _isGoldBurstRenderHooked = false;
+        }
+        _goldBurstStopwatch.Stop();
     }
 
     private void SpawnGoldSparkBurst(Color[] palette, int count)
@@ -594,20 +632,24 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnGoldBurstTick(object? sender, EventArgs e)
+    private void OnGoldBurstRenderFrame(object? sender, EventArgs e)
     {
         if (GoldCelebrationOverlay.Visibility != Visibility.Visible)
         {
-            _goldBurstTimer.Stop();
+            StopGoldBurstRenderLoop();
             return;
         }
 
-        // Decaying impact screen shake on the showcase card
+        double now = _goldBurstStopwatch.Elapsed.TotalSeconds;
+        double dt = Math.Clamp(now - _lastGoldBurstElapsed, 0.001, 0.05);
+        _lastGoldBurstElapsed = now;
+        double frameScale = dt * 60.0;
+
         if (_shakeMagnitude > 0.35)
         {
             GoldCardShake.X = (_snowRng.NextDouble() * 2.0 - 1.0) * _shakeMagnitude;
             GoldCardShake.Y = (_snowRng.NextDouble() * 2.0 - 1.0) * _shakeMagnitude;
-            _shakeMagnitude *= 0.84;
+            _shakeMagnitude *= Math.Pow(0.84, frameScale);
         }
         else if (GoldCardShake.X != 0 || GoldCardShake.Y != 0)
         {
@@ -617,9 +659,10 @@ public partial class MainWindow : Window
         }
 
         int alive = 0;
+        double drag = Math.Pow(0.972, frameScale);
         foreach (var s in _goldSparks)
         {
-            s.Life += 1.0;
+            s.Life += frameScale;
             if (s.Life >= s.MaxLife)
             {
                 s.Visual.Opacity = 0;
@@ -627,10 +670,10 @@ public partial class MainWindow : Window
             }
 
             alive++;
-            s.X += s.Vx;
-            s.Y += s.Vy;
-            s.Vx *= 0.972;
-            s.Vy = s.Vy * 0.972 + 0.15;
+            s.X += s.Vx * frameScale;
+            s.Y += s.Vy * frameScale;
+            s.Vx *= drag;
+            s.Vy = s.Vy * drag + 0.15 * frameScale;
 
             double progress = s.Life / s.MaxLife;
             s.Visual.Opacity = Math.Max(0, 1.0 - progress * progress);
@@ -639,7 +682,7 @@ public partial class MainWindow : Window
         }
 
         if (alive == 0 && _shakeMagnitude <= 0.35)
-            _goldBurstTimer.Stop();
+            StopGoldBurstRenderLoop();
     }
 
     private void DismissGoldCelebration_Click(object sender, RoutedEventArgs e)
@@ -655,7 +698,7 @@ public partial class MainWindow : Window
 
     private void CloseGoldCelebrationOverlay()
     {
-        _goldBurstTimer.Stop();
+        StopGoldBurstRenderLoop();
         GoldSparkCanvas.Children.Clear();
         _goldSparks.Clear();
         GoldCelebrationOverlay.Visibility = Visibility.Collapsed;

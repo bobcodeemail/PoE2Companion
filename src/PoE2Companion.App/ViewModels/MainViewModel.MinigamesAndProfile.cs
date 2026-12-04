@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -6,6 +8,21 @@ using PoE2Companion.Core.Models;
 using PoE2Companion.Core.Services;
 
 namespace PoE2Companion.App.ViewModels;
+
+public sealed partial class PlinkoPegVm : ObservableObject
+{
+    public double X { get; init; }
+    public double Y { get; init; }
+    [ObservableProperty] private bool _isLit;
+}
+
+public sealed partial class PlinkoBucketVm : ObservableObject
+{
+    public int Index { get; init; }
+    public string Label { get; init; } = string.Empty;
+    public string BackgroundHex { get; init; } = "#252B3B";
+    [ObservableProperty] private bool _isHit;
+}
 
 public sealed record ProfileTitleItemVm(
     ProfileTitleDefinition Def,
@@ -28,24 +45,28 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _isSlotsViewActive;
     [ObservableProperty] private bool _isUpgraderViewActive;
 
-    // ==================== PLINKO ====================
+    // ==================== PLINKO (SYMMETRICAL 8-ROW PYRAMID + VSYNC BOUNCE PHYSICS) ====================
     public IReadOnlyList<string> PlinkoRiskModes { get; } = ["Low", "Medium", "High"];
+    public ObservableCollection<PlinkoPegVm> PlinkoPegs { get; } = [];
+    public ObservableCollection<PlinkoBucketVm> PlinkoBuckets { get; } = [];
+
     [ObservableProperty] private string _selectedPlinkoRisk = "Medium";
     [ObservableProperty] private string _plinkoWagerText = "25";
-    [ObservableProperty] private string _plinkoBucketsSummary = "10×  |  3×  |  1.5×  |  0.6×  |  0.3×  |  0.6×  |  1.5×  |  3×  |  10×";
-    [ObservableProperty] private double _plinkoBallX = 180;
-    [ObservableProperty] private double _plinkoBallY = 12;
+    [ObservableProperty] private double _plinkoBallX = 232;
+    [ObservableProperty] private double _plinkoBallY = 6;
     [ObservableProperty] private bool _isPlinkoBallVisible;
     [ObservableProperty] private bool _isPlinkoDropping;
-    [ObservableProperty] private string _plinkoStatusText = "Choose risk & wager, then drop the ball through 8 rows of pegs!";
+    [ObservableProperty] private string _plinkoStatusText = "Choose risk & wager, then drop the ball through 8 symmetrical rows of pegs!";
     [ObservableProperty] private string _plinkoStatusColorHex = "#64748B";
     public ObservableCollection<string> PlinkoRecentDrops { get; } = [];
 
-    private readonly DispatcherTimer _plinkoTimer = new() { Interval = TimeSpan.FromMilliseconds(75) };
-    private int _plinkoStep;
-    private int _plinkoPos;
+    private readonly Stopwatch _plinkoStopwatch = new();
+    private bool _isPlinkoRenderHooked;
     private double _plinkoCurrentWager;
-    private int[] _plinkoPath = [];
+    private readonly List<(double X, double Y, int PegIdx)> _plinkoWaypoints = [];
+    private int _plinkoFinalBucketIndex;
+    private int _plinkoLastBounceSegment = -1;
+    private const double PlinkoSegmentSeconds = 0.145;
 
     private double[] GetPlinkoMultipliers() => SelectedPlinkoRisk switch
     {
@@ -54,9 +75,45 @@ public sealed partial class MainViewModel
         _ => [10.0, 3.0, 1.5, 0.6, 0.3, 0.6, 1.5, 3.0, 10.0]
     };
 
+    private void BuildPlinkoBoard()
+    {
+        PlinkoPegs.Clear();
+        const double centerX = 240.0;
+        const double colGap = 44.0;
+        const double rowGap = 25.0;
+        const double topY = 26.0;
+
+        for (int r = 0; r < 8; r++)
+        {
+            int count = r + 3;
+            for (int c = 0; c < count; c++)
+            {
+                double x = centerX + (c - (count - 1) / 2.0) * colGap;
+                double y = topY + r * rowGap;
+                PlinkoPegs.Add(new PlinkoPegVm { X = x - 4.0, Y = y - 4.0 });
+            }
+        }
+        RebuildPlinkoBuckets();
+    }
+
+    private void RebuildPlinkoBuckets()
+    {
+        PlinkoBuckets.Clear();
+        var mults = GetPlinkoMultipliers();
+        for (int i = 0; i < mults.Length; i++)
+        {
+            double m = mults[i];
+            string bg = m >= 10.0 ? "#B91C1C"
+                : m >= 3.0 ? "#D97706"
+                : m >= 1.3 ? "#15803D"
+                : "#1E293B";
+            PlinkoBuckets.Add(new PlinkoBucketVm { Index = i, Label = $"{m:0.#}×", BackgroundHex = bg });
+        }
+    }
+
     partial void OnSelectedPlinkoRiskChanged(string value)
     {
-        PlinkoBucketsSummary = string.Join("  |  ", GetPlinkoMultipliers().Select(m => $"{m:0.#}×"));
+        RebuildPlinkoBuckets();
     }
 
     [RelayCommand]
@@ -70,53 +127,126 @@ public sealed partial class MainViewModel
             return;
         }
 
-        _plinkoCurrentWager = wager;
-        _plinkoPath = new int[8];
-        for (int i = 0; i < 8; i++)
-            _plinkoPath[i] = _caseRng.Next(2); // 0 = left, 1 = right
+        foreach (var p in PlinkoPegs) p.IsLit = false;
+        foreach (var b in PlinkoBuckets) b.IsHit = false;
 
-        _plinkoStep = 0;
-        _plinkoPos = 0;
-        PlinkoBallX = 200;
-        PlinkoBallY = 10;
+        _plinkoCurrentWager = wager;
+        _plinkoWaypoints.Clear();
+
+        const double centerX = 240.0;
+        const double colGap = 44.0;
+        const double rowGap = 25.0;
+        const double topY = 26.0;
+
+        // Start right above the top center peg
+        _plinkoWaypoints.Add((centerX, 6.0, -1));
+        int rightCount = 0;
+
+        for (int r = 0; r < 8; r++)
+        {
+            int dir = _caseRng.Next(2); // 0 = left, 1 = right
+            // Peg hit on row r sits at col = rightCount + 1 (since row 0 has 3 pegs: 0, 1, 2)
+            int pegStartIndex = (r * (r + 5)) / 2;
+            int pegIdx = pegStartIndex + rightCount + 1;
+
+            double pegX = centerX + ((rightCount + 1) - (r + 2) / 2.0) * colGap;
+            double pegY = topY + r * rowGap;
+            _plinkoWaypoints.Add((pegX, pegY - 10.0, pegIdx));
+            rightCount += dir;
+        }
+
+        // Final landing inside bucket [0..8]
+        _plinkoFinalBucketIndex = Math.Clamp(rightCount, 0, 8);
+        double finalX = centerX + (_plinkoFinalBucketIndex - 4.0) * colGap;
+        _plinkoWaypoints.Add((finalX, topY + 8 * rowGap + 4.0, -1));
+
+        _plinkoLastBounceSegment = -1;
+        PlinkoBallX = centerX - 8.0;
+        PlinkoBallY = 0;
         IsPlinkoBallVisible = true;
         IsPlinkoDropping = true;
         PlinkoStatusText = $"Dropping ${wager:N2} ball ({SelectedPlinkoRisk} Risk)...";
         PlinkoStatusColorHex = "#94A3B8";
-        _plinkoTimer.Start();
+
+        _plinkoStopwatch.Restart();
+        if (!_isPlinkoRenderHooked)
+        {
+            CompositionTarget.Rendering += OnPlinkoRenderFrame;
+            _isPlinkoRenderHooked = true;
+        }
     }
 
-    private void OnPlinkoTick(object? sender, EventArgs e)
+    private void OnPlinkoRenderFrame(object? sender, EventArgs e)
     {
-        if (_plinkoStep < 8)
+        int totalSegments = _plinkoWaypoints.Count - 1;
+        if (totalSegments <= 0)
         {
-            _plinkoPos += _plinkoPath[_plinkoStep];
-            _plinkoStep++;
-            double normalized = _plinkoPos - (_plinkoStep / 2.0);
-            PlinkoBallX = 200 + normalized * 34.0;
-            PlinkoBallY = 12 + _plinkoStep * 22.0;
-            _caseAudio.PlayPlinkoPeg();
+            StopPlinkoRenderLoop();
             return;
         }
 
-        _plinkoTimer.Stop();
-        IsPlinkoDropping = false;
-        var mults = GetPlinkoMultipliers();
-        double mult = mults[Math.Clamp(_plinkoPos, 0, mults.Length - 1)];
-        double payout = Math.Round(_plinkoCurrentWager * mult, 2);
+        double elapsed = _plinkoStopwatch.Elapsed.TotalSeconds;
+        double totalDuration = totalSegments * PlinkoSegmentSeconds;
+        double progress = elapsed / PlinkoSegmentSeconds;
+        int seg = Math.Min((int)Math.Floor(progress), totalSegments - 1);
+        double t = Math.Clamp(progress - seg, 0.0, 1.0);
 
-        if (!IsDevInfiniteMoneyActive && payout > 0)
-            _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
+        if (seg != _plinkoLastBounceSegment)
+        {
+            _plinkoLastBounceSegment = seg;
+            int pegIdx = _plinkoWaypoints[seg].PegIdx;
+            if (pegIdx >= 0 && pegIdx < PlinkoPegs.Count)
+            {
+                PlinkoPegs[pegIdx].IsLit = true;
+                _caseAudio.PlayPlinkoPeg();
+            }
+        }
 
-        bool win = mult >= 1.0;
-        PlinkoStatusText = $"Landed {mult:0.#}×! Payout: ${payout:N2} (Net {(payout - _plinkoCurrentWager >= 0 ? "+" : "-")}${Math.Abs(payout - _plinkoCurrentWager):N2})";
-        PlinkoStatusColorHex = mult >= 5.0 ? "#FFD700" : (win ? "#4ADE80" : "#F87171");
-        PlinkoRecentDrops.Insert(0, $"{mult:0.#}× → ${payout:N2}");
-        while (PlinkoRecentDrops.Count > 10) PlinkoRecentDrops.RemoveAt(PlinkoRecentDrops.Count - 1);
+        var from = _plinkoWaypoints[seg];
+        var to = _plinkoWaypoints[seg + 1];
 
-        if (mult >= 5.0) _caseAudio.PlaySlotWin();
-        RefreshCaseKpis();
-        SaveCaseSimState();
+        // Smooth horizontal ease + realistic parabolic hop arc off every peg
+        double easeX = t * t * (3.0 - 2.0 * t);
+        double curX = from.X + (to.X - from.X) * easeX;
+        double arcHeight = seg == 0 ? 0.0 : 14.0;
+        double curY = from.Y + (to.Y - from.Y) * t - Math.Sin(Math.PI * t) * arcHeight;
+
+        PlinkoBallX = curX - 8.0;
+        PlinkoBallY = curY - 8.0;
+
+        if (elapsed >= totalDuration)
+        {
+            StopPlinkoRenderLoop();
+            IsPlinkoDropping = false;
+            var mults = GetPlinkoMultipliers();
+            double mult = mults[_plinkoFinalBucketIndex];
+            if (_plinkoFinalBucketIndex < PlinkoBuckets.Count)
+                PlinkoBuckets[_plinkoFinalBucketIndex].IsHit = true;
+
+            double payout = Math.Round(_plinkoCurrentWager * mult, 2);
+            if (!IsDevInfiniteMoneyActive && payout > 0)
+                _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
+
+            bool win = mult >= 1.0;
+            PlinkoStatusText = $"Landed {mult:0.#}×! Payout: ${payout:N2} (Net {(payout - _plinkoCurrentWager >= 0 ? "+" : "-")}${Math.Abs(payout - _plinkoCurrentWager):N2})";
+            PlinkoStatusColorHex = mult >= 5.0 ? "#FFD700" : (win ? "#4ADE80" : "#F87171");
+            PlinkoRecentDrops.Insert(0, $"{mult:0.#}× → ${payout:N2}");
+            while (PlinkoRecentDrops.Count > 10) PlinkoRecentDrops.RemoveAt(PlinkoRecentDrops.Count - 1);
+
+            if (mult >= 5.0) _caseAudio.PlaySlotWin();
+            RefreshCaseKpis();
+            SaveCaseSimState();
+        }
+    }
+
+    private void StopPlinkoRenderLoop()
+    {
+        if (_isPlinkoRenderHooked)
+        {
+            CompositionTarget.Rendering -= OnPlinkoRenderFrame;
+            _isPlinkoRenderHooked = false;
+        }
+        _plinkoStopwatch.Stop();
     }
 
     // ==================== BLACKJACK ====================
@@ -389,17 +519,68 @@ public sealed partial class MainViewModel
         SaveCaseSimState();
     }
 
-    // ==================== ITEM UPGRADER (GAMBLE ITEMS FOR BETTER ITEMS) ====================
+    // ==================== ITEM UPGRADER (VISUAL ICON GRID WITH GAME & RARITY SORT) ====================
     public IReadOnlyList<string> UpgraderMultipliers { get; } = ["1.5× (62% Win)", "2× (47% Win)", "5× (19% Win)", "10× (9.5% Win)"];
+    public IReadOnlyList<string> UpgraderGameFilters { get; } = ["All Games", "CS:GO / CS2", "Path of Exile 2", "Minecraft", "Luxury Cars"];
+    public IReadOnlyList<string> UpgraderSortModes { get; } = ["Highest Rarity", "Highest Value", "Lowest Value", "Newest First"];
+
+    public ObservableCollection<CaseRolledItem> FilteredUpgraderItems { get; } = [];
+
     [ObservableProperty] private CaseRolledItem? _selectedUpgraderItem;
     [ObservableProperty] private string _selectedUpgraderMultiplier = "2× (47% Win)";
-    [ObservableProperty] private string _upgraderTargetSummary = "Select an item from your inventory to gamble for an upgrade!";
+    [ObservableProperty] private string _selectedUpgraderGameFilter = "All Games";
+    [ObservableProperty] private string _selectedUpgraderSortMode = "Highest Rarity";
+    [ObservableProperty] private string _upgraderTargetSummary = "Click any item card below to stake it for an upgrade!";
     [ObservableProperty] private double _upgraderRollMeter;
     [ObservableProperty] private string _upgraderResultHeadline = "Pick an item and multiplier — WIN to upgrade into a rarer item, LOSE and the item is consumed!";
     [ObservableProperty] private string _upgraderResultColorHex = "#64748B";
 
     partial void OnSelectedUpgraderItemChanged(CaseRolledItem? value) => RefreshUpgraderSummary();
     partial void OnSelectedUpgraderMultiplierChanged(string value) => RefreshUpgraderSummary();
+    partial void OnSelectedUpgraderGameFilterChanged(string value) => RebuildFilteredUpgraderItems();
+    partial void OnSelectedUpgraderSortModeChanged(string value) => RebuildFilteredUpgraderItems();
+
+    [RelayCommand]
+    private void SelectUpgraderItem(CaseRolledItem? item)
+    {
+        if (item is not null)
+            SelectedUpgraderItem = item;
+    }
+
+    private static string ClassifyItemGame(CaseRolledItem item)
+    {
+        var c = item.CaseName ?? string.Empty;
+        if (c.Contains("PoE", StringComparison.OrdinalIgnoreCase) || c.Contains("Reliquary", StringComparison.OrdinalIgnoreCase))
+            return "Path of Exile 2";
+        if (c.Contains("Minecraft", StringComparison.OrdinalIgnoreCase))
+            return "Minecraft";
+        if (c.Contains("Supercar", StringComparison.OrdinalIgnoreCase) || c.Contains("Car", StringComparison.OrdinalIgnoreCase))
+            return "Luxury Cars";
+        return "CS:GO / CS2";
+    }
+
+    private void RebuildFilteredUpgraderItems()
+    {
+        IEnumerable<CaseRolledItem> q = CaseInventory;
+
+        if (!string.IsNullOrWhiteSpace(SelectedUpgraderGameFilter) && SelectedUpgraderGameFilter != "All Games")
+            q = q.Where(i => ClassifyItemGame(i).Equals(SelectedUpgraderGameFilter, StringComparison.OrdinalIgnoreCase));
+
+        q = SelectedUpgraderSortMode switch
+        {
+            "Highest Value" => q.OrderByDescending(i => i.ValueUsd),
+            "Lowest Value" => q.OrderBy(i => i.ValueUsd),
+            "Newest First" => q,
+            _ => q.OrderByDescending(i => i.RarityRankScore).ThenByDescending(i => i.ValueUsd)
+        };
+
+        FilteredUpgraderItems.Clear();
+        foreach (var it in q.Take(120))
+            FilteredUpgraderItems.Add(it);
+
+        if (SelectedUpgraderItem is null || !CaseInventory.Contains(SelectedUpgraderItem))
+            SelectedUpgraderItem = FilteredUpgraderItems.FirstOrDefault();
+    }
 
     private (double Mult, double WinChance) ParseUpgraderMode() => SelectedUpgraderMultiplier switch
     {
@@ -484,8 +665,9 @@ public sealed partial class MainViewModel
 
     private void InitializeProfileAndExtraMinigames(UserProfileState? savedProfile)
     {
-        _plinkoTimer.Tick += OnPlinkoTick;
         _slotsTimer.Tick += OnSlotsTick;
+        BuildPlinkoBoard();
+        RebuildFilteredUpgraderItems();
 
         var prof = savedProfile ?? UserProfileState.Default();
         ProfileDisplayName = string.IsNullOrWhiteSpace(prof.DisplayName) ? "Exile" : prof.DisplayName;

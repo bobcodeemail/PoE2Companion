@@ -144,10 +144,9 @@ public sealed partial class MainViewModel
         CaseInventory.Clear();
         foreach (var item in saved.Inventory.Take(MaxStoredInventoryItems))
         {
-            var hydrated = item.HasImage
-                ? item
-                : item with { ImageUrl = CaseSkinImageCatalog.ResolveImageUrl(item.Item.Weapon, item.Item.SkinName) };
-            CaseInventory.Add(hydrated);
+            // Always resolve latest verified image URL so fixes (e.g. Doppler Ruby) apply to saved items too
+            var resolvedUrl = CaseSkinImageCatalog.ResolveImageUrl(item.Item.Weapon, item.Item.SkinName) ?? item.ImageUrl;
+            CaseInventory.Add(item with { ImageUrl = resolvedUrl });
         }
 
         if (CaseInventory.Count > 0)
@@ -223,6 +222,7 @@ public sealed partial class MainViewModel
 
         double filteredVal = FilteredCaseInventory.Sum(i => i.ValueUsd);
         InventorySummaryText = $"Showing {FilteredCaseInventory.Count:N0} of {CaseInventory.Count:N0} items · Value: ${filteredVal:N2}";
+        RebuildFilteredUpgraderItems();
     }
 
     partial void OnSelectedCaseChanged(CaseDefinition? value)
