@@ -852,4 +852,33 @@ public sealed class CoreAndDataTests
             Assert.NotEmpty(report.ActiveBonuses);
         }
     }
+
+    [Fact]
+    public void CaseSimulatorService_GeneratesValidReelsFloatsAndAuthenticOdds()
+    {
+        var svc = new CaseSimulatorService();
+        Assert.True(CaseSimulatorService.AllCases.Count >= 5);
+
+        var rng = new Random(1337);
+        foreach (var c in CaseSimulatorService.AllCases)
+        {
+            var spin = svc.GenerateSpin(c, rng);
+            Assert.Equal(CaseSimulatorService.ReelLength, spin.ReelCards.Count);
+            Assert.True(spin.ReelCards[spin.WinnerIndex].IsWinner);
+            Assert.InRange(spin.Winner.FloatValue, 0.0001, 0.9999);
+            Assert.True(spin.Winner.ValueUsd > 0);
+        }
+
+        // Verify authentic drop distribution across 10,000 rolls
+        int blues = 0, golds = 0;
+        for (int i = 0; i < 10_000; i++)
+        {
+            var r = svc.RollRarity(rng);
+            if (r == CaseItemRarity.MilSpec) blues++;
+            if (r == CaseItemRarity.ExceedinglyRare) golds++;
+        }
+
+        Assert.InRange(blues, 7600, 8400); // ~79.92%
+        Assert.InRange(golds, 8, 60);      // ~0.26% (expected ~26)
+    }
 }

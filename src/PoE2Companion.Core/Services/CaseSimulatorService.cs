@@ -1,0 +1,228 @@
+using PoE2Companion.Core.Models;
+
+namespace PoE2Companion.Core.Services;
+
+/// <summary>
+/// Clean-room CS:GO / CS2 Case Opening Simulator engine with authentic drop odds,
+/// float/wear calculation, StatTrak™ rolls, and horizontal roulette reel generation.
+/// </summary>
+public sealed class CaseSimulatorService
+{
+    public const int ReelLength = 56;
+    public const int WinnerReelIndex = 45;
+
+    // Authentic Valve CS:GO / CS2 published case drop probabilities
+    public const double ProbGold = 0.0026;       // 0.26%  (1 in 385)
+    public const double ProbCovert = 0.0064;     // 0.64%  (1 in 156)
+    public const double ProbClassified = 0.0320; // 3.20%  (1 in 31)
+    public const double ProbRestricted = 0.1598; // 15.98% (1 in 6.2)
+    // Remaining 79.92% = Mil-Spec
+
+    public static IReadOnlyList<CaseDefinition> AllCases { get; } = BuildCases();
+
+    public CaseItemRarity RollRarity(Random rng)
+    {
+        double r = rng.NextDouble();
+        if (r < ProbGold) return CaseItemRarity.ExceedinglyRare;
+        if (r < ProbGold + ProbCovert) return CaseItemRarity.Covert;
+        if (r < ProbGold + ProbCovert + ProbClassified) return CaseItemRarity.Classified;
+        if (r < ProbGold + ProbCovert + ProbClassified + ProbRestricted) return CaseItemRarity.Restricted;
+        return CaseItemRarity.MilSpec;
+    }
+
+    public CaseRolledItem RollSingleItem(CaseDefinition caseDef, Random rng)
+    {
+        var rarity = RollRarity(rng);
+        var pool = caseDef.Items.Where(i => i.Rarity == rarity).ToList();
+        if (pool.Count == 0)
+            pool = caseDef.Items.ToList();
+
+        var item = pool[rng.Next(pool.Count)];
+        bool isStatTrak = caseDef.HasStatTrak && item.CanBeStatTrak && rng.NextDouble() < 0.10;
+
+        // Slightly skew float distribution realistically toward mid-range while allowing low-float FN gems
+        double u = (rng.NextDouble() + rng.NextDouble() * 0.5) / 1.5;
+        double floatVal = Math.Clamp(item.MinFloat + u * (item.MaxFloat - item.MinFloat), 0.0001, 0.9999);
+        var (wearName, wearShort, wearMult) = GetWearFromFloat(floatVal);
+
+        double statMult = isStatTrak ? 1.85 : 1.0;
+        double lowFloatBonus = floatVal < 0.01 ? 1.35 : (floatVal < 0.03 ? 1.15 : 1.0);
+        double value = Math.Round(Math.Max(0.05, item.BaseFieldTestedValueUsd * wearMult * statMult * lowFloatBonus), 2);
+
+        return new CaseRolledItem(
+            item,
+            caseDef.Name,
+            isStatTrak,
+            floatVal,
+            wearName,
+            wearShort,
+            value,
+            DateTimeOffset.UtcNow);
+    }
+
+    public CaseSpinResult GenerateSpin(CaseDefinition caseDef, Random rng)
+    {
+        var winner = RollSingleItem(caseDef, rng);
+        var cards = new List<CaseReelCard>(ReelLength);
+
+        for (int i = 0; i < ReelLength; i++)
+        {
+            if (i == WinnerReelIndex)
+            {
+                bool gold = winner.Item.Rarity == CaseItemRarity.ExceedinglyRare;
+                cards.Add(new CaseReelCard(
+                    gold ? "★ RARE SPECIAL" : winner.Item.Weapon,
+                    gold ? "★ ★ ★" : winner.Item.SkinName,
+                    winner.Item.Rarity,
+                    winner.RarityColorHex,
+                    gold,
+                    winner.IsStatTrak,
+                    IsWinner: true));
+            }
+            else
+            {
+                var filler = RollSingleItem(caseDef, rng);
+                bool gold = filler.Item.Rarity == CaseItemRarity.ExceedinglyRare;
+                cards.Add(new CaseReelCard(
+                    gold ? "★ RARE SPECIAL" : filler.Item.Weapon,
+                    gold ? "★ ★ ★" : filler.Item.SkinName,
+                    filler.Item.Rarity,
+                    filler.RarityColorHex,
+                    gold,
+                    filler.IsStatTrak,
+                    IsWinner: false));
+            }
+        }
+
+        // Random landing offset within [-0.36, +0.36] of card width for authentic near-miss tension
+        double subOffset = (rng.NextDouble() - 0.5) * 0.72;
+        return new CaseSpinResult(winner, cards, WinnerReelIndex, subOffset);
+    }
+
+    public static (string WearName, string WearShort, double ValueMultiplier) GetWearFromFloat(double floatVal) => floatVal switch
+    {
+        < 0.07 => ("Factory New", "FN", 2.35),
+        < 0.15 => ("Minimal Wear", "MW", 1.55),
+        < 0.38 => ("Field-Tested", "FT", 1.00),
+        < 0.45 => ("Well-Worn", "WW", 0.78),
+        _ => ("Battle-Scarred", "BS", 0.62)
+    };
+
+    public static string GetRarityColorHex(CaseItemRarity rarity) => rarity switch
+    {
+        CaseItemRarity.ExceedinglyRare => "#FFD700",
+        CaseItemRarity.Covert => "#EB4B4B",
+        CaseItemRarity.Classified => "#D32CE6",
+        CaseItemRarity.Restricted => "#8847FF",
+        _ => "#4B69FF"
+    };
+
+    private static IReadOnlyList<CaseDefinition> BuildCases() =>
+    [
+        new("kilowatt", "Kilowatt Case", "Kukri Knives · AK-47 Inheritance · AWP Chrome Cannon", 3.34, true,
+        [
+            new("★ Kukri Knife", "Fade", CaseItemRarity.ExceedinglyRare, 780, 0.00, 0.08),
+            new("★ Kukri Knife", "Slaughter", CaseItemRarity.ExceedinglyRare, 540, 0.01, 0.26),
+            new("★ Kukri Knife", "Crimson Web", CaseItemRarity.ExceedinglyRare, 460, 0.06, 0.80),
+            new("★ Kukri Knife", "Case Hardened", CaseItemRarity.ExceedinglyRare, 410, 0.00, 0.99),
+            new("★ Kukri Knife", "Vanilla", CaseItemRarity.ExceedinglyRare, 390, 0.06, 0.38),
+            new("AK-47", "Inheritance", CaseItemRarity.Covert, 88, 0.00, 0.80),
+            new("AWP", "Chrome Cannon", CaseItemRarity.Covert, 44, 0.00, 1.00),
+            new("M4A1-S", "Black Lotus", CaseItemRarity.Classified, 16, 0.00, 0.70),
+            new("USP-S", "Jawbreaker", CaseItemRarity.Classified, 12, 0.00, 1.00),
+            new("Zeus x27", "Olympus", CaseItemRarity.Classified, 9.5, 0.00, 0.67),
+            new("Glock-18", "Block-18", CaseItemRarity.Restricted, 1.85, 0.00, 0.67),
+            new("M4A4", "Etch Lord", CaseItemRarity.Restricted, 1.65, 0.00, 1.00),
+            new("Five-SeveN", "Hybrid", CaseItemRarity.Restricted, 1.40, 0.00, 1.00),
+            new("MP7", "Just Smile", CaseItemRarity.Restricted, 1.15, 0.00, 1.00),
+            new("Sawed-Off", "Analog Input", CaseItemRarity.Restricted, 1.05, 0.00, 0.62),
+            new("Dual Berettas", "Hideout", CaseItemRarity.MilSpec, 0.14),
+            new("MAC-10", "Light Box", CaseItemRarity.MilSpec, 0.22),
+            new("Nova", "Dark Sigil", CaseItemRarity.MilSpec, 0.12),
+            new("SSG 08", "Dezastre", CaseItemRarity.MilSpec, 0.18),
+            new("Tec-9", "Slag", CaseItemRarity.MilSpec, 0.15),
+            new("UMP-45", "Motorized", CaseItemRarity.MilSpec, 0.13),
+            new("XM1014", "Irezumi", CaseItemRarity.MilSpec, 0.16)
+        ]),
+
+        new("chroma2", "Chroma 2 Case", "Karambit & M9 Doppler · M4A1-S Hyper Beast · MAC-10 Neon Rider", 5.39, true,
+        [
+            new("★ Karambit", "Doppler (Sapphire)", CaseItemRarity.ExceedinglyRare, 4800, 0.00, 0.08),
+            new("★ M9 Bayonet", "Doppler (Ruby)", CaseItemRarity.ExceedinglyRare, 3900, 0.00, 0.08),
+            new("★ Karambit", "Marble Fade", CaseItemRarity.ExceedinglyRare, 1450, 0.00, 0.08),
+            new("★ M9 Bayonet", "Tiger Tooth", CaseItemRarity.ExceedinglyRare, 1050, 0.00, 0.08),
+            new("★ Bayonet", "Doppler (Phase 2)", CaseItemRarity.ExceedinglyRare, 640, 0.00, 0.08),
+            new("M4A1-S", "Hyper Beast", CaseItemRarity.Covert, 38, 0.00, 1.00),
+            new("MAC-10", "Neon Rider", CaseItemRarity.Covert, 14, 0.00, 0.45),
+            new("Galil AR", "Eco", CaseItemRarity.Classified, 7.5, 0.10, 0.85),
+            new("Five-SeveN", "Monkey Business", CaseItemRarity.Classified, 6.2, 0.10, 0.90),
+            new("FAMAS", "Djinn", CaseItemRarity.Classified, 5.4, 0.00, 1.00),
+            new("AWP", "Worm God", CaseItemRarity.Restricted, 1.80, 0.00, 0.45),
+            new("MAG-7", "Heat", CaseItemRarity.Restricted, 1.45, 0.00, 1.00),
+            new("CZ75-Auto", "Pole Position", CaseItemRarity.Restricted, 1.20, 0.00, 0.70),
+            new("UMP-45", "Grand Prix", CaseItemRarity.Restricted, 0.95, 0.25, 0.35),
+            new("AK-47", "Elite Build", CaseItemRarity.MilSpec, 1.45),
+            new("Desert Eagle", "Bronze Deco", CaseItemRarity.MilSpec, 0.35),
+            new("MP7", "Armor Core", CaseItemRarity.MilSpec, 0.22),
+            new("Negev", "Man-o'-war", CaseItemRarity.MilSpec, 0.18),
+            new("P250", "Valence", CaseItemRarity.MilSpec, 0.26),
+            new("Sawed-Off", "Origami", CaseItemRarity.MilSpec, 0.20)
+        ]),
+
+        new("bravo", "Operation Bravo Case", "AK-47 Fire Serpent · Karambit Fade · AWP Graphite", 54.49, true,
+        [
+            new("★ Karambit", "Fade", CaseItemRarity.ExceedinglyRare, 2650, 0.00, 0.08),
+            new("★ Karambit", "Case Hardened (Blue Gem)", CaseItemRarity.ExceedinglyRare, 3200, 0.00, 0.99),
+            new("★ M9 Bayonet", "Crimson Web", CaseItemRarity.ExceedinglyRare, 980, 0.06, 0.80),
+            new("★ Bayonet", "Slaughter", CaseItemRarity.ExceedinglyRare, 590, 0.01, 0.26),
+            new("AK-47", "Fire Serpent", CaseItemRarity.Covert, 840, 0.06, 0.76),
+            new("Desert Eagle", "Golden Koi", CaseItemRarity.Covert, 92, 0.00, 0.12),
+            new("AWP", "Graphite", CaseItemRarity.Classified, 165, 0.00, 0.12),
+            new("P2000", "Ocean Foam", CaseItemRarity.Classified, 138, 0.00, 0.12),
+            new("P90", "Emerald Dragon", CaseItemRarity.Classified, 120, 0.06, 0.52),
+            new("M4A4", "Zirka", CaseItemRarity.Restricted, 24, 0.06, 0.42),
+            new("M4A1-S", "Bright Water", CaseItemRarity.Restricted, 32, 0.10, 0.22),
+            new("USP-S", "Overgrowth", CaseItemRarity.Restricted, 22, 0.06, 0.80),
+            new("MAC-10", "Graven", CaseItemRarity.Restricted, 18, 0.06, 0.80),
+            new("SG 553", "Wave Spray", CaseItemRarity.MilSpec, 4.20),
+            new("Dual Berettas", "Black Limba", CaseItemRarity.MilSpec, 4.50),
+            new("Nova", "Tempest", CaseItemRarity.MilSpec, 4.10),
+            new("Galil AR", "Shattered", CaseItemRarity.MilSpec, 4.80),
+            new("G3SG1", "Demeter", CaseItemRarity.MilSpec, 3.90),
+            new("UMP-45", "Bone Pile", CaseItemRarity.MilSpec, 4.40)
+        ]),
+
+        new("cobble", "Cobblestone Souvenir Package", "AWP Dragon Lore · M4A1-S Knight · Souvenir Golds", 1150.00, false,
+        [
+            new("★ Souvenir AWP", "Dragon Lore", CaseItemRarity.ExceedinglyRare, 32000, 0.00, 0.70, false),
+            new("AWP", "Dragon Lore", CaseItemRarity.Covert, 6800, 0.00, 0.70, false),
+            new("M4A1-S", "Knight", CaseItemRarity.Classified, 1850, 0.00, 0.10, false),
+            new("Desert Eagle", "Hand Cannon", CaseItemRarity.Restricted, 460, 0.01, 0.70, false),
+            new("CZ75-Auto", "Chalice", CaseItemRarity.Restricted, 420, 0.00, 0.10, false),
+            new("MP9", "Dark Age", CaseItemRarity.MilSpec, 88, 0.00, 0.22, false),
+            new("P2000", "Chainmail", CaseItemRarity.MilSpec, 76, 0.00, 0.22, false),
+            new("USP-S", "Royal Blue", CaseItemRarity.MilSpec, 52, 0.06, 0.80, false),
+            new("MAG-7", "Silver", CaseItemRarity.MilSpec, 44, 0.00, 0.08, false),
+            new("MAC-10", "Indigo", CaseItemRarity.MilSpec, 28, 0.06, 0.80, false)
+        ]),
+
+        new("poe2_reliquary", "PoE 2 Mirror Reliquary (Bonus)", "Mirror of Kalandra · Temporalis · Headhunter · Astramentis", 2.49, true,
+        [
+            new("★ Reliquary", "Mirror of Kalandra (Foil)", CaseItemRarity.ExceedinglyRare, 1400, 0.00, 0.05),
+            new("★ Reliquary", "Temporalis Silk Robe (Foil)", CaseItemRarity.ExceedinglyRare, 950, 0.00, 0.10),
+            new("★ Reliquary", "Astramentis Stellar Amulet", CaseItemRarity.ExceedinglyRare, 620, 0.00, 0.15),
+            new("Unique Belt", "Headhunter", CaseItemRarity.Covert, 145, 0.00, 0.35),
+            new("Unique Belt", "Ingenuity (80% Roll)", CaseItemRarity.Covert, 95, 0.00, 0.35),
+            new("Unique Jewel", "Against the Darkness (Extra Lightning)", CaseItemRarity.Classified, 28, 0.00, 0.50),
+            new("Currency", "Hinekora's Lock", CaseItemRarity.Classified, 34, 0.00, 0.30),
+            new("Currency", "Perfect Exalted Orb", CaseItemRarity.Restricted, 4.20),
+            new("Currency", "Divine Orb", CaseItemRarity.Restricted, 2.80),
+            new("Currency", "Omen of Whittling", CaseItemRarity.Restricted, 6.50),
+            new("Currency", "Exalted Orb", CaseItemRarity.MilSpec, 0.18),
+            new("Currency", "Chaos Orb", CaseItemRarity.MilSpec, 0.32),
+            new("Currency", "Vaal Orb", CaseItemRarity.MilSpec, 0.14),
+            new("Currency", "Orb of Annulment", CaseItemRarity.MilSpec, 0.45),
+            new("Currency", "Regal Orb", CaseItemRarity.MilSpec, 0.09)
+        ])
+    ];
+}

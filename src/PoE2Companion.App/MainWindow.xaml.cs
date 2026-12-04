@@ -64,7 +64,7 @@ public partial class MainWindow : Window
         _vm.SnowAnimationStateChanged += (_, active) => UpdateSnowAnimation(active);
 
         _snowTimer.Tick += OnSnowTick;
-        Loaded += (_, _) => UpdateSnowAnimation(_vm.IsSnowThemeActive && _vm.IsSnowAnimationEnabled);
+        Loaded += (_, _) => UpdateSnowAnimation(_vm.IsSnowAnimationEnabled);
         SizeChanged += (_, _) => ReflowSnowFlakesIfNeeded();
 
         Closed += (_, _) =>
@@ -119,8 +119,7 @@ public partial class MainWindow : Window
         }
 
         SnowCanvas.Visibility = Visibility.Visible;
-        if (_snowFlakes.Count == 0)
-            InitializeSnowFlakes();
+        InitializeSnowFlakes();
 
         if (!_snowTimer.IsEnabled)
             _snowTimer.Start();
@@ -133,13 +132,26 @@ public partial class MainWindow : Window
 
         double w = Math.Max(ActualWidth, 1220);
         double h = Math.Max(ActualHeight, 780);
+        bool isLightTheme = string.Equals(_vm.SelectedTheme?.Name, "Monochrome Light", StringComparison.OrdinalIgnoreCase);
 
         for (int i = 0; i < 78; i++)
         {
             double size = 1.5 + _snowRng.NextDouble() * 2.1; // small crisp snow particles (1.5px - 3.6px)
-            double opacity = 0.25 + _snowRng.NextDouble() * 0.68;
-            byte tint = (byte)(225 + _snowRng.Next(31));
-            var brush = new SolidColorBrush(Color.FromRgb(tint, (byte)Math.Min(255, tint + 5), 255));
+            double opacity = isLightTheme
+                ? 0.28 + _snowRng.NextDouble() * 0.45
+                : 0.25 + _snowRng.NextDouble() * 0.68;
+            Color c;
+            if (isLightTheme)
+            {
+                byte slate = (byte)(95 + _snowRng.Next(55));
+                c = Color.FromRgb(slate, (byte)(slate + 12), (byte)(slate + 28));
+            }
+            else
+            {
+                byte tint = (byte)(225 + _snowRng.Next(31));
+                c = Color.FromRgb(tint, (byte)Math.Min(255, tint + 5), 255);
+            }
+            var brush = new SolidColorBrush(c);
             brush.Freeze();
 
             var dot = new Ellipse
@@ -243,6 +255,12 @@ public partial class MainWindow : Window
 
     private void ToggleMaximize_Click(object sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void CaseReelViewport_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.NewSize.Width > 100)
+            _vm.CaseReelViewportHalfWidth = e.NewSize.Width / 2.0;
+    }
 
     private void CloseApp_Click(object sender, RoutedEventArgs e) => Close();
 
