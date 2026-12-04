@@ -1,0 +1,110 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Monochrome Light Palette (Crisp White & Alabaster Surfaces with Sharp Black Accents) -->
+    <SolidColorBrush x:Key="BgDark" Color="#F4F4F6"/>
+    <SolidColorBrush x:Key="BgSurface" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="BgElevated" Color="#EAEAEF"/>
+    <SolidColorBrush x:Key="BorderSubtle" Color="#CFCFD8"/>
+    <SolidColorBrush x:Key="AccentGold" Color="#111114"/>
+    <SolidColorBrush x:Key="AccentGoldHover" Color="#000000"/>
+    <SolidColorBrush x:Key="AccentLavender" Color="#3F3F4A"/>
+    <SolidColorBrush x:Key="TextPrimary" Color="#111114"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#595966"/>
+    <SolidColorBrush x:Key="SuccessGreen" Color="#15803D"/>
+    <SolidColorBrush x:Key="WarnRed" Color="#DC2626"/>
+
+    <!-- SystemColors overrides -->
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowBrushKey}" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="#111114"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#F4F4F6"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="#111114"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#18181D"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#DFDFE6"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#111114"/>
+
+    <!-- Window & Overlay Gradients -->
+    <LinearGradientBrush x:Key="AppGradientBg" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFFFFF" Offset="0.0"/>
+        <GradientStop Color="#F6F6F9" Offset="0.55"/>
+        <GradientStop Color="#EFEFF4" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="SidebarGradientBg" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFF5F5F8" Offset="0.0"/>
+        <GradientStop Color="#FFECECF2" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="OverlayGradientBg" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#F8FFFFFF" Offset="0.0"/>
+        <GradientStop Color="#F8F2F2F7" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="PrimaryButtonGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#111114" Offset="0.0"/>
+        <GradientStop Color="#27272F" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <!-- Surfaces & Control Brushes -->
+    <SolidColorBrush x:Key="CardGlassBg" Color="#F5FFFFFF"/>
+    <SolidColorBrush x:Key="InputGlassBg" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="InputFocusBg" Color="#FFFAFAFC"/>
+    <SolidColorBrush x:Key="SidebarCardBg" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="SidebarCardBorder" Color="#FF18181D"/>
+
+    <SolidColorBrush x:Key="GridBg" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="GridHeaderBg" Color="#FFF0F0F5"/>
+    <SolidColorBrush x:Key="GridHeaderBorder" Color="#FFD0D0DA"/>
+    <SolidColorBrush x:Key="GridLineH" Color="#FFE4E4EC"/>
+    <SolidColorBrush x:Key="GridLineV" Color="#FFECECF2"/>
+    <SolidColorBrush x:Key="GridRowEven" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="GridRowOdd" Color="#FFF7F7FA"/>
+    <SolidColorBrush x:Key="RowSelectedBg" Color="#FF18181D"/>
+    <SolidColorBrush x:Key="RowSelectedInactiveBg" Color="#FFE2E2EA"/>
+    <SolidColorBrush x:Key="RowHoverBg" Color="#FF32323C"/>
+
+    <SolidColorBrush x:Key="TextSelectionBg" Color="#FF18181D"/>
+    <SolidColorBrush x:Key="CheckBoxBg" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="CheckBoxCheckedBg" Color="#FF111114"/>
+    <SolidColorBrush x:Key="CheckBoxCheckedBorder" Color="#FF000000"/>
+
+    <SolidColorBrush x:Key="ComboBg" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="ComboOpenBg" Color="#FFF3F3F7"/>
+    <SolidColorBrush x:Key="ComboItemBg" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="PopupBg" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="ToolTipBg" Color="#FFFFFFFF"/>
+
+    <SolidColorBrush x:Key="ScrollTrackBg" Color="#FFF0F0F5"/>
+    <SolidColorBrush x:Key="ScrollThumbBg" Color="#8870707E"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBg" Color="#FF18181D"/>
+
+    <SolidColorBrush x:Key="ButtonBg" Color="#FFF2F2F6"/>
+    <SolidColorBrush x:Key="ButtonHoverBg" Color="#FFE4E4EC"/>
+    <SolidColorBrush x:Key="PrimaryButtonBorder" Color="#FF000000"/>
+    <SolidColorBrush x:Key="TabInactiveBg" Color="#FFEEEEF3"/>
+    <SolidColorBrush x:Key="TabSelectedBg" Color="#FF141418"/>
+
+    <!-- Crafting Preview & Simulator Cards & Pills -->
+    <SolidColorBrush x:Key="CraftCardBg" Color="#FFFFFFFF"/>
+    <SolidColorBrush x:Key="CraftHeaderBg" Color="#FFF1F1F6"/>
+    <SolidColorBrush x:Key="CraftHeaderHoverBg" Color="#FFE5E5EE"/>
+    <SolidColorBrush x:Key="CraftHeaderDivider" Color="#FFD4D4DE"/>
+    <SolidColorBrush x:Key="CraftFooterBg" Color="#FFF4F4F8"/>
+    <SolidColorBrush x:Key="CraftRowDivider" Color="#FFE6E6EE"/>
+    <SolidColorBrush x:Key="CraftRowHoverBg" Color="#FFEEEEF4"/>
+    <SolidColorBrush x:Key="CraftRowExpandedBg" Color="#FFE5E5EE"/>
+    <SolidColorBrush x:Key="CraftSubPanelBg" Color="#FFF7F7FA"/>
+    <SolidColorBrush x:Key="CraftSubPanelBorder" Color="#FFD6D6E0"/>
+    <SolidColorBrush x:Key="CraftPillBg" Color="#FFF3F3F7"/>
+    <SolidColorBrush x:Key="CraftPillBorder" Color="#FFC8C8D4"/>
+    <SolidColorBrush x:Key="CraftPillHoverBg" Color="#FF18181D"/>
+    <SolidColorBrush x:Key="CraftActiveBadgeBg" Color="#FF141418"/>
+    <SolidColorBrush x:Key="CraftTierPillBg" Color="#FFDCFCE7"/>
+    <SolidColorBrush x:Key="CraftTierPillFg" Color="#FF14532D"/>
+    <SolidColorBrush x:Key="CraftLevelPillBg" Color="#FFE8E8F0"/>
+    <SolidColorBrush x:Key="CraftLevelPillFg" Color="#FF18181D"/>
+    <SolidColorBrush x:Key="CraftChancePillBg" Color="#FF18181D"/>
+    <SolidColorBrush x:Key="CraftCountPillBg" Color="#FF3A3A46"/>
+    <SolidColorBrush x:Key="WosOverlayCardBg" Color="#F5FFFFFF"/>
+    <SolidColorBrush x:Key="WosTierBadgeBg" Color="#FF18181D"/>
+</ResourceDictionary>

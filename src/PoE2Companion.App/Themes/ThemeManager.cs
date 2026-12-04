@@ -14,7 +14,8 @@ public static class ThemeManager
         new("Velvet Sunset", "Themes/VelvetSunsetTheme.xaml", "Deep violet to plum & burgundy gradient with neon magenta and lavender accents"),
         new("Antigravity", "Themes/AntigravityTheme.xaml", "Matte carbon-black and neutral graphite dark theme (Antigravity IDE)"),
         new("Wraeclast Obsidian", "Themes/WraeclastObsidianTheme.xaml", "Classic dark charcoal with warm antique PoE gold accents"),
-        new("Abyssal Emerald", "Themes/AbyssalEmeraldTheme.xaml", "Deep abyssal jade-slate with luminous emerald & teal highlights")
+        new("Abyssal Emerald", "Themes/AbyssalEmeraldTheme.xaml", "Deep abyssal jade-slate with luminous emerald & teal highlights"),
+        new("Monochrome Light", "Themes/MonochromeLightTheme.xaml", "Crisp white light mode with sharp black accents and high-contrast controls")
     ];
 
     public static AppThemeOption ResolveTheme(string? name) =>
