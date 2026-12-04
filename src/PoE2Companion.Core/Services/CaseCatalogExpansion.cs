@@ -570,30 +570,30 @@ public static class CaseCatalogExpansion
             new("3★ Wish", "Cool Steel", CaseItemRarity.MilSpec, 1.50, 0.00, 0.88, false)
         ]),
 
-        // 10. Swiss Horology Vault (Ultra High-Roller Luxury Watches)
-        new("luxury_watches", "Swiss Horology Vault (Watches)", "Patek Grandmaster Chime · Richard Mille · AP Royal Oak · Rolex Daytona Rainbow", 125.00, false,
+        // 10. Swiss Horology Vault (Ultra High-Roller Luxury Watches — 20x Price / 15x Payouts!)
+        new("luxury_watches", "Swiss Horology Vault (Watches)", "Patek Grandmaster Chime · Richard Mille · AP Royal Oak · Rolex Daytona Rainbow", 2500.00, false,
         [
-            new("★ Timepiece", "Patek Philippe Grandmaster Chime", CaseItemRarity.ExceedinglyRare, 28500, 0.00, 0.08, false),
-            new("★ Timepiece", "Richard Mille RM 65-01 Split-Seconds", CaseItemRarity.ExceedinglyRare, 24000, 0.00, 0.10, false),
-            new("★ Timepiece", "Audemars Piguet Royal Oak Openworked", CaseItemRarity.ExceedinglyRare, 22500, 0.00, 0.10, false),
-            new("★ Timepiece", "Rolex Cosmograph Daytona Rainbow", CaseItemRarity.ExceedinglyRare, 25500, 0.00, 0.08, false),
-            new("★ Timepiece", "Jacob & Co. Astronomia Tourbillon", CaseItemRarity.ExceedinglyRare, 21000, 0.00, 0.12, false),
-            new("Watch", "Patek Philippe Nautilus 5711 Tiffany", CaseItemRarity.Covert, 4400, 0.00, 0.20, false),
-            new("Watch", "Rolex Day-Date 40 Platinum Ice Blue", CaseItemRarity.Covert, 3600, 0.00, 0.22, false),
-            new("Watch", "Vacheron Constantin Overseas Tourbillon", CaseItemRarity.Covert, 3900, 0.00, 0.22, false),
-            new("Watch", "A. Lange & Söhne Datograph", CaseItemRarity.Covert, 3400, 0.00, 0.24, false),
-            new("Watch", "Rolex GMT-Master II Pepsi", CaseItemRarity.Classified, 980, 0.00, 0.35, false),
-            new("Watch", "Rolex Submariner Hulk", CaseItemRarity.Classified, 920, 0.00, 0.35, false),
-            new("Watch", "Omega Speedmaster Snoopy", CaseItemRarity.Classified, 840, 0.00, 0.38, false),
-            new("Watch", "Cartier Santos Skeleton", CaseItemRarity.Classified, 890, 0.00, 0.36, false),
-            new("Watch", "Tudor Black Bay 58", CaseItemRarity.Restricted, 240, 0.00, 0.50, false),
-            new("Watch", "Grand Seiko Snowflake", CaseItemRarity.Restricted, 295, 0.00, 0.48, false),
-            new("Watch", "IWC Big Pilot", CaseItemRarity.Restricted, 320, 0.00, 0.48, false),
-            new("Watch", "TAG Heuer Monaco Gulf", CaseItemRarity.Restricted, 265, 0.00, 0.50, false),
-            new("Watch", "Tissot PRX Powermatic 80", CaseItemRarity.MilSpec, 58, 0.00, 0.78, false),
-            new("Watch", "Seiko 5 Sports GMT", CaseItemRarity.MilSpec, 48, 0.00, 0.80, false),
-            new("Watch", "G-Shock CasiOak Metal", CaseItemRarity.MilSpec, 42, 0.00, 0.82, false),
-            new("Watch", "Casio F-91W (God Tier Classic)", CaseItemRarity.MilSpec, 36, 0.00, 0.88, false)
+            new("★ Timepiece", "Patek Philippe Grandmaster Chime", CaseItemRarity.ExceedinglyRare, 427500, 0.00, 0.08, false),
+            new("★ Timepiece", "Richard Mille RM 65-01 Split-Seconds", CaseItemRarity.ExceedinglyRare, 360000, 0.00, 0.10, false),
+            new("★ Timepiece", "Audemars Piguet Royal Oak Openworked", CaseItemRarity.ExceedinglyRare, 337500, 0.00, 0.10, false),
+            new("★ Timepiece", "Rolex Cosmograph Daytona Rainbow", CaseItemRarity.ExceedinglyRare, 382500, 0.00, 0.08, false),
+            new("★ Timepiece", "Jacob & Co. Astronomia Tourbillon", CaseItemRarity.ExceedinglyRare, 315000, 0.00, 0.12, false),
+            new("Watch", "Patek Philippe Nautilus 5711 Tiffany", CaseItemRarity.Covert, 66000, 0.00, 0.20, false),
+            new("Watch", "Rolex Day-Date 40 Platinum Ice Blue", CaseItemRarity.Covert, 54000, 0.00, 0.22, false),
+            new("Watch", "Vacheron Constantin Overseas Tourbillon", CaseItemRarity.Covert, 58500, 0.00, 0.22, false),
+            new("Watch", "A. Lange & Söhne Datograph", CaseItemRarity.Covert, 51000, 0.00, 0.24, false),
+            new("Watch", "Rolex GMT-Master II Pepsi", CaseItemRarity.Classified, 14700, 0.00, 0.35, false),
+            new("Watch", "Rolex Submariner Hulk", CaseItemRarity.Classified, 13800, 0.00, 0.35, false),
+            new("Watch", "Omega Speedmaster Snoopy", CaseItemRarity.Classified, 12600, 0.00, 0.38, false),
+            new("Watch", "Cartier Santos Skeleton", CaseItemRarity.Classified, 13350, 0.00, 0.36, false),
+            new("Watch", "Tudor Black Bay 58", CaseItemRarity.Restricted, 3600, 0.00, 0.50, false),
+            new("Watch", "Grand Seiko Snowflake", CaseItemRarity.Restricted, 4425, 0.00, 0.48, false),
+            new("Watch", "IWC Big Pilot", CaseItemRarity.Restricted, 4800, 0.00, 0.48, false),
+            new("Watch", "TAG Heuer Monaco Gulf", CaseItemRarity.Restricted, 3975, 0.00, 0.50, false),
+            new("Watch", "Tissot PRX Powermatic 80", CaseItemRarity.MilSpec, 870, 0.00, 0.78, false),
+            new("Watch", "Seiko 5 Sports GMT", CaseItemRarity.MilSpec, 720, 0.00, 0.80, false),
+            new("Watch", "G-Shock CasiOak Metal", CaseItemRarity.MilSpec, 630, 0.00, 0.82, false),
+            new("Watch", "Casio F-91W (God Tier Classic)", CaseItemRarity.MilSpec, 540, 0.00, 0.88, false)
         ])
     ];
 }

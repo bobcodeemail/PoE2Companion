@@ -288,9 +288,9 @@ public sealed partial class MainViewModel
 
     private double[] GetPlinkoMultipliers() => SelectedPlinkoRisk switch
     {
-        "Low" => [4.0, 2.0, 1.3, 1.0, 0.7, 1.0, 1.3, 2.0, 4.0],
-        "High" => [25.0, 5.0, 1.5, 0.3, 0.1, 0.3, 1.5, 5.0, 25.0],
-        _ => [10.0, 3.0, 1.5, 0.6, 0.3, 0.6, 1.5, 3.0, 10.0]
+        "Low" => [3.2, 1.7, 1.1, 0.8, 0.5, 0.8, 1.1, 1.7, 3.2],
+        "High" => [22.0, 4.0, 1.2, 0.2, 0.1, 0.2, 1.2, 4.0, 22.0],
+        _ => [8.0, 2.5, 1.2, 0.5, 0.2, 0.5, 1.2, 2.5, 8.0]
     };
 
     private void BuildPlinkoBoard()
@@ -389,7 +389,9 @@ public sealed partial class MainViewModel
 
             for (int r = 0; r < 8; r++)
             {
-                int dir = _caseRng.Next(2);
+                // Subtle inward bias toward lower-payout center buckets
+                double centerBias = rightCount > (r / 2.0) ? 0.42 : (rightCount < (r / 2.0) ? 0.58 : 0.50);
+                int dir = _caseRng.NextDouble() < centerBias ? 1 : 0;
                 int pegStartIndex = (r * (r + 5)) / 2;
                 int pegIdx = pegStartIndex + rightCount + 1;
                 double pegX = centerX + ((rightCount + 1) - (r + 2) / 2.0) * colGap;
@@ -1173,6 +1175,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _equippedTitleDisplay = "Exile";
     [ObservableProperty] private string _equippedTitleColorHex = "#94A3B8";
     [ObservableProperty] private bool _isMetaBreakTitleEquipped;
+    [ObservableProperty] private bool _isTranscendentTitleEquipped;
     [ObservableProperty] private bool _isPrestigeTitleEquipped;
     [ObservableProperty] private string _profileShopStatus = "Earn money from Cases & Minigames to unlock prestigious titles!";
 
@@ -1812,7 +1815,9 @@ public sealed partial class MainViewModel
             ?? allTitles[0];
         EquippedTitleDisplay = equippedDef.Title;
         EquippedTitleColorHex = equippedDef.ColorHex;
-        IsMetaBreakTitleEquipped = equippedDef.Id.Equals("metabreaker", StringComparison.OrdinalIgnoreCase)
+        IsTranscendentTitleEquipped = equippedDef.PriceUsd >= 500_000_000;
+        IsMetaBreakTitleEquipped = equippedDef.PriceUsd >= 250_000_000
+            || equippedDef.Id.Equals("metabreaker", StringComparison.OrdinalIgnoreCase)
             || equippedDef.Id.Equals("asc_10", StringComparison.OrdinalIgnoreCase);
         IsPrestigeTitleEquipped = equippedDef.PriceUsd >= 1_000_000 || equippedDef.Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase);
 

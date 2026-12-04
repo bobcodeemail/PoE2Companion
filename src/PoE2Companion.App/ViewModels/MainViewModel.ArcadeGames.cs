@@ -1,0 +1,672 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using PoE2Companion.Core.Models;
+
+namespace PoE2Companion.App.ViewModels;
+
+public sealed record CrashHistoryPillVm(string Label, string ColorHex);
+
+public sealed partial class CryptoCoinVm : ObservableObject
+{
+    public string Ticker { get; init; } = string.Empty;
+    public string Name { get; init; } = string.Empty;
+    public double Volatility { get; init; } = 0.06;
+    public List<double> PriceHistory { get; } = [];
+
+    [ObservableProperty] private double _currentPrice;
+    [ObservableProperty] private string _priceDisplay = "$0.00";
+    [ObservableProperty] private string _changeDisplay = "+0.0%";
+    [ObservableProperty] private string _changeColorHex = "#4ADE80";
+    [ObservableProperty] private double _ownedUnits;
+    [ObservableProperty] private double _avgBuyPrice;
+    [ObservableProperty] private string _holdingsDisplay = "0.00 units ($0.00)";
+    [ObservableProperty] private string _pnlDisplay = "$0.00";
+    [ObservableProperty] private string _pnlColorHex = "#94A3B8";
+}
+
+public sealed partial class ScratchTileVm : ObservableObject
+{
+    public int Index { get; init; }
+    public string HiddenSymbol { get; set; } = "🪙";
+    public string HiddenLabel { get; set; } = "1×";
+    public double HiddenMultiplier { get; set; } = 1.0;
+    public string HiddenColorHex { get; set; } = "#FFD700";
+
+    [ObservableProperty] private bool _isScratched;
+    [ObservableProperty] private string _displaySymbol = "✦";
+    [ObservableProperty] private string _displayLabel = "SCRATCH";
+    [ObservableProperty] private string _tileBgHex = "#2A2438";
+    [ObservableProperty] private string _tileBorderHex = "#D4AF37";
+    [ObservableProperty] private double _tileScale = 1.0;
+}
+
+public sealed partial class MainViewModel
+{
+    // =========================================================================
+    // 1. CRASH MINIGAME (Smooth VSync Exponential Chart — Hold or Cash Out!)
+    // =========================================================================
+    [ObservableProperty] private bool _isCrashViewActive;
+    [ObservableProperty] private string _crashWagerText = "25";
+    [ObservableProperty] private bool _isCrashRunning;
+    [ObservableProperty] private bool _crashCanCashOut;
+    [ObservableProperty] private double _crashCurrentMultiplier = 1.0;
+    [ObservableProperty] private string _crashMultiplierDisplay = "1.00×";
+    [ObservableProperty] private string _crashMultiplierColorHex = "#4ADE80";
+    [ObservableProperty] private string _crashCashOutButtonLabel = "💰 CASH OUT";
+    [ObservableProperty] private string _crashStatusHeadline = "Place a wager and launch the multiplier — Cash Out before it crashes!";
+    [ObservableProperty] private string _crashStatusColorHex = "#64748B";
+    [ObservableProperty] private PointCollection _crashChartPoints = new([new Point(14, 196)]);
+    [ObservableProperty] private double _crashDotX = 8.0;
+    [ObservableProperty] private double _crashDotY = 190.0;
+
+    public ObservableCollection<CrashHistoryPillVm> CrashHistory { get; } = [];
+
+    private readonly Stopwatch _crashStopwatch = new();
+    private bool _isCrashRenderHooked;
+    private double _crashTargetPoint = 1.5;
+    private double _crashActiveWager;
+    private bool _crashCashedOut;
+    private int _crashLastTickBucket;
+
+    [RelayCommand]
+    private void SetCrashWagerPreset(string? preset)
+    {
+        if (string.IsNullOrWhiteSpace(preset)) return;
+        if (preset == "Half")
+            CrashWagerText = Math.Max(1, Math.Round(_walletBalanceUsd / 2.0, 2)).ToString("0.##");
+        else if (preset == "AllIn")
+            CrashWagerText = Math.Max(1, Math.Round(_walletBalanceUsd, 2)).ToString("0.##");
+        else
+            CrashWagerText = preset;
+    }
+
+    [RelayCommand]
+    private void LaunchCrash()
+    {
+        if (IsCrashRunning)
+            return;
+
+        if (!double.TryParse(CrashWagerText, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double wager) || wager < 1.0)
+        {
+            CrashStatusHeadline = "Enter a valid wager ($1.00 minimum).";
+            CrashStatusColorHex = "#EB4B4B";
+            return;
+        }
+
+        wager = Math.Round(wager, 2);
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < wager)
+        {
+            CrashStatusHeadline = $"Insufficient Wallet Balance (Need ${wager:N2}, Have ${_walletBalanceUsd:N2}).";
+            CrashStatusColorHex = "#EB4B4B";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+        {
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - wager), 2);
+            RefreshCaseKpis();
+        }
+
+        // Heavy-tailed crash distribution with subtle house edge
+        double u = Math.Max(0.0001, _caseRng.NextDouble());
+        _crashTargetPoint = _caseRng.NextDouble() < 0.045
+            ? 1.00
+            : Math.Clamp(Math.Round(0.95 / u, 2), 1.02, 50.0);
+
+        _crashActiveWager = wager;
+        _crashCashedOut = false;
+        _crashLastTickBucket = 0;
+        CrashCurrentMultiplier = 1.00;
+        CrashMultiplierDisplay = "1.00×";
+        CrashMultiplierColorHex = "#4ADE80";
+        CrashCashOutButtonLabel = $"💰 CASH OUT (${wager:N2})";
+        CrashChartPoints = new PointCollection([new Point(14, 196)]);
+        CrashDotX = 8.0;
+        CrashDotY = 190.0;
+        IsCrashRunning = true;
+        CrashCanCashOut = true;
+        CrashStatusHeadline = $"🚀 Launched with ${wager:N2}! Hold for higher multiplier or Cash Out anytime!";
+        CrashStatusColorHex = "#38BDF8";
+        _caseAudio.PlayUnlock();
+
+        _crashStopwatch.Restart();
+        if (!_isCrashRenderHooked)
+        {
+            CompositionTarget.Rendering += OnCrashRenderFrame;
+            _isCrashRenderHooked = true;
+        }
+    }
+
+    [RelayCommand]
+    private void CashOutCrash()
+    {
+        if (!IsCrashRunning || _crashCashedOut)
+            return;
+
+        _crashCashedOut = true;
+        CrashCanCashOut = false;
+        double lockedMult = CrashCurrentMultiplier;
+        double payout = Math.Round(_crashActiveWager * lockedMult * GetMinigamePayoutMultiplier(), 2);
+        double net = Math.Round(payout - _crashActiveWager, 2);
+
+        if (!IsDevInfiniteMoneyActive)
+            _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
+
+        CrashStatusHeadline = $"💰 CASHED OUT at {lockedMult:0.00}×! Won ${payout:N2} (Net +${net:N2})!";
+        CrashStatusColorHex = "#4ADE80";
+        _caseAudio.PlaySlotWin();
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    private void OnCrashRenderFrame(object? sender, EventArgs e)
+    {
+        double elapsed = _crashStopwatch.Elapsed.TotalSeconds;
+        // Smooth exponential climb: 1.00x at t=0, ~2.0x at ~3.8s, ~5.0x at ~8.9s, ~15x at ~15s
+        double mult = Math.Round(Math.Exp(0.182 * elapsed), 2);
+
+        if (mult >= _crashTargetPoint)
+        {
+            mult = _crashTargetPoint;
+            StopCrashRenderLoop();
+            IsCrashRunning = false;
+            CrashCanCashOut = false;
+            CrashCurrentMultiplier = mult;
+            CrashMultiplierDisplay = $"💥 {mult:0.00}×";
+            CrashMultiplierColorHex = "#EF4444";
+
+            string pillColor = mult >= 5.0 ? "#A855F7" : (mult >= 2.0 ? "#16A34A" : "#DC2626");
+            CrashHistory.Insert(0, new CrashHistoryPillVm($"{mult:0.00}×", pillColor));
+            while (CrashHistory.Count > 12)
+                CrashHistory.RemoveAt(CrashHistory.Count - 1);
+
+            if (!_crashCashedOut)
+            {
+                CrashStatusHeadline = $"💥 CRASHED at {mult:0.00}×! Lost ${_crashActiveWager:N2}.";
+                CrashStatusColorHex = "#F87171";
+                _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
+                SaveCaseSimState();
+            }
+            return;
+        }
+
+        CrashCurrentMultiplier = mult;
+        CrashMultiplierDisplay = $"{mult:0.00}×";
+        CrashMultiplierColorHex = mult >= 5.0 ? "#F472B6" : (mult >= 2.0 ? "#FFD700" : "#4ADE80");
+
+        if (!_crashCashedOut)
+        {
+            double livePayout = Math.Round(_crashActiveWager * mult * GetMinigamePayoutMultiplier(), 2);
+            CrashCashOutButtonLabel = $"💰 CASH OUT (${livePayout:N2})";
+        }
+
+        // Rebuild smooth chart polyline (440x208 canvas)
+        const double chartW = 420.0;
+        const double chartH = 184.0;
+        double maxT = Math.Max(6.0, elapsed * 1.12);
+        double maxM = Math.Max(2.2, mult * 1.15);
+
+        var pts = new PointCollection(36);
+        int samples = 34;
+        double lastX = 14.0, lastY = 196.0;
+        for (int i = 0; i <= samples; i++)
+        {
+            double st = elapsed * (i / (double)samples);
+            double sm = Math.Exp(0.182 * st);
+            double px = 14.0 + (st / maxT) * chartW;
+            double py = 196.0 - ((sm - 1.0) / (maxM - 1.0)) * chartH;
+            py = Math.Clamp(py, 12.0, 196.0);
+            pts.Add(new Point(px, py));
+            lastX = px;
+            lastY = py;
+        }
+        pts.Freeze();
+        CrashChartPoints = pts;
+        CrashDotX = Math.Round(lastX - 6.0, 1);
+        CrashDotY = Math.Round(lastY - 6.0, 1);
+
+        int bucket = (int)Math.Floor(mult * 4.0);
+        if (bucket != _crashLastTickBucket)
+        {
+            _crashLastTickBucket = bucket;
+            _caseAudio.PlayReelTick();
+        }
+    }
+
+    private void StopCrashRenderLoop()
+    {
+        if (_isCrashRenderHooked)
+        {
+            CompositionTarget.Rendering -= OnCrashRenderFrame;
+            _isCrashRenderHooked = false;
+        }
+        _crashStopwatch.Stop();
+    }
+
+    // =========================================================================
+    // 2. LIVE CRYPTO MARKET MINIGAME (Volatile Coins — Buy, Hold & Watch!)
+    // =========================================================================
+    [ObservableProperty] private bool _isCryptoViewActive;
+    [ObservableProperty] private CryptoCoinVm? _selectedCryptoCoin;
+    [ObservableProperty] private PointCollection _cryptoChartPoints = new();
+    [ObservableProperty] private string _cryptoChartStrokeHex = "#4ADE80";
+    [ObservableProperty] private string _cryptoHeadline = "Live Market — Prices update every second! Buy dips, watch for pumps & sell before a rug-pull!";
+    [ObservableProperty] private string _cryptoHeadlineColorHex = "#38BDF8";
+    [ObservableProperty] private string _cryptoPortfolioSummary = "Total Crypto Holdings: $0.00";
+
+    public ObservableCollection<CryptoCoinVm> CryptoCoins { get; } = [];
+    private System.Windows.Threading.DispatcherTimer? _cryptoTimer;
+    private bool _cryptoInitialized;
+
+    private void EnsureCryptoMarketInitialized()
+    {
+        if (_cryptoInitialized)
+            return;
+        _cryptoInitialized = true;
+
+        var defs = new (string Ticker, string Name, double StartPrice, double Vol)[]
+        {
+            ("$WRC", "WraeclastCoin", 120.00, 0.055),
+            ("$MIR", "MirrorToken", 850.00, 0.075),
+            ("$VDOG", "VaalDoge (Meme)", 4.20, 0.135),
+            ("$CETH", "ChaosEther", 42.50, 0.085)
+        };
+
+        foreach (var d in defs)
+        {
+            var coin = new CryptoCoinVm { Ticker = d.Ticker, Name = d.Name, Volatility = d.Vol, CurrentPrice = d.StartPrice };
+            double p = d.StartPrice;
+            for (int i = 0; i < 32; i++)
+            {
+                p = Math.Max(0.10, Math.Round(p * (1.0 + (_caseRng.NextDouble() - 0.5) * d.Vol), 2));
+                coin.PriceHistory.Add(p);
+            }
+            coin.CurrentPrice = p;
+            coin.PriceDisplay = $"${p:N2}";
+            CryptoCoins.Add(coin);
+        }
+
+        SelectedCryptoCoin = CryptoCoins[0];
+        RefreshCryptoChart();
+
+        _cryptoTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(850) };
+        _cryptoTimer.Tick += (_, _) => TickCryptoMarket();
+        _cryptoTimer.Start();
+    }
+
+    partial void OnSelectedCryptoCoinChanged(CryptoCoinVm? value) => RefreshCryptoChart();
+
+    private void TickCryptoMarket()
+    {
+        // Only animate when user is watching Crypto OR actively holding coins
+        bool hasHoldings = CryptoCoins.Any(c => c.OwnedUnits > 0.0001);
+        if (!IsCryptoViewActive && !hasHoldings)
+            return;
+
+        double totalVal = 0;
+        foreach (var coin in CryptoCoins)
+        {
+            double prev = coin.CurrentPrice;
+            double shock = (_caseRng.NextDouble() - 0.5) * 2.0 * coin.Volatility;
+            // Occasional dramatic pump (+15%..+38%) or flash crash (-15%..-34%)!
+            double eventRoll = _caseRng.NextDouble();
+            if (eventRoll < 0.045)
+                shock += 0.16 + _caseRng.NextDouble() * 0.22;
+            else if (eventRoll < 0.092)
+                shock -= 0.15 + _caseRng.NextDouble() * 0.20;
+
+            double next = Math.Max(0.08, Math.Round(prev * (1.0 + shock), 2));
+            double pct = prev > 0 ? ((next - prev) / prev) * 100.0 : 0.0;
+
+            coin.CurrentPrice = next;
+            coin.PriceDisplay = $"${next:N2}";
+            coin.ChangeDisplay = pct >= 0 ? $"+{pct:0.0}%" : $"{pct:0.0}%";
+            coin.ChangeColorHex = pct >= 0 ? "#4ADE80" : "#F87171";
+
+            coin.PriceHistory.Add(next);
+            while (coin.PriceHistory.Count > 36)
+                coin.PriceHistory.RemoveAt(0);
+
+            double val = Math.Round(coin.OwnedUnits * next, 2);
+            totalVal += val;
+            coin.HoldingsDisplay = $"{coin.OwnedUnits:0.###} {coin.Ticker} (${val:N2})";
+            if (coin.OwnedUnits > 0.0001)
+            {
+                double costBasis = coin.OwnedUnits * coin.AvgBuyPrice;
+                double pnl = Math.Round(val - costBasis, 2);
+                coin.PnlDisplay = pnl >= 0 ? $"+${pnl:N2}" : $"-${Math.Abs(pnl):N2}";
+                coin.PnlColorHex = pnl >= 0 ? "#4ADE80" : "#F87171";
+            }
+            else
+            {
+                coin.PnlDisplay = "$0.00";
+                coin.PnlColorHex = "#94A3B8";
+            }
+        }
+
+        CryptoPortfolioSummary = $"Total Crypto Holdings: ${totalVal:N2}";
+        if (IsCryptoViewActive)
+            RefreshCryptoChart();
+    }
+
+    private void RefreshCryptoChart()
+    {
+        var coin = SelectedCryptoCoin;
+        if (coin is null || coin.PriceHistory.Count < 2)
+            return;
+
+        double min = coin.PriceHistory.Min();
+        double max = coin.PriceHistory.Max();
+        double span = Math.Max(0.01, max - min);
+        const double w = 440.0;
+        const double h = 150.0;
+
+        var pts = new PointCollection(coin.PriceHistory.Count);
+        for (int i = 0; i < coin.PriceHistory.Count; i++)
+        {
+            double x = 10.0 + (i / (double)(coin.PriceHistory.Count - 1)) * w;
+            double y = 165.0 - ((coin.PriceHistory[i] - min) / span) * h;
+            pts.Add(new Point(x, y));
+        }
+        pts.Freeze();
+        CryptoChartPoints = pts;
+        CryptoChartStrokeHex = coin.PriceHistory[^1] >= coin.PriceHistory[0] ? "#4ADE80" : "#F87171";
+    }
+
+    [RelayCommand]
+    private void BuyCrypto(string? amountSpec)
+    {
+        var coin = SelectedCryptoCoin;
+        if (coin is null || coin.CurrentPrice <= 0) return;
+
+        double spend = amountSpec switch
+        {
+            "25%" => Math.Round(_walletBalanceUsd * 0.25, 2),
+            "Max" => Math.Round(_walletBalanceUsd, 2),
+            _ => double.TryParse(amountSpec, out double v) ? v : 50.0
+        };
+
+        if (spend < 1.0)
+        {
+            CryptoHeadline = "Wallet too low to buy ($1.00 minimum).";
+            CryptoHeadlineColorHex = "#F87171";
+            return;
+        }
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < spend)
+        {
+            CryptoHeadline = $"Need ${spend:N2} in Wallet to buy {coin.Ticker}.";
+            CryptoHeadlineColorHex = "#F87171";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - spend), 2);
+
+        double newUnits = spend / coin.CurrentPrice;
+        double oldCost = coin.OwnedUnits * coin.AvgBuyPrice;
+        coin.OwnedUnits += newUnits;
+        coin.AvgBuyPrice = (oldCost + spend) / coin.OwnedUnits;
+
+        CryptoHeadline = $"Bought {newUnits:0.###} {coin.Ticker} @ ${coin.CurrentPrice:N2} (${spend:N2})!";
+        CryptoHeadlineColorHex = "#4ADE80";
+        _caseAudio.PlayUnlock();
+        RefreshCaseKpis();
+        TickCryptoMarket();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void SellCrypto(string? fractionSpec)
+    {
+        var coin = SelectedCryptoCoin;
+        if (coin is null || coin.OwnedUnits <= 0.0001)
+        {
+            CryptoHeadline = $"You don't own any {coin?.Ticker ?? "coins"} to sell.";
+            CryptoHeadlineColorHex = "#F87171";
+            return;
+        }
+
+        double frac = fractionSpec switch
+        {
+            "25%" => 0.25,
+            "50%" => 0.50,
+            _ => 1.0
+        };
+
+        double unitsToSell = coin.OwnedUnits * frac;
+        double proceeds = Math.Round(unitsToSell * coin.CurrentPrice, 2);
+        double costBasis = unitsToSell * coin.AvgBuyPrice;
+        double pnl = Math.Round(proceeds - costBasis, 2);
+
+        coin.OwnedUnits = frac >= 0.999 ? 0.0 : Math.Max(0.0, coin.OwnedUnits - unitsToSell);
+        if (coin.OwnedUnits <= 0.0001)
+        {
+            coin.OwnedUnits = 0;
+            coin.AvgBuyPrice = 0;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+            _walletBalanceUsd = Math.Round(_walletBalanceUsd + proceeds, 2);
+
+        CryptoHeadline = pnl >= 0
+            ? $"Sold {unitsToSell:0.###} {coin.Ticker} for ${proceeds:N2} (Profit +${pnl:N2})!"
+            : $"Sold {unitsToSell:0.###} {coin.Ticker} for ${proceeds:N2} (Loss -${Math.Abs(pnl):N2}).";
+        CryptoHeadlineColorHex = pnl >= 0 ? "#4ADE80" : "#F87171";
+        if (pnl >= 0) _caseAudio.PlaySlotWin();
+        RefreshCaseKpis();
+        TickCryptoMarket();
+        SaveCaseSimState();
+    }
+
+    // =========================================================================
+    // 3. ANIMATED SCRATCH CARD MINIGAME (3x3 Foil Scratch-Off!)
+    // =========================================================================
+    [ObservableProperty] private bool _isScratchViewActive;
+    [ObservableProperty] private string _selectedScratchTier = "$25 Gold Card";
+    [ObservableProperty] private bool _hasActiveScratchCard;
+    [ObservableProperty] private string _scratchResultHeadline = "Buy a foil Scratch Card and click tiles (or Scratch All) — Match 3 symbols to win up to 50×!";
+    [ObservableProperty] private string _scratchResultColorHex = "#64748B";
+
+    public IReadOnlyList<string> ScratchCardTiers { get; } =
+    [
+        "$10 Bronze Card",
+        "$25 Gold Card",
+        "$100 Mythic Card",
+        "$500 Mirror Card"
+    ];
+
+    public ObservableCollection<ScratchTileVm> ScratchTiles { get; } = [];
+    private double _activeScratchCost;
+    private bool _scratchCardResolved;
+
+    private void EnsureScratchBoardInitialized()
+    {
+        if (ScratchTiles.Count == 9)
+            return;
+        ScratchTiles.Clear();
+        for (int i = 0; i < 9; i++)
+            ScratchTiles.Add(new ScratchTileVm { Index = i });
+    }
+
+    [RelayCommand]
+    private void BuyScratchCard()
+    {
+        EnsureScratchBoardInitialized();
+        double cost = SelectedScratchTier switch
+        {
+            "$10 Bronze Card" => 10.0,
+            "$100 Mythic Card" => 100.0,
+            "$500 Mirror Card" => 500.0,
+            _ => 25.0
+        };
+
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < cost)
+        {
+            ScratchResultHeadline = $"Need ${cost:N2} in Wallet to buy {SelectedScratchTier}.";
+            ScratchResultColorHex = "#EB4B4B";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+        {
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - cost), 2);
+            RefreshCaseKpis();
+        }
+
+        _activeScratchCost = cost;
+        _scratchCardResolved = false;
+        HasActiveScratchCard = true;
+
+        var symbols = new (string Sym, string Label, double Mult, string Hex)[]
+        {
+            ("💎", "50×", 50.0, "#38E8FF"),
+            ("👑", "15×", 15.0, "#FFD700"),
+            ("🔥", "6×", 6.0, "#F97316"),
+            ("⚡", "3×", 3.0, "#A855F7"),
+            ("🍀", "2×", 2.0, "#4ADE80"),
+            ("🪙", "1.2×", 1.2, "#FACC15"),
+            ("💀", "0×", 0.0, "#64748B")
+        };
+
+        // Determine outcome cleanly (~34% win rate across tiers)
+        double r = _caseRng.NextDouble();
+        int winSymIdx = r < 0.008 ? 0
+            : r < 0.032 ? 1
+            : r < 0.085 ? 2
+            : r < 0.175 ? 3
+            : r < 0.275 ? 4
+            : r < 0.355 ? 5
+            : -1;
+
+        var pool = new List<int>(9);
+        if (winSymIdx >= 0)
+        {
+            pool.Add(winSymIdx);
+            pool.Add(winSymIdx);
+            pool.Add(winSymIdx);
+            var counts = new Dictionary<int, int> { [winSymIdx] = 3 };
+            while (pool.Count < 9)
+            {
+                int pick = _caseRng.Next(symbols.Length);
+                if (pick == winSymIdx) continue;
+                counts.TryGetValue(pick, out int c);
+                if (c >= 2) continue;
+                counts[pick] = c + 1;
+                pool.Add(pick);
+            }
+        }
+        else
+        {
+            var counts = new Dictionary<int, int>();
+            while (pool.Count < 9)
+            {
+                int pick = _caseRng.Next(symbols.Length);
+                counts.TryGetValue(pick, out int c);
+                if (c >= 2) continue;
+                counts[pick] = c + 1;
+                pool.Add(pick);
+            }
+        }
+
+        // Fisher-Yates shuffle
+        for (int i = pool.Count - 1; i > 0; i--)
+        {
+            int j = _caseRng.Next(i + 1);
+            (pool[i], pool[j]) = (pool[j], pool[i]);
+        }
+
+        for (int i = 0; i < 9; i++)
+        {
+            var s = symbols[pool[i]];
+            var t = ScratchTiles[i];
+            t.HiddenSymbol = s.Sym;
+            t.HiddenLabel = s.Label;
+            t.HiddenMultiplier = s.Mult;
+            t.HiddenColorHex = s.Hex;
+            t.IsScratched = false;
+            t.DisplaySymbol = "✦";
+            t.DisplayLabel = "SCRATCH";
+            t.TileBgHex = "#2A2438";
+            t.TileBorderHex = "#D4AF37";
+            t.TileScale = 1.0;
+        }
+
+        ScratchResultHeadline = $"✨ {SelectedScratchTier} ready! Click tiles to scratch off the foil (match 3 to win)!";
+        ScratchResultColorHex = "#FFD700";
+        _caseAudio.PlayUnlock();
+    }
+
+    [RelayCommand]
+    private void ScratchTile(ScratchTileVm? tile)
+    {
+        if (tile is null || !HasActiveScratchCard || tile.IsScratched)
+            return;
+
+        RevealSingleScratchTile(tile);
+        if (ScratchTiles.All(t => t.IsScratched))
+            ResolveScratchCard();
+    }
+
+    [RelayCommand]
+    private async Task ScratchAllTilesAsync()
+    {
+        if (!HasActiveScratchCard || _scratchCardResolved)
+            return;
+
+        foreach (var tile in ScratchTiles.Where(t => !t.IsScratched).ToList())
+        {
+            RevealSingleScratchTile(tile);
+            await Task.Delay(75);
+        }
+
+        ResolveScratchCard();
+    }
+
+    private void RevealSingleScratchTile(ScratchTileVm tile)
+    {
+        tile.IsScratched = true;
+        tile.DisplaySymbol = tile.HiddenSymbol;
+        tile.DisplayLabel = tile.HiddenLabel;
+        tile.TileBgHex = "#141824";
+        tile.TileBorderHex = tile.HiddenColorHex;
+        tile.TileScale = 1.06;
+        _caseAudio.PlayReelTick();
+    }
+
+    private void ResolveScratchCard()
+    {
+        if (_scratchCardResolved)
+            return;
+        _scratchCardResolved = true;
+
+        var winningGroup = ScratchTiles
+            .Where(t => t.HiddenMultiplier > 0)
+            .GroupBy(t => t.HiddenSymbol)
+            .FirstOrDefault(g => g.Count() >= 3);
+
+        if (winningGroup is not null)
+        {
+            var rep = winningGroup.First();
+            double payout = Math.Round(_activeScratchCost * rep.HiddenMultiplier * GetMinigamePayoutMultiplier(), 2);
+            if (!IsDevInfiniteMoneyActive)
+                _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
+
+            ScratchResultHeadline = $"🎉 MATCHED 3× {rep.HiddenSymbol} ({rep.HiddenLabel})! Won ${payout:N2}!";
+            ScratchResultColorHex = "#4ADE80";
+            _caseAudio.PlaySlotWin();
+        }
+        else
+        {
+            ScratchResultHeadline = $"No 3-of-a-kind match this card. Buy another to try again!";
+            ScratchResultColorHex = "#F87171";
+            _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
+        }
+
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+}

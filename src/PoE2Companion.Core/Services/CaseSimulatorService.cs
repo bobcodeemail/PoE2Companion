@@ -132,7 +132,15 @@ public sealed class CaseSimulatorService
         new("wraeclast_baron", "👑 CELESTIAL ATLAS TYCOON 👑", 1_500_000, "#F97316", "Owns the entire economy — glowing solar flare aura."),
         new("holo_overlord", "🌈 PRISMATIC HOLO OVERLORD 🌈", 7_500_000, "#F472B6", "Radiates hyper-saturated holographic neon spectrum energy."),
         new("mirror_sovereign", "👑✨ SOVEREIGN OF THE ETERNAL MIRROR ✨👑", 100_000_000, "#FFD700", "Divine gilded crown aura — pinnacle of Wraeclast wealth."),
-        new("metabreaker", "⚡🔥 METABREAKER: REALITY SHATTERER 🔥⚡", 250_000_000, "#FF1E56", "THE ULTIMATE TITLE — Animated crimson & cyan wings, chromatic overload & apex prestige!")
+        new("metabreaker", "⚡🔥 METABREAKER: REALITY SHATTERER 🔥⚡", 250_000_000, "#FF1E56", "Animated crimson & cyan wings, chromatic overload & apex prestige!"),
+        // 7 Transcendent Ultra-Prestige Titles BEYOND MetaBreaker (Crazy Multi-Wing + Chromatic Vortex Auras!)
+        new("void_emperor", "🌌⚡ VOID EMPEROR: SINGULARITY ⚡🌌", 500_000_000, "#A855F7", "TRANSCENDENT — Collapsing event-horizon vortex, dual violet plasma wings & +150% variant odds!"),
+        new("chronos_architect", "⏳✨ CHRONOS ARCHITECT: TIME BREAKER ✨⏳", 1_000_000_000, "#38BDF8", "TRANSCENDENT — Rotating astral clockwork halo, temporal wings & +185% variant odds!"),
+        new("celestial_seraph", "👼🔥 CELESTIAL SERAPHIM: SIX-WINGED 🔥👼", 2_500_000_000, "#FDE047", "TRANSCENDENT — Blazing six-wing solar seraphim aura & +220% variant odds!"),
+        new("hypernova_titan", "☄️💥 HYPERNOVA TITAN: STAR DEVOURER 💥☄️", 5_000_000_000, "#FB7185", "TRANSCENDENT — Supernova shockwave rings, crimson starfire wings & +260% variant odds!"),
+        new("quantum_phantom", "💠🌀 QUANTUM PHANTOM: MULTIVERSE KING 🌀💠", 10_000_000_000, "#2DD4BF", "TRANSCENDENT — Phase-shifting quantum prism aura, emerald-cyan wings & +300% variant odds!"),
+        new("omega_leviathan", "🐉⚡ OMEGA LEVIATHAN: ABYSSAL GOD ⚡🐉", 25_000_000_000, "#F97316", "TRANSCENDENT — Molten dragonfire storm, double-helical wings & +350% variant odds!"),
+        new("eternity_absolute", "👑🌌∞ ABSOLUTE ETERNITY: BEYOND REALITY ∞🌌👑", 100_000_000_000, "#FFFFFF", "THE OMNIPOTENT PINNACLE — Prismatic reality-bending cosmos aura, white-gold wings & +400% variant odds!")
     ];
 
     public static ProfileTitleDefinition GetAscensionTitle(int ascensionLevel) => ascensionLevel switch
@@ -161,6 +169,13 @@ public sealed class CaseSimulatorService
         "holo_overlord" => 0.58,
         "mirror_sovereign" => 0.80,
         "metabreaker" => 1.20,
+        "void_emperor" => 1.50,
+        "chronos_architect" => 1.85,
+        "celestial_seraph" => 2.20,
+        "hypernova_titan" => 2.60,
+        "quantum_phantom" => 3.00,
+        "omega_leviathan" => 3.50,
+        "eternity_absolute" => 4.00,
         "asc_1" => 0.06,
         "asc_2" => 0.12,
         "asc_3" => 0.18,

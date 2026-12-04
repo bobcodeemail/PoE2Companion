@@ -285,7 +285,12 @@ public sealed partial class MainViewModel
         IsInventoryViewActive = viewName.Equals("Inventory", StringComparison.OrdinalIgnoreCase);
         IsCoinFlipViewActive = viewName.Equals("CoinFlip", StringComparison.OrdinalIgnoreCase);
         IsRouletteViewActive = viewName.Equals("Roulette", StringComparison.OrdinalIgnoreCase);
+        IsCrashViewActive = viewName.Equals("Crash", StringComparison.OrdinalIgnoreCase);
+        IsCryptoViewActive = viewName.Equals("Crypto", StringComparison.OrdinalIgnoreCase);
+        IsScratchViewActive = viewName.Equals("Scratch", StringComparison.OrdinalIgnoreCase);
         IsPlinkoViewActive = viewName.Equals("Plinko", StringComparison.OrdinalIgnoreCase);
+        if (IsCryptoViewActive) EnsureCryptoMarketInitialized();
+        if (IsScratchViewActive) EnsureScratchBoardInitialized();
         IsBlackjackViewActive = viewName.Equals("Blackjack", StringComparison.OrdinalIgnoreCase);
         IsSlotsViewActive = viewName.Equals("Slots", StringComparison.OrdinalIgnoreCase);
         IsUpgraderViewActive = viewName.Equals("Upgrader", StringComparison.OrdinalIgnoreCase);
@@ -873,7 +878,9 @@ public sealed partial class MainViewModel
             if (hasSpecialDrop && showcaseItem is not null)
             {
                 _caseAudio.PlayReveal(showcaseItem.Item.Rarity, showcaseItem.Variant);
-                if (EnableCelebrationAnimations && CaseShowPopups)
+                bool isGoldOrMetaBreak = showcaseItem.Item.Rarity == CaseItemRarity.ExceedinglyRare || showcaseItem.IsMetaBreak;
+                // Gold & MetaBreak ALWAYS show their celebration cutscene even when Quick Spin is ON and Pop-ups are OFF!
+                if (EnableCelebrationAnimations && (CaseShowPopups || isGoldOrMetaBreak))
                 {
                     showedPopup = true;
                     GoldItemUnboxedRequested?.Invoke(this, new CaseRevealEventArgs(showcaseItem, _currentSpinWinners.Count, batchTotal));
@@ -1149,7 +1156,8 @@ public sealed partial class MainViewModel
         CoinFlipCoins.Clear();
         for (int i = 0; i < count; i++)
         {
-            string landed = _caseRng.Next(2) == 0 ? "Heads" : "Tails";
+            bool coinWon = _caseRng.NextDouble() < 0.42;
+            string landed = coinWon ? callSide : (callSide.Equals("Heads", StringComparison.OrdinalIgnoreCase) ? "Tails" : "Heads");
             CoinFlipCoins.Add(new CoinFlipCoinVm
             {
                 CoinNumber = i + 1,
@@ -1316,6 +1324,42 @@ public sealed partial class MainViewModel
                 ? $"Loss Streak: {Math.Abs(_coinFlipStreak)} · Payout: 2.0×"
                 : "Streak: 0 · Payout: 2.0×";
         }
+    }
+
+    [RelayCommand]
+    private void DoubleOrNothingWallet()
+    {
+        if (IsCaseSpinning || IsDevInfiniteMoneyActive)
+            return;
+
+        if (_walletBalanceUsd < 1.0)
+        {
+            CaseLastPullHeadline = "Wallet too low for Double or Nothing ($1.00 minimum).";
+            CaseLastPullColorHex = "#EB4B4B";
+            return;
+        }
+
+        double staked = Math.Round(_walletBalanceUsd, 2);
+        bool won = _caseRng.NextDouble() < 0.30;
+        if (won)
+        {
+            _walletBalanceUsd = Math.Round(staked * 2.0, 2);
+            CaseLastPullHeadline = $"🔥 DOUBLE OR NOTHING WON! Wallet doubled from ${staked:N2} → ${_walletBalanceUsd:N2}!";
+            CaseLastPullSubline = "Fortune favored the bold!";
+            CaseLastPullColorHex = "#4ADE80";
+            _caseAudio.PlaySlotWin();
+        }
+        else
+        {
+            _walletBalanceUsd = 0.0;
+            CaseLastPullHeadline = $"💀 DOUBLE OR NOTHING LOST! ${staked:N2} wiped from your Wallet.";
+            CaseLastPullSubline = "Sell items or open the FREE Minecraft Loot Chest to rebuild!";
+            CaseLastPullColorHex = "#EB4B4B";
+            _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
+        }
+
+        RefreshCaseKpis();
+        SaveCaseSimState();
     }
 
     private void StopCoinFlipRenderLoop()

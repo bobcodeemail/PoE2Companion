@@ -92,8 +92,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _audioVolumePercentText = $"{Math.Round(_audioVolume * 100):0}%";
         _caseAudio.Volume = _audioVolume;
         _musicService.Volume = _audioVolume;
-        _musicService.TrackChanged += (_, title) => CurrentMusicTrackDisplay = title;
+        _musicService.TrackChanged += (_, title) =>
+        {
+            CurrentMusicTrackDisplay = title;
+            if (_selectedMusicTrackIndex != _musicService.CurrentTrackIndex)
+            {
+                _suppressMusicSelectCallback = true;
+                SelectedMusicTrackIndex = _musicService.CurrentTrackIndex;
+                _suppressMusicSelectCallback = false;
+            }
+        };
         CurrentMusicTrackDisplay = _musicService.CurrentTrackTitle;
+        AvailableMusicTracks = Services.KevinMacLeodMusicService.Playlist.Select(t => t.Title).ToList();
 
         DatabasePathDisplay = _db.DatabasePath;
         WellOfSoulsCatalogPath = _wellOfSoulsMatcher.CatalogPath;
@@ -179,6 +189,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isMusicPlaying;
     [ObservableProperty] private string _musicToggleLabel = "🎵 Music: OFF";
     [ObservableProperty] private string _currentMusicTrackDisplay = "Monkeys Spinning Monkeys";
+    [ObservableProperty] private int _selectedMusicTrackIndex;
+    public IReadOnlyList<string> AvailableMusicTracks { get; private set; } = [];
+    private bool _suppressMusicSelectCallback;
+
+    partial void OnSelectedMusicTrackIndexChanged(int value)
+    {
+        if (_suppressMusicSelectCallback || value < 0 || value >= Services.KevinMacLeodMusicService.Playlist.Count)
+            return;
+        _musicService.SelectTrack(value, autoPlayIfPlaying: true);
+        IsMusicPlaying = _musicService.IsPlaying;
+        MusicToggleLabel = IsMusicPlaying ? "🔊 Music: ON" : "🎵 Music: OFF";
+    }
 
     [RelayCommand]
     private void ToggleMusic()

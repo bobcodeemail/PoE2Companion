@@ -67,7 +67,20 @@ public sealed class KevinMacLeodMusicService : IDisposable
     public event EventHandler<string>? TrackChanged;
 
     public bool IsPlaying => _isPlaying;
+    public int CurrentTrackIndex => _currentIndex;
     public string CurrentTrackTitle => Playlist[_currentIndex].Title;
+
+    public void SelectTrack(int index, bool autoPlayIfPlaying = true)
+    {
+        if (index < 0 || index >= Playlist.Count)
+            return;
+        _currentIndex = index;
+        _consecutiveFailures = 0;
+        if (_isPlaying || autoPlayIfPlaying)
+            PlayCurrent();
+        else
+            TrackChanged?.Invoke(this, Playlist[_currentIndex].Title);
+    }
 
     public double Volume
     {
