@@ -16,3 +16,4 @@ TestResults/
 poe2db_cache/
 trade2_stats_cache.json
 Templates/
+dist/
