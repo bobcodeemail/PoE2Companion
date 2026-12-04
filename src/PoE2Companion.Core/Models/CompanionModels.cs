@@ -100,7 +100,8 @@ public sealed record EconomyRate(
     double DivineValue,
     double ChaosValue,
     double? Change24hPercent,
-    DateTimeOffset FetchedAtUtc);
+    DateTimeOffset FetchedAtUtc,
+    string? IconUrl = null);
 
 public sealed record TradeListing(
     string ListingId,

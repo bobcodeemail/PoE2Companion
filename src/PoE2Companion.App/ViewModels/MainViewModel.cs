@@ -37,6 +37,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private Poe2DbItemClassDataset? _activeSimDataset;
     private CancellationTokenSource? _simLoadCts;
     private readonly Stack<List<SimulatedItemMod>> _simUndoStack = new();
+    private List<EconomyRate> _allEconomyRates = [];
     private readonly RitualOpenCvMatcherService _ritualCvMatcher = new();
     private readonly GameWindowTracker _gameTracker = new();
     private readonly GlobalHotkeyService _hotkeyService;
@@ -78,6 +79,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RitualTemplatesDirectory = _ritualCvMatcher.TemplatesDirectory;
 
         AvailableLeagues.Add(League);
+        EconomyLeagues.Add(League);
+        _selectedEconomyLeague = League;
 
         foreach (var bone in WellOfSoulsMatcherService.AllDesecrationItems)
             DesecrationItems.Add(bone);
@@ -162,6 +165,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double _divineToConvert = 1.0;
     [ObservableProperty] private double _divineExaltedRate = 100.0;
     [ObservableProperty] private string _convertedExaltedText = "100.0 Exalted";
+    [ObservableProperty] private string _selectedEconomyLeague = "Standard";
+    [ObservableProperty] private string _economySearchFilter = string.Empty;
+    [ObservableProperty] private string _economyStatusText = "Loading poe.ninja rates...";
 
     // Price check state
     [ObservableProperty] private string _itemInputText = string.Empty;
@@ -222,6 +228,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private Poe2DbItemCategory _selectedCraftingCategory = Poe2DbModifiersClient.DefaultCategories.First(c => c.Slug == "Bows");
     [ObservableProperty] private bool _isCraftingPickerExpanded = true;
     [ObservableProperty] private string _craftingPickerToggleLabel = "▲ Hide Item Picker";
+    [ObservableProperty] private string _craftingBaseSearchText = string.Empty;
     [ObservableProperty] private int _craftingItemLevel = 82;
     [ObservableProperty] private CraftingMethodOption _selectedCraftingMethod = CraftingOutcomePreviewService.AllMethods[0];
     [ObservableProperty] private CraftingOmenOption _selectedCraftingOmen = CraftingOutcomePreviewService.AllOmens[0];
@@ -239,6 +246,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private Poe2DbItemCategory _selectedSimCategory = Poe2DbModifiersClient.DefaultCategories.First(c => c.Slug == "Bows");
     [ObservableProperty] private bool _isSimPickerExpanded;
     [ObservableProperty] private string _simPickerToggleLabel = "▼ Change Base (Bows)";
+    [ObservableProperty] private string _simBaseSearchText = string.Empty;
     [ObservableProperty] private int _simItemLevel = 82;
     [ObservableProperty] private CraftingMethodOption _selectedSimMethod = CraftingOutcomePreviewService.AllMethods[0];
     [ObservableProperty] private CraftingOmenOption _selectedSimOmen = CraftingOutcomePreviewService.AllOmens[0];
@@ -257,6 +265,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<AppThemeOption> AvailableThemes { get; } = [];
     public ObservableCollection<string> AvailableLeagues { get; } = [];
+    public ObservableCollection<string> EconomyLeagues { get; } = [];
     public ObservableCollection<EconomyRate> EconomyRates { get; } = [];
     public ObservableCollection<TradeListing> TradeListings { get; } = [];
     public ObservableCollection<ParsedMod> ParsedItemMods { get; } = [];
@@ -273,6 +282,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<RitualRewardValuation> RitualRewards { get; } = [];
     public ObservableCollection<Poe2DbItemCategory> CraftingCategories { get; } = [];
     public ObservableCollection<Poe2DbCategoryGroup> CraftingCategoryGroups { get; } = [];
+    public ObservableCollection<Poe2DbCategoryGroup> FilteredCraftingCategoryGroups { get; } = [];
+    public ObservableCollection<Poe2DbCategoryGroup> FilteredSimCategoryGroups { get; } = [];
     public ObservableCollection<CraftingMethodOption> CraftingMethods { get; } = [];
     public ObservableCollection<CraftingOmenOption> CraftingOmens { get; } = [];
     public ObservableCollection<CraftingOutcomeRow> CraftingOutcomeRows { get; } = [];
@@ -351,6 +362,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnDivineToConvertChanged(double value) => UpdateConverterText();
     partial void OnDivineExaltedRateChanged(double value) => UpdateConverterText();
+    partial void OnLeagueChanged(string value)
+    {
+        if (!string.IsNullOrWhiteSpace(value) && !string.Equals(SelectedEconomyLeague, value, StringComparison.OrdinalIgnoreCase))
+            SelectedEconomyLeague = value;
+    }
+
+    partial void OnSelectedEconomyLeagueChanged(string value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+            _ = RefreshEconomyAsync();
+    }
+
+    partial void OnEconomySearchFilterChanged(string value) => ApplyEconomyFilter();
+    partial void OnCraftingBaseSearchTextChanged(string value) => ApplyCraftingBaseSearchFilter();
+    partial void OnSimBaseSearchTextChanged(string value) => ApplySimBaseSearchFilter();
     partial void OnRegexIncludeInputChanged(string value) => RebuildRegexPreview();
     partial void OnRegexExcludeInputChanged(string value) => RebuildRegexPreview();
     partial void OnRegexMinQuantInputChanged(string value) => RebuildRegexPreview();
@@ -378,16 +404,39 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private async Task LoadLeaguesAsync()
     {
-        var leagues = await _tradeClient.GetLeaguesAsync();
+        var gggLeaguesTask = _tradeClient.GetLeaguesAsync();
+        var ninjaLeaguesTask = _ninjaClient.FetchEconomyLeaguesAsync();
+        await Task.WhenAll(gggLeaguesTask, ninjaLeaguesTask);
+
+        var gggLeagues = gggLeaguesTask.Result;
+        var ninjaLeagues = ninjaLeaguesTask.Result;
+
         await Application.Current.Dispatcher.InvokeAsync(() =>
         {
             var previous = League;
             AvailableLeagues.Clear();
-            foreach (var l in leagues)
+            foreach (var l in gggLeagues)
                 AvailableLeagues.Add(l);
 
             if (!AvailableLeagues.Contains(previous) && AvailableLeagues.Count > 0)
                 League = AvailableLeagues[0];
+
+            var prevEco = SelectedEconomyLeague;
+            EconomyLeagues.Clear();
+            foreach (var l in ninjaLeagues)
+                EconomyLeagues.Add(l);
+            foreach (var l in gggLeagues)
+            {
+                if (!EconomyLeagues.Contains(l, StringComparer.OrdinalIgnoreCase))
+                    EconomyLeagues.Add(l);
+            }
+
+            var matchedEco = EconomyLeagues.FirstOrDefault(l => l.Equals(prevEco, StringComparison.OrdinalIgnoreCase))
+                ?? EconomyLeagues.FirstOrDefault(l => l.Equals(League, StringComparison.OrdinalIgnoreCase))
+                ?? EconomyLeagues.FirstOrDefault();
+
+            if (!string.IsNullOrWhiteSpace(matchedEco))
+                SelectedEconomyLeague = matchedEco;
         });
     }
 
@@ -492,17 +541,35 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task RefreshEconomyAsync()
     {
-        var rates = await _ninjaClient.FetchCurrencyRatesAsync(League);
-        EconomyRates.Clear();
-        foreach (var r in rates)
-            EconomyRates.Add(r);
+        var targetLeague = string.IsNullOrWhiteSpace(SelectedEconomyLeague) ? League : SelectedEconomyLeague;
+        EconomyStatusText = $"Fetching poe.ninja rates for {targetLeague}...";
 
-        var divine = rates.FirstOrDefault(r => r.Name.Contains("Divine", StringComparison.OrdinalIgnoreCase));
+        var rates = await _ninjaClient.FetchCurrencyRatesAsync(targetLeague);
+        _allEconomyRates = rates.ToList();
+        ApplyEconomyFilter();
+
+        var divine = rates.FirstOrDefault(r => r.Name.Equals("Divine Orb", StringComparison.OrdinalIgnoreCase))
+            ?? rates.FirstOrDefault(r => r.Name.Contains("Divine", StringComparison.OrdinalIgnoreCase));
         if (divine is not null && divine.ExaltedValue > 0)
         {
             DivineExaltedRate = divine.ExaltedValue;
-            DivineRateSummary = $"1 Divine ≈ {divine.ExaltedValue:0.#} Exalted ({League})";
+            DivineRateSummary = $"1 Divine ≈ {divine.ExaltedValue:0.#} Exalted ({targetLeague})";
         }
+
+        EconomyStatusText = $"{_allEconomyRates.Count} currencies loaded from poe.ninja ({targetLeague})";
+    }
+
+    private void ApplyEconomyFilter()
+    {
+        EconomyRates.Clear();
+        var term = EconomySearchFilter?.Trim();
+        var query = string.IsNullOrWhiteSpace(term)
+            ? _allEconomyRates
+            : _allEconomyRates.Where(r => r.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                                       || r.Category.Contains(term, StringComparison.OrdinalIgnoreCase));
+
+        foreach (var r in query)
+            EconomyRates.Add(r);
     }
 
     [RelayCommand]
@@ -1029,6 +1096,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         CraftingCategoryGroups.Clear();
         foreach (var grp in Poe2DbModifiersClient.BuildCategoryGroups(CraftingCategories))
             CraftingCategoryGroups.Add(grp);
+        ApplyCraftingBaseSearchFilter();
+        ApplySimBaseSearchFilter();
+    }
+
+    private void ApplyCraftingBaseSearchFilter()
+    {
+        FilteredCraftingCategoryGroups.Clear();
+        foreach (var grp in Poe2DbModifiersClient.FilterCategoryGroups(CraftingCategoryGroups, CraftingBaseSearchText))
+            FilteredCraftingCategoryGroups.Add(grp);
+    }
+
+    private void ApplySimBaseSearchFilter()
+    {
+        FilteredSimCategoryGroups.Clear();
+        foreach (var grp in Poe2DbModifiersClient.FilterCategoryGroups(CraftingCategoryGroups, SimBaseSearchText))
+            FilteredSimCategoryGroups.Add(grp);
     }
 
     [RelayCommand]

@@ -182,6 +182,36 @@ public sealed partial class Poe2DbModifiersClient
             .ToList();
     }
 
+    public static IReadOnlyList<Poe2DbCategoryGroup> FilterCategoryGroups(
+        IReadOnlyList<Poe2DbCategoryGroup> groups,
+        string? searchText)
+    {
+        if (string.IsNullOrWhiteSpace(searchText))
+            return groups;
+
+        var term = searchText.Trim();
+        var filtered = new List<Poe2DbCategoryGroup>();
+
+        foreach (var g in groups)
+        {
+            if (g.GroupName.Contains(term, StringComparison.OrdinalIgnoreCase))
+            {
+                filtered.Add(g);
+                continue;
+            }
+
+            var matchingItems = g.Items
+                .Where(it => it.DisplayName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                          || it.Slug.Contains(term, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (matchingItems.Count > 0)
+                filtered.Add(new Poe2DbCategoryGroup(g.GroupName, matchingItems));
+        }
+
+        return filtered;
+    }
+
     public string CacheDirectory => _cacheDir;
 
     public Poe2DbModifiersClient(HttpClient? httpClient = null, string? cacheDirectory = null, TimeSpan? cacheTtl = null)

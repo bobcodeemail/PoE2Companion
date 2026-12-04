@@ -657,4 +657,50 @@ public sealed class CoreAndDataTests
         Assert.Contains("\"ilvl\":{\"min\":80}", payloadJson);
         Assert.Contains("\"dps\":{\"min\":300}", payloadJson);
     }
+
+    [Fact]
+    public void PoeNinjaClient_ParsesIconsCoreRatesAndLeaguesAndBaseSearchFiltersGroups()
+    {
+        const string overviewJson = """
+            {
+              "core": {
+                "primary": "divine",
+                "rates": { "exalted": 480.0, "chaos": 2.5 },
+                "items": [
+                  { "id": "divine", "name": "Divine Orb", "image": "/gen/image/divine.png", "category": "Currency" }
+                ]
+              },
+              "items": [
+                { "id": "alch", "name": "Orb of Alchemy", "image": "/gen/image/alch.png", "category": "Currency" }
+              ],
+              "lines": [
+                { "id": "divine", "primaryValue": 1.0, "sparkline": { "totalChange": 3.2 } },
+                { "id": "alch", "primaryValue": 0.01, "sparkline": { "totalChange": -1.5 } }
+              ]
+            }
+            """;
+
+        var rates = PoeNinjaClient.ParseCurrencyOverviewJson(overviewJson);
+        Assert.Equal(2, rates.Count);
+        Assert.Equal("Divine Orb", rates[0].Name);
+        Assert.Equal(480.0, rates[0].ExaltedValue);
+        Assert.Equal(2.5, rates[0].ChaosValue);
+        Assert.Equal("https://web.poecdn.com/gen/image/divine.png", rates[0].IconUrl);
+        Assert.Equal("https://web.poecdn.com/gen/image/alch.png", rates[1].IconUrl);
+
+        var leagues = PoeNinjaClient.ParseEconomyLeaguesJson("""
+            { "economyLeagues": [ { "name": "Forbidden Rites" }, { "name": "Standard" } ] }
+            """);
+        Assert.Equal(["Forbidden Rites", "Standard"], leagues);
+
+        var allGroups = Poe2DbModifiersClient.BuildCategoryGroups();
+        var dexInt = Poe2DbModifiersClient.FilterCategoryGroups(allGroups, "dex_int");
+        Assert.NotEmpty(dexInt);
+        Assert.All(dexInt.SelectMany(g => g.Items), it => Assert.Contains("dex_int", it.Slug, StringComparison.OrdinalIgnoreCase));
+
+        var tablets = Poe2DbModifiersClient.FilterCategoryGroups(allGroups, "tablet");
+        Assert.Single(tablets);
+        Assert.Equal("Tablet", tablets[0].GroupName);
+        Assert.Equal(8, tablets[0].Items.Count);
+    }
 }

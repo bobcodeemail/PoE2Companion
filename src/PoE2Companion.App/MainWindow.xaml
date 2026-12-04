@@ -144,27 +144,59 @@
 
                     <Border Grid.Row="0" Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                         <StackPanel>
-                            <TextBlock Text="Live Currency Rate (poe.ninja)" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}"/>
-                            <TextBlock Text="{Binding DivineRateSummary}" FontSize="16" FontWeight="SemiBold" Margin="0,6,0,8"/>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="Divines:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBox Text="{Binding DivineToConvert, UpdateSourceTrigger=PropertyChanged}" Width="80"/>
-                                <TextBlock Text="=" VerticalAlignment="Center" Margin="10,0"/>
-                                <TextBlock Text="{Binding ConvertedExaltedText}" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
-                            </StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="League:" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <ComboBox ItemsSource="{Binding EconomyLeagues}" SelectedItem="{Binding SelectedEconomyLeague}" Width="180" Margin="0,0,8,0"/>
+                                    <Button Content="Refresh" Command="{Binding RefreshEconomyCommand}" Padding="10,5"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Live Currency Exchange (poe.ninja)" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}"/>
+                                    <TextBlock Text="{Binding DivineRateSummary}" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+
+                            <DockPanel Margin="0,4,0,0">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Search Currency:" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBox Text="{Binding EconomySearchFilter, UpdateSourceTrigger=PropertyChanged}" Width="190" Padding="7,4"
+                                             ToolTip="Filter currencies by name or category (e.g. Divine, Chaos, Omen, Vaal)"/>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Divines:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBox Text="{Binding DivineToConvert, UpdateSourceTrigger=PropertyChanged}" Width="80"/>
+                                    <TextBlock Text="=" VerticalAlignment="Center" Margin="10,0"/>
+                                    <TextBlock Text="{Binding ConvertedExaltedText}" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </DockPanel>
                         </StackPanel>
                     </Border>
 
                     <Border Grid.Row="1" Style="{StaticResource CardBorder}">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="Currency Exchange Snapshot" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <TextBlock Text="Currency Exchange Snapshot" FontWeight="SemiBold"/>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding EconomyStatusText}" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                            </DockPanel>
                             <DataGrid ItemsSource="{Binding EconomyRates}" AutoGenerateColumns="False" IsReadOnly="True"
-                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderThickness="0">
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderThickness="0" RowHeight="30">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Currency" Binding="{Binding Name}" Width="2*"/>
-                                    <DataGridTextColumn Header="Exalted" Binding="{Binding ExaltedValue, StringFormat={}{0:0.##}}" Width="*"/>
+                                    <DataGridTemplateColumn Header="Currency" Width="2.2*" SortMemberPath="Name">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Image Source="{Binding IconUrl}" Width="22" Height="22" Margin="0,0,8,0"
+                                                           RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="Divine" Binding="{Binding DivineValue, StringFormat={}{0:0.####}}" Width="*"/>
-                                    <DataGridTextColumn Header="24h %" Binding="{Binding Change24hPercent, StringFormat={}{0:0.#}%}" Width="*"/>
+                                    <DataGridTextColumn Header="Exalted" Binding="{Binding ExaltedValue, StringFormat={}{0:0.##}}" Width="*"/>
+                                    <DataGridTextColumn Header="Chaos" Binding="{Binding ChaosValue, StringFormat={}{0:0.##}}" Width="*"/>
+                                    <DataGridTextColumn Header="24h %" Binding="{Binding Change24hPercent, StringFormat={}{0:0.#}%}" Width="0.8*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -649,12 +681,17 @@
                     <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,0,0,8"
                             Visibility="{Binding IsCraftingPickerExpanded, Converter={StaticResource BoolToVis}}">
                         <DockPanel>
-                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                                <TextBlock Text="Choose Item Base to Preview Crafting Chances" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}"/>
-                                <Button DockPanel.Dock="Right" Content="Sync All Classes from poe2db.tw" Command="{Binding SyncCategoriesFromPoe2DbCommand}" Padding="8,3" FontSize="11"/>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <TextBlock Text="Choose Item Base to Preview Crafting Chances" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <TextBlock Text="Search Base:" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBox Text="{Binding CraftingBaseSearchText, UpdateSourceTrigger=PropertyChanged}" Width="210" Padding="7,3" FontSize="11.5" Margin="0,0,8,0"
+                                             ToolTip="Filter item bases or groups (e.g. bow, ring, dex_int, tablet, waystone, relic)"/>
+                                    <Button Content="Sync All Classes" Command="{Binding SyncCategoriesFromPoe2DbCommand}" Padding="8,3" FontSize="11"/>
+                                </StackPanel>
                             </DockPanel>
                             <ScrollViewer MaxHeight="265" VerticalScrollBarVisibility="Auto">
-                                <ItemsControl ItemsSource="{Binding CraftingCategoryGroups}">
+                                <ItemsControl ItemsSource="{Binding FilteredCraftingCategoryGroups}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border BorderBrush="{DynamicResource CraftRowDivider}" BorderThickness="0,0,0,1" Padding="0,4">
@@ -1051,8 +1088,17 @@
                     <!-- Row 1: Collapsible Base Item Picker Matrix -->
                     <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,0,0,8"
                             Visibility="{Binding IsSimPickerExpanded, Converter={StaticResource BoolToVis}}">
-                        <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding CraftingCategoryGroups}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <TextBlock Text="Choose Item Base to Simulate" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <TextBlock Text="Search Base:" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBox Text="{Binding SimBaseSearchText, UpdateSourceTrigger=PropertyChanged}" Width="210" Padding="7,3" FontSize="11.5"
+                                             ToolTip="Filter item bases or groups (e.g. bow, ring, dex_int, tablet, waystone, relic)"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding FilteredSimCategoryGroups}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border BorderBrush="{DynamicResource CraftRowDivider}" BorderThickness="0,0,0,1" Padding="0,4">
@@ -1083,6 +1129,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </ScrollViewer>
+                        </DockPanel>
                     </Border>
 
                     <!-- Row 2: Virtual Item Workbench (Selected Prefixes & Suffixes + Live Currency Actions) -->
