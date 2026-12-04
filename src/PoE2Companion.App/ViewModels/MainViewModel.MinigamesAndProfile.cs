@@ -1,0 +1,609 @@
+using System.Collections.ObjectModel;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using PoE2Companion.Core.Models;
+using PoE2Companion.Core.Services;
+
+namespace PoE2Companion.App.ViewModels;
+
+public sealed record ProfileTitleItemVm(
+    ProfileTitleDefinition Def,
+    bool IsOwned,
+    bool IsEquipped,
+    string ActionButtonLabel)
+{
+    public string Id => Def.Id;
+    public string Title => Def.Title;
+    public string ColorHex => Def.ColorHex;
+    public string Description => Def.Description;
+    public string PriceDisplay => IsOwned ? (IsEquipped ? "EQUIPPED" : "OWNED") : Def.PriceDisplay;
+}
+
+public sealed partial class MainViewModel
+{
+    // Additional Minigames View Flags
+    [ObservableProperty] private bool _isPlinkoViewActive;
+    [ObservableProperty] private bool _isBlackjackViewActive;
+    [ObservableProperty] private bool _isSlotsViewActive;
+    [ObservableProperty] private bool _isUpgraderViewActive;
+
+    // ==================== PLINKO ====================
+    public IReadOnlyList<string> PlinkoRiskModes { get; } = ["Low", "Medium", "High"];
+    [ObservableProperty] private string _selectedPlinkoRisk = "Medium";
+    [ObservableProperty] private string _plinkoWagerText = "25";
+    [ObservableProperty] private string _plinkoBucketsSummary = "10×  |  3×  |  1.5×  |  0.6×  |  0.3×  |  0.6×  |  1.5×  |  3×  |  10×";
+    [ObservableProperty] private double _plinkoBallX = 180;
+    [ObservableProperty] private double _plinkoBallY = 12;
+    [ObservableProperty] private bool _isPlinkoBallVisible;
+    [ObservableProperty] private bool _isPlinkoDropping;
+    [ObservableProperty] private string _plinkoStatusText = "Choose risk & wager, then drop the ball through 8 rows of pegs!";
+    [ObservableProperty] private string _plinkoStatusColorHex = "#64748B";
+    public ObservableCollection<string> PlinkoRecentDrops { get; } = [];
+
+    private readonly DispatcherTimer _plinkoTimer = new() { Interval = TimeSpan.FromMilliseconds(75) };
+    private int _plinkoStep;
+    private int _plinkoPos;
+    private double _plinkoCurrentWager;
+    private int[] _plinkoPath = [];
+
+    private double[] GetPlinkoMultipliers() => SelectedPlinkoRisk switch
+    {
+        "Low" => [4.0, 2.0, 1.3, 1.0, 0.7, 1.0, 1.3, 2.0, 4.0],
+        "High" => [25.0, 5.0, 1.5, 0.3, 0.1, 0.3, 1.5, 5.0, 25.0],
+        _ => [10.0, 3.0, 1.5, 0.6, 0.3, 0.6, 1.5, 3.0, 10.0]
+    };
+
+    partial void OnSelectedPlinkoRiskChanged(string value)
+    {
+        PlinkoBucketsSummary = string.Join("  |  ", GetPlinkoMultipliers().Select(m => $"{m:0.#}×"));
+    }
+
+    [RelayCommand]
+    private void DropPlinkoBall()
+    {
+        if (IsPlinkoDropping) return;
+        if (!TryChargeWallet(PlinkoWagerText, out double wager, out string err))
+        {
+            PlinkoStatusText = err;
+            PlinkoStatusColorHex = "#EB4B4B";
+            return;
+        }
+
+        _plinkoCurrentWager = wager;
+        _plinkoPath = new int[8];
+        for (int i = 0; i < 8; i++)
+            _plinkoPath[i] = _caseRng.Next(2); // 0 = left, 1 = right
+
+        _plinkoStep = 0;
+        _plinkoPos = 0;
+        PlinkoBallX = 200;
+        PlinkoBallY = 10;
+        IsPlinkoBallVisible = true;
+        IsPlinkoDropping = true;
+        PlinkoStatusText = $"Dropping ${wager:N2} ball ({SelectedPlinkoRisk} Risk)...";
+        PlinkoStatusColorHex = "#94A3B8";
+        _plinkoTimer.Start();
+    }
+
+    private void OnPlinkoTick(object? sender, EventArgs e)
+    {
+        if (_plinkoStep < 8)
+        {
+            _plinkoPos += _plinkoPath[_plinkoStep];
+            _plinkoStep++;
+            double normalized = _plinkoPos - (_plinkoStep / 2.0);
+            PlinkoBallX = 200 + normalized * 34.0;
+            PlinkoBallY = 12 + _plinkoStep * 22.0;
+            _caseAudio.PlayPlinkoPeg();
+            return;
+        }
+
+        _plinkoTimer.Stop();
+        IsPlinkoDropping = false;
+        var mults = GetPlinkoMultipliers();
+        double mult = mults[Math.Clamp(_plinkoPos, 0, mults.Length - 1)];
+        double payout = Math.Round(_plinkoCurrentWager * mult, 2);
+
+        if (!IsDevInfiniteMoneyActive && payout > 0)
+            _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
+
+        bool win = mult >= 1.0;
+        PlinkoStatusText = $"Landed {mult:0.#}×! Payout: ${payout:N2} (Net {(payout - _plinkoCurrentWager >= 0 ? "+" : "-")}${Math.Abs(payout - _plinkoCurrentWager):N2})";
+        PlinkoStatusColorHex = mult >= 5.0 ? "#FFD700" : (win ? "#4ADE80" : "#F87171");
+        PlinkoRecentDrops.Insert(0, $"{mult:0.#}× → ${payout:N2}");
+        while (PlinkoRecentDrops.Count > 10) PlinkoRecentDrops.RemoveAt(PlinkoRecentDrops.Count - 1);
+
+        if (mult >= 5.0) _caseAudio.PlaySlotWin();
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    // ==================== BLACKJACK ====================
+    [ObservableProperty] private string _blackjackWagerText = "50";
+    [ObservableProperty] private string _dealerCardsDisplay = "—";
+    [ObservableProperty] private string _playerCardsDisplay = "—";
+    [ObservableProperty] private string _dealerScoreText = "Dealer: —";
+    [ObservableProperty] private string _playerScoreText = "You: —";
+    [ObservableProperty] private bool _isBlackjackRoundActive;
+    [ObservableProperty] private string _blackjackStatusText = "Set your wager and click Deal to play Blackjack (3:2 Blackjack payout)!";
+    [ObservableProperty] private string _blackjackStatusColorHex = "#64748B";
+
+    private readonly List<(string Label, int Value)> _bjPlayer = [];
+    private readonly List<(string Label, int Value)> _bjDealer = [];
+    private double _bjCurrentWager;
+
+    private (string Label, int Value) DrawBlackjackCard()
+    {
+        string[] suits = ["♠", "♥", "♦", "♣"];
+        string[] ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+        int rIdx = _caseRng.Next(ranks.Length);
+        string suit = suits[_caseRng.Next(suits.Length)];
+        int val = rIdx == 0 ? 11 : Math.Min(10, rIdx + 1);
+        return ($"{ranks[rIdx]}{suit}", val);
+    }
+
+    private static int ComputeBlackjackScore(List<(string Label, int Value)> hand)
+    {
+        int sum = hand.Sum(c => c.Value);
+        int aces = hand.Count(c => c.Value == 11);
+        while (sum > 21 && aces > 0)
+        {
+            sum -= 10;
+            aces--;
+        }
+        return sum;
+    }
+
+    private void RefreshBlackjackDisplays(bool hideDealerHole)
+    {
+        PlayerCardsDisplay = string.Join("   ", _bjPlayer.Select(c => c.Label));
+        PlayerScoreText = $"You: {ComputeBlackjackScore(_bjPlayer)}";
+
+        if (hideDealerHole && _bjDealer.Count >= 2)
+        {
+            DealerCardsDisplay = $"{_bjDealer[0].Label}   🂠";
+            DealerScoreText = $"Dealer: {_bjDealer[0].Value} + ?";
+        }
+        else
+        {
+            DealerCardsDisplay = string.Join("   ", _bjDealer.Select(c => c.Label));
+            DealerScoreText = $"Dealer: {ComputeBlackjackScore(_bjDealer)}";
+        }
+    }
+
+    [RelayCommand]
+    private void DealBlackjack()
+    {
+        if (IsBlackjackRoundActive) return;
+        if (!TryChargeWallet(BlackjackWagerText, out double wager, out string err))
+        {
+            BlackjackStatusText = err;
+            BlackjackStatusColorHex = "#EB4B4B";
+            return;
+        }
+
+        _bjCurrentWager = wager;
+        _bjPlayer.Clear();
+        _bjDealer.Clear();
+        _bjPlayer.Add(DrawBlackjackCard());
+        _bjDealer.Add(DrawBlackjackCard());
+        _bjPlayer.Add(DrawBlackjackCard());
+        _bjDealer.Add(DrawBlackjackCard());
+
+        _caseAudio.PlayUnlock();
+
+        int pScore = ComputeBlackjackScore(_bjPlayer);
+        if (pScore == 21)
+        {
+            RefreshBlackjackDisplays(hideDealerHole: false);
+            double payout = Math.Round(_bjCurrentWager * 2.5, 2);
+            if (!IsDevInfiniteMoneyActive) _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
+            BlackjackStatusText = $"BLACKJACK! Natural 21 — Won ${payout:N2} (3:2)!";
+            BlackjackStatusColorHex = "#FFD700";
+            _caseAudio.PlaySlotWin();
+            RefreshCaseKpis();
+            SaveCaseSimState();
+            return;
+        }
+
+        IsBlackjackRoundActive = true;
+        RefreshBlackjackDisplays(hideDealerHole: true);
+        BlackjackStatusText = $"Wager: ${_bjCurrentWager:N2} — Hit, Stand, or Double Down.";
+        BlackjackStatusColorHex = "#60A5FA";
+    }
+
+    [RelayCommand]
+    private void HitBlackjack()
+    {
+        if (!IsBlackjackRoundActive) return;
+        _bjPlayer.Add(DrawBlackjackCard());
+        _caseAudio.PlayReelTick();
+        int pScore = ComputeBlackjackScore(_bjPlayer);
+        RefreshBlackjackDisplays(hideDealerHole: true);
+
+        if (pScore > 21)
+        {
+            IsBlackjackRoundActive = false;
+            RefreshBlackjackDisplays(hideDealerHole: false);
+            BlackjackStatusText = $"BUST ({pScore})! Lost ${_bjCurrentWager:N2}.";
+            BlackjackStatusColorHex = "#F87171";
+            SaveCaseSimState();
+        }
+        else if (pScore == 21)
+        {
+            StandBlackjack();
+        }
+    }
+
+    [RelayCommand]
+    private void DoubleDownBlackjack()
+    {
+        if (!IsBlackjackRoundActive) return;
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < _bjCurrentWager)
+        {
+            BlackjackStatusText = "Not enough in wallet to Double Down.";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+        {
+            _walletBalanceUsd = Math.Round(_walletBalanceUsd - _bjCurrentWager, 2);
+            _caseTotalSpentUsd = Math.Round(_caseTotalSpentUsd + _bjCurrentWager, 2);
+        }
+        _bjCurrentWager = Math.Round(_bjCurrentWager * 2.0, 2);
+        RefreshCaseKpis();
+
+        _bjPlayer.Add(DrawBlackjackCard());
+        if (ComputeBlackjackScore(_bjPlayer) > 21)
+        {
+            IsBlackjackRoundActive = false;
+            RefreshBlackjackDisplays(hideDealerHole: false);
+            BlackjackStatusText = $"DOUBLE BUST ({ComputeBlackjackScore(_bjPlayer)})! Lost ${_bjCurrentWager:N2}.";
+            BlackjackStatusColorHex = "#F87171";
+            SaveCaseSimState();
+            return;
+        }
+        StandBlackjack();
+    }
+
+    [RelayCommand]
+    private void StandBlackjack()
+    {
+        if (!IsBlackjackRoundActive) return;
+        IsBlackjackRoundActive = false;
+
+        while (ComputeBlackjackScore(_bjDealer) < 17)
+            _bjDealer.Add(DrawBlackjackCard());
+
+        RefreshBlackjackDisplays(hideDealerHole: false);
+        int pScore = ComputeBlackjackScore(_bjPlayer);
+        int dScore = ComputeBlackjackScore(_bjDealer);
+
+        if (dScore > 21 || pScore > dScore)
+        {
+            double payout = Math.Round(_bjCurrentWager * 2.0, 2);
+            if (!IsDevInfiniteMoneyActive) _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
+            BlackjackStatusText = $"YOU WIN! ({pScore} vs {dScore}) — Payout: ${payout:N2}!";
+            BlackjackStatusColorHex = "#4ADE80";
+            _caseAudio.PlaySlotWin();
+        }
+        else if (pScore == dScore)
+        {
+            if (!IsDevInfiniteMoneyActive) _walletBalanceUsd = Math.Round(_walletBalanceUsd + _bjCurrentWager, 2);
+            BlackjackStatusText = $"PUSH ({pScore} vs {dScore}) — Wager ${_bjCurrentWager:N2} returned.";
+            BlackjackStatusColorHex = "#FACC15";
+        }
+        else
+        {
+            BlackjackStatusText = $"DEALER WINS ({dScore} vs {pScore}) — Lost ${_bjCurrentWager:N2}.";
+            BlackjackStatusColorHex = "#F87171";
+        }
+
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    // ==================== SLOTS ====================
+    private static readonly string[] SlotSymbols = ["🍒", "🍀", "🔔", "💎", "🪞", "7️⃣"];
+    [ObservableProperty] private string _slotsWagerText = "20";
+    [ObservableProperty] private string _slotReel1 = "7️⃣";
+    [ObservableProperty] private string _slotReel2 = "🪞";
+    [ObservableProperty] private string _slotReel3 = "💎";
+    [ObservableProperty] private bool _isSlotsSpinning;
+    [ObservableProperty] private string _slotsStatusText = "Triple 7️⃣ = 50× · Triple 🪞 = 25× · Triple 💎 = 15× · Any Pair = 2×!";
+    [ObservableProperty] private string _slotsStatusColorHex = "#64748B";
+
+    private readonly DispatcherTimer _slotsTimer = new() { Interval = TimeSpan.FromMilliseconds(65) };
+    private int _slotsTicks;
+    private double _slotsCurrentWager;
+
+    [RelayCommand]
+    private void SpinSlots()
+    {
+        if (IsSlotsSpinning) return;
+        if (!TryChargeWallet(SlotsWagerText, out double wager, out string err))
+        {
+            SlotsStatusText = err;
+            SlotsStatusColorHex = "#EB4B4B";
+            return;
+        }
+
+        _slotsCurrentWager = wager;
+        _slotsTicks = 0;
+        IsSlotsSpinning = true;
+        SlotsStatusText = $"Spinning (${wager:N2})...";
+        SlotsStatusColorHex = "#94A3B8";
+        _caseAudio.PlayUnlock();
+        _slotsTimer.Start();
+    }
+
+    private void OnSlotsTick(object? sender, EventArgs e)
+    {
+        _slotsTicks++;
+        if (_slotsTicks < 14) SlotReel1 = SlotSymbols[_caseRng.Next(SlotSymbols.Length)];
+        if (_slotsTicks < 20) SlotReel2 = SlotSymbols[_caseRng.Next(SlotSymbols.Length)];
+        if (_slotsTicks < 26) SlotReel3 = SlotSymbols[_caseRng.Next(SlotSymbols.Length)];
+        _caseAudio.PlayReelTick();
+
+        if (_slotsTicks < 26) return;
+
+        _slotsTimer.Stop();
+        IsSlotsSpinning = false;
+
+        double mult = 0;
+        if (SlotReel1 == SlotReel2 && SlotReel2 == SlotReel3)
+        {
+            mult = SlotReel1 switch
+            {
+                "7️⃣" => 50.0,
+                "🪞" => 25.0,
+                "💎" => 15.0,
+                "🔔" => 10.0,
+                "🍀" => 6.0,
+                _ => 4.0
+            };
+        }
+        else if (SlotReel1 == SlotReel2 || SlotReel2 == SlotReel3 || SlotReel1 == SlotReel3)
+        {
+            mult = 1.8;
+        }
+
+        double payout = Math.Round(_slotsCurrentWager * mult, 2);
+        if (payout > 0)
+        {
+            if (!IsDevInfiniteMoneyActive) _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
+            SlotsStatusText = mult >= 15
+                ? $"JACKPOT {mult:0.#}×!! {SlotReel1} {SlotReel2} {SlotReel3} — Won ${payout:N2}!"
+                : $"WIN {mult:0.#}×! {SlotReel1} {SlotReel2} {SlotReel3} — Won ${payout:N2}!";
+            SlotsStatusColorHex = mult >= 15 ? "#FFD700" : "#4ADE80";
+            _caseAudio.PlaySlotWin();
+        }
+        else
+        {
+            SlotsStatusText = $"No match ({SlotReel1} {SlotReel2} {SlotReel3}). Better luck next spin!";
+            SlotsStatusColorHex = "#F87171";
+        }
+
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    // ==================== ITEM UPGRADER (GAMBLE ITEMS FOR BETTER ITEMS) ====================
+    public IReadOnlyList<string> UpgraderMultipliers { get; } = ["1.5× (62% Win)", "2× (47% Win)", "5× (19% Win)", "10× (9.5% Win)"];
+    [ObservableProperty] private CaseRolledItem? _selectedUpgraderItem;
+    [ObservableProperty] private string _selectedUpgraderMultiplier = "2× (47% Win)";
+    [ObservableProperty] private string _upgraderTargetSummary = "Select an item from your inventory to gamble for an upgrade!";
+    [ObservableProperty] private double _upgraderRollMeter;
+    [ObservableProperty] private string _upgraderResultHeadline = "Pick an item and multiplier — WIN to upgrade into a rarer item, LOSE and the item is consumed!";
+    [ObservableProperty] private string _upgraderResultColorHex = "#64748B";
+
+    partial void OnSelectedUpgraderItemChanged(CaseRolledItem? value) => RefreshUpgraderSummary();
+    partial void OnSelectedUpgraderMultiplierChanged(string value) => RefreshUpgraderSummary();
+
+    private (double Mult, double WinChance) ParseUpgraderMode() => SelectedUpgraderMultiplier switch
+    {
+        "1.5× (62% Win)" => (1.5, 0.62),
+        "5× (19% Win)" => (5.0, 0.19),
+        "10× (9.5% Win)" => (10.0, 0.095),
+        _ => (2.0, 0.47)
+    };
+
+    private void RefreshUpgraderSummary()
+    {
+        if (SelectedUpgraderItem is null)
+        {
+            UpgraderTargetSummary = "No item selected. Unbox items in Case Simulator first!";
+            return;
+        }
+        var (mult, chance) = ParseUpgraderMode();
+        double targetVal = Math.Round(SelectedUpgraderItem.ValueUsd * mult, 2);
+        UpgraderTargetSummary = $"Gambling: {SelectedUpgraderItem.DisplayTitle} ({SelectedUpgraderItem.ValueDisplay})  →  Target Value: ~${targetVal:N2}  ({chance * 100:0.#}% Chance)";
+    }
+
+    [RelayCommand]
+    private void RollItemUpgrade()
+    {
+        if (SelectedUpgraderItem is null || IsCaseSpinning) return;
+        var source = SelectedUpgraderItem;
+        if (!CaseInventory.Remove(source)) return;
+
+        var (mult, chance) = ParseUpgraderMode();
+        double roll = _caseRng.NextDouble();
+        UpgraderRollMeter = Math.Round(roll * 100.0, 1);
+
+        if (roll < chance)
+        {
+            double targetVal = Math.Round(source.ValueUsd * mult, 2);
+            var upgraded = _caseSimService.RollUpgradedReward(targetVal, _caseRng);
+            CaseInventory.Insert(0, upgraded);
+            SelectedUpgraderItem = upgraded;
+            UpgraderResultHeadline = $"UPGRADE SUCCESS! Rolled {UpgraderRollMeter:0.0}% (< {chance * 100:0.#}%) → {upgraded.DisplayTitle} ({upgraded.ValueDisplay})!";
+            UpgraderResultColorHex = upgraded.VariantAccentHex;
+
+            if (upgraded.Item.Rarity == CaseItemRarity.ExceedinglyRare || upgraded.HasSpecialVariant)
+            {
+                _caseAudio.PlayReveal(upgraded.Item.Rarity, upgraded.Variant);
+                GoldItemUnboxedRequested?.Invoke(this, upgraded);
+            }
+            else
+            {
+                _caseAudio.PlaySlotWin();
+            }
+        }
+        else
+        {
+            SelectedUpgraderItem = CaseInventory.FirstOrDefault();
+            UpgraderResultHeadline = $"UPGRADE FAILED! Rolled {UpgraderRollMeter:0.0}% (needed < {chance * 100:0.#}%). {source.DisplayTitle} was destroyed.";
+            UpgraderResultColorHex = "#F87171";
+            _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
+        }
+
+        RefreshCaseKpis();
+        RebuildFilteredInventory();
+        SaveCaseSimState();
+    }
+
+    // ==================== PROFILE & PRESTIGE TITLE SHOP ====================
+    public IReadOnlyList<string> ProfileAvatarOptions { get; } = ["⚔", "👑", "💎", "🔥", "⚡", "🏎", "💀", "🌙", "★"];
+    public IReadOnlyList<string> ProfileAccentOptions { get; } = ["#F59E0B", "#38BDF8", "#F472B6", "#4ADE80", "#A855F7", "#FF1E56", "#E2E8F0"];
+
+    [ObservableProperty] private string _profileDisplayName = "Exile";
+    [ObservableProperty] private string _profileTagline = "Chasing Mirrors & MetaBreaks in Wraeclast";
+    [ObservableProperty] private string _profileAvatarBadge = "⚔";
+    [ObservableProperty] private string _profileAvatarAccentHex = "#F59E0B";
+    [ObservableProperty] private string _equippedTitleDisplay = "Exile";
+    [ObservableProperty] private string _equippedTitleColorHex = "#94A3B8";
+    [ObservableProperty] private string _profileShopStatus = "Earn money from Cases & Minigames to unlock prestigious titles!";
+
+    private string _equippedTitleId = "exile";
+    private readonly HashSet<string> _ownedTitleIds = new(StringComparer.OrdinalIgnoreCase) { "exile" };
+
+    public ObservableCollection<CaseRolledItem> ProfileTopTrophies { get; } = [];
+    public ObservableCollection<ProfileTitleItemVm> PrestigeTitleShopItems { get; } = [];
+
+    private void InitializeProfileAndExtraMinigames(UserProfileState? savedProfile)
+    {
+        _plinkoTimer.Tick += OnPlinkoTick;
+        _slotsTimer.Tick += OnSlotsTick;
+
+        var prof = savedProfile ?? UserProfileState.Default();
+        ProfileDisplayName = string.IsNullOrWhiteSpace(prof.DisplayName) ? "Exile" : prof.DisplayName;
+        ProfileTagline = prof.Tagline ?? string.Empty;
+        ProfileAvatarBadge = string.IsNullOrWhiteSpace(prof.AvatarBadge) ? "⚔" : prof.AvatarBadge;
+        ProfileAvatarAccentHex = string.IsNullOrWhiteSpace(prof.AvatarAccentHex) ? "#F59E0B" : prof.AvatarAccentHex;
+        _equippedTitleId = string.IsNullOrWhiteSpace(prof.EquippedTitleId) ? "exile" : prof.EquippedTitleId;
+
+        _ownedTitleIds.Clear();
+        _ownedTitleIds.Add("exile");
+        if (prof.OwnedTitleIds is not null)
+        {
+            foreach (var id in prof.OwnedTitleIds)
+                _ownedTitleIds.Add(id);
+        }
+
+        RefreshTitleShop();
+        RefreshProfileTrophies();
+    }
+
+    private UserProfileState BuildCurrentProfileState() => new(
+        ProfileDisplayName.Trim(),
+        ProfileTagline.Trim(),
+        ProfileAvatarBadge,
+        ProfileAvatarAccentHex,
+        _equippedTitleId,
+        _ownedTitleIds.ToList());
+
+    private void RefreshProfileTrophies()
+    {
+        ProfileTopTrophies.Clear();
+        var top = CaseInventory
+            .OrderByDescending(i => i.RarityRankScore)
+            .ThenByDescending(i => i.ValueUsd)
+            .Take(6);
+        foreach (var item in top)
+            ProfileTopTrophies.Add(item);
+    }
+
+    private void RefreshTitleShop()
+    {
+        PrestigeTitleShopItems.Clear();
+        var equippedDef = CaseSimulatorService.AllPrestigeTitles.FirstOrDefault(t => t.Id == _equippedTitleId)
+            ?? CaseSimulatorService.AllPrestigeTitles[0];
+        EquippedTitleDisplay = equippedDef.Title;
+        EquippedTitleColorHex = equippedDef.ColorHex;
+
+        foreach (var t in CaseSimulatorService.AllPrestigeTitles)
+        {
+            bool owned = _ownedTitleIds.Contains(t.Id);
+            bool equipped = t.Id.Equals(_equippedTitleId, StringComparison.OrdinalIgnoreCase);
+            string label = equipped ? "Equipped ✓" : owned ? "Equip" : $"Buy ({t.PriceDisplay})";
+            PrestigeTitleShopItems.Add(new ProfileTitleItemVm(t, owned, equipped, label));
+        }
+    }
+
+    [RelayCommand]
+    private void SaveProfileCustomization()
+    {
+        if (string.IsNullOrWhiteSpace(ProfileDisplayName))
+            ProfileDisplayName = "Exile";
+        ProfileShopStatus = "Profile saved!";
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void BuyOrEquipTitle(ProfileTitleItemVm? item)
+    {
+        if (item is null) return;
+        if (_ownedTitleIds.Contains(item.Id))
+        {
+            _equippedTitleId = item.Id;
+            ProfileShopStatus = $"Equipped title: {item.Title}";
+            RefreshTitleShop();
+            SaveCaseSimState();
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < item.Def.PriceUsd)
+        {
+            ProfileShopStatus = $"Need ${item.Def.PriceUsd:N0} in Wallet to buy '{item.Title}' (Have ${_walletBalanceUsd:N2}).";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+            _walletBalanceUsd = Math.Round(_walletBalanceUsd - item.Def.PriceUsd, 2);
+
+        _ownedTitleIds.Add(item.Id);
+        _equippedTitleId = item.Id;
+        ProfileShopStatus = $"Purchased & equipped '{item.Title}'!";
+        _caseAudio.PlaySlotWin();
+        RefreshCaseKpis();
+        RefreshTitleShop();
+        SaveCaseSimState();
+    }
+
+    private bool TryChargeWallet(string wagerText, out double wager, out string error)
+    {
+        error = string.Empty;
+        if (!double.TryParse(wagerText, out wager) || wager <= 0)
+        {
+            error = "Enter a valid wager above $0.";
+            return false;
+        }
+
+        wager = Math.Round(wager, 2);
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < wager)
+        {
+            error = $"Not enough in Wallet (Need ${wager:N2}, Have ${_walletBalanceUsd:N2}).";
+            return false;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+        {
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - wager), 2);
+            _caseTotalSpentUsd = Math.Round(_caseTotalSpentUsd + wager, 2);
+            RefreshCaseKpis();
+        }
+        return true;
+    }
+}

@@ -162,6 +162,7 @@ public sealed partial class MainViewModel
 
         RefreshCaseKpis();
         RebuildFilteredInventory();
+        InitializeProfileAndExtraMinigames(saved.Profile);
 
         var restoredCase = !string.IsNullOrWhiteSpace(saved.LastSelectedCaseId)
             ? AvailableCases.FirstOrDefault(c => c.Id.Equals(saved.LastSelectedCaseId, StringComparison.OrdinalIgnoreCase))
@@ -177,8 +178,14 @@ public sealed partial class MainViewModel
         IsCaseSimViewActive = viewName.Equals("CaseSim", StringComparison.OrdinalIgnoreCase);
         IsInventoryViewActive = viewName.Equals("Inventory", StringComparison.OrdinalIgnoreCase);
         IsCoinFlipViewActive = viewName.Equals("CoinFlip", StringComparison.OrdinalIgnoreCase);
+        IsPlinkoViewActive = viewName.Equals("Plinko", StringComparison.OrdinalIgnoreCase);
+        IsBlackjackViewActive = viewName.Equals("Blackjack", StringComparison.OrdinalIgnoreCase);
+        IsSlotsViewActive = viewName.Equals("Slots", StringComparison.OrdinalIgnoreCase);
+        IsUpgraderViewActive = viewName.Equals("Upgrader", StringComparison.OrdinalIgnoreCase);
         if (IsInventoryViewActive)
             RebuildFilteredInventory();
+        if (IsUpgraderViewActive && SelectedUpgraderItem is null && CaseInventory.Count > 0)
+            SelectedUpgraderItem = CaseInventory[0];
     }
 
     partial void OnInventorySearchTextChanged(string value) => RebuildFilteredInventory();
@@ -323,10 +330,22 @@ public sealed partial class MainViewModel
     private void PreviewGoldDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.ExceedinglyRare, CaseItemVariant.Normal);
 
     [RelayCommand]
+    private void PreviewGlitterDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.Classified, CaseItemVariant.Glitter);
+
+    [RelayCommand]
     private void PreviewShinyDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.Covert, CaseItemVariant.Shiny);
 
     [RelayCommand]
+    private void PreviewFoilDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.Covert, CaseItemVariant.Foil);
+
+    [RelayCommand]
+    private void PreviewPearlescentDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.ExceedinglyRare, CaseItemVariant.Pearlescent);
+
+    [RelayCommand]
     private void PreviewHoloDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.ExceedinglyRare, CaseItemVariant.Holographic);
+
+    [RelayCommand]
+    private void PreviewMetaBreakDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.ExceedinglyRare, CaseItemVariant.MetaBreak);
 
     private void TriggerPreviewCelebration(CaseItemRarity rarity, CaseItemVariant variant)
     {
@@ -334,7 +353,7 @@ public sealed partial class MainViewModel
         var itemDef = poeCase?.Items.FirstOrDefault(i => i.Rarity == rarity)
             ?? new CaseItemDefinition("★ Reliquary", "Mirror of Kalandra (Foil)", CaseItemRarity.ExceedinglyRare, 1650, 0.00, 0.05);
 
-        double mult = variant switch { CaseItemVariant.Holographic => 4.5, CaseItemVariant.Shiny => 2.25, _ => 1.0 };
+        double mult = CaseSimulatorService.GetVariantMultiplier(variant);
         var previewItem = new CaseRolledItem(
             itemDef,
             poeCase?.Name ?? "PoE 2 Mirror Reliquary",
@@ -542,10 +561,10 @@ public sealed partial class MainViewModel
                 HasCaseLastPullImage = best.HasImage;
             }
 
-            // Pick highest-tier special drop for celebration overlay + sound (Holo > Gold > Shiny)
+            // Pick highest-tier special drop for celebration overlay + sound (MetaBreak > Holo > Pearl > Foil > Gold > Shiny > Glitter)
             var specialDrop = _currentSpinWinners
                 .Where(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.HasSpecialVariant)
-                .OrderByDescending(w => w.IsHolographic ? 3 : (w.Item.Rarity == CaseItemRarity.ExceedinglyRare ? 2 : 1))
+                .OrderByDescending(w => w.RarityRankScore)
                 .ThenByDescending(w => w.ValueUsd)
                 .FirstOrDefault();
 
@@ -765,7 +784,9 @@ public sealed partial class MainViewModel
             _caseSoldProceedsUsd,
             SelectedCase?.Id,
             CaseInventory.Take(MaxStoredInventoryItems).ToList(),
-            _walletBalanceUsd);
+            _walletBalanceUsd,
+            BuildCurrentProfileState());
         CaseSimulatorService.SavePersistentState(state);
+        RefreshProfileTrophies();
     }
 }

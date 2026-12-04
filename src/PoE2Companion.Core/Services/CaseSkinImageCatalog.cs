@@ -150,6 +150,24 @@ public static class CaseSkinImageCatalog
         ["Loot | Feather"] = "pack://application:,,,/Assets/CaseItems/Mc_Feather.png",
         ["Loot | Bone"] = "pack://application:,,,/Assets/CaseItems/Mc_Bone.png",
         ["Loot | Wheat"] = "pack://application:,,,/Assets/CaseItems/Mc_Wheat.png",
+
+        // Exotic Supercars Case photos
+        ["★ Hypercar | Bugatti Chiron Super Sport"] = "pack://application:,,,/Assets/CaseItems/Car_BugattiChiron.png",
+        ["★ Hypercar | Koenigsegg Jesko Absolut"] = "pack://application:,,,/Assets/CaseItems/Car_KoenigseggJesko.png",
+        ["★ Hypercar | Pagani Huayra R"] = "pack://application:,,,/Assets/CaseItems/Car_PaganiHuayra.png",
+        ["★ Hypercar | Aston Martin Valkyrie"] = "pack://application:,,,/Assets/CaseItems/Car_AstonMartinValkyrie.png",
+        ["Supercar | Ferrari LaFerrari"] = "pack://application:,,,/Assets/CaseItems/Car_FerrariLaFerrari.png",
+        ["Supercar | Lamborghini Aventador SVJ"] = "pack://application:,,,/Assets/CaseItems/Car_LamborghiniAventador.png",
+        ["Supercar | McLaren P1"] = "pack://application:,,,/Assets/CaseItems/Car_McLarenP1.png",
+        ["Luxury | Rolls-Royce Phantom VIII"] = "pack://application:,,,/Assets/CaseItems/Car_RollsRoycePhantom.png",
+        ["Track | Porsche 911 GT3 RS"] = "pack://application:,,,/Assets/CaseItems/Car_Porsche911GT3.png",
+        ["GT | Mercedes-AMG GT R"] = "pack://application:,,,/Assets/CaseItems/Car_MercedesAMGGT.png",
+        ["Sport | Audi R8 V10 Performance"] = "pack://application:,,,/Assets/CaseItems/Car_AudiR8.png",
+        ["Sport | Nissan GT-R Nismo"] = "pack://application:,,,/Assets/CaseItems/Car_NissanGTR.png",
+        ["Coupe | BMW M4 Competition"] = "pack://application:,,,/Assets/CaseItems/Car_BMWM4.png",
+        ["Muscle | Ford Mustang GT"] = "pack://application:,,,/Assets/CaseItems/Car_FordMustang.png",
+        ["Roadster | Mazda MX-5 Miata"] = "pack://application:,,,/Assets/CaseItems/Car_MazdaMX5.png",
+        ["Daily | Honda Civic Type R"] = "pack://application:,,,/Assets/CaseItems/Car_HondaCivic.png",
     };
 
     public static string? ResolveImageUrl(string weapon, string skinName)

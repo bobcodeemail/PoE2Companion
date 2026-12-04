@@ -95,15 +95,89 @@ public sealed class CaseSimulatorService
     }
 
     // Rare Variant probabilities
-    public const double ProbHolographic = 0.008; // 0.8% (1 in 125)
-    public const double ProbShiny = 0.025;       // 2.5% (1 in 40)
+    public const double ProbMetaBreak = 0.0012;   // 0.12% (1 in 833) — 15.0x value
+    public const double ProbHolographic = 0.0050; // 0.50% (1 in 200) — 6.0x value
+    public const double ProbPearlescent = 0.0090; // 0.90% (1 in 111) — 4.2x value
+    public const double ProbFoil = 0.0140;        // 1.40% (1 in 71)  — 3.2x value
+    public const double ProbShiny = 0.0220;       // 2.20% (1 in 45)  — 2.4x value
+    public const double ProbGlitter = 0.0350;     // 3.50% (1 in 28)  — 1.8x value
+
+    public static IReadOnlyList<ProfileTitleDefinition> AllPrestigeTitles { get; } =
+    [
+        new("exile", "Exile", 0, "#94A3B8", "Starter title for every Wraeclast wanderer."),
+        new("flipper", "Currency Flipper", 2_500, "#4ADE80", "Knows every Chaos-to-Divine ratio by heart."),
+        new("high_roller", "Vaal High Roller", 15_000, "#60A5FA", "Never backs down from a double-or-nothing."),
+        new("mirror_hunter", "Mirror Hunter", 75_000, "#C084FC", "Relentlessly hunting the elusive Mirror of Kalandra."),
+        new("supercar_tycoon", "Supercar Collector", 250_000, "#F59E0B", "Garages filled with Bugattis and Koenigseggs."),
+        new("wraeclast_baron", "Wraeclast Tycoon", 1_000_000, "#F97316", "Controls the entire league economy."),
+        new("holo_overlord", "Holographic Overlord", 5_000_000, "#F472B6", "Commands the prismatic neon spectrum."),
+        new("metabreaker", "⚡ METABREAKER ⚡", 25_000_000, "#FF1E56", "Shattered reality itself to claim the ultimate variant."),
+        new("mirror_sovereign", "👑 Sovereign of the Mirror 👑", 100_000_000, "#FFD700", "The pinnacle of wealth and prestige.")
+    ];
+
+    public static double GetVariantMultiplier(CaseItemVariant variant) => variant switch
+    {
+        CaseItemVariant.MetaBreak => 15.0,
+        CaseItemVariant.Holographic => 6.0,
+        CaseItemVariant.Pearlescent => 4.2,
+        CaseItemVariant.Foil => 3.2,
+        CaseItemVariant.Shiny => 2.4,
+        CaseItemVariant.Glitter => 1.8,
+        _ => 1.0
+    };
 
     public CaseItemVariant RollVariant(Random rng)
     {
         double r = rng.NextDouble();
-        if (r < ProbHolographic) return CaseItemVariant.Holographic;
-        if (r < ProbHolographic + ProbShiny) return CaseItemVariant.Shiny;
+        double acc = ProbMetaBreak;
+        if (r < acc) return CaseItemVariant.MetaBreak;
+        acc += ProbHolographic;
+        if (r < acc) return CaseItemVariant.Holographic;
+        acc += ProbPearlescent;
+        if (r < acc) return CaseItemVariant.Pearlescent;
+        acc += ProbFoil;
+        if (r < acc) return CaseItemVariant.Foil;
+        acc += ProbShiny;
+        if (r < acc) return CaseItemVariant.Shiny;
+        acc += ProbGlitter;
+        if (r < acc) return CaseItemVariant.Glitter;
         return CaseItemVariant.Normal;
+    }
+
+    public CaseRolledItem RollUpgradedReward(double targetValueUsd, Random rng)
+    {
+        var allItems = AllCases
+            .SelectMany(c => c.Items.Select(i => (CaseName: c.Name, Item: i)))
+            .ToList();
+
+        // Find items whose base value is near or below targetValueUsd and scale via wear/variant
+        var candidates = allItems
+            .OrderBy(x => Math.Abs(x.Item.BaseFieldTestedValueUsd * 1.4 - targetValueUsd))
+            .Take(8)
+            .ToList();
+
+        var pick = candidates[rng.Next(candidates.Count)];
+        var variant = targetValueUsd >= pick.Item.BaseFieldTestedValueUsd * 5.0
+            ? CaseItemVariant.Holographic
+            : targetValueUsd >= pick.Item.BaseFieldTestedValueUsd * 2.5
+                ? CaseItemVariant.Shiny
+                : RollVariant(rng);
+
+        double floatVal = Math.Clamp(0.01 + rng.NextDouble() * 0.14, 0.001, 0.25);
+        var (wearName, wearShort, _) = GetWearFromFloat(floatVal);
+        double finalVal = Math.Round(Math.Max(targetValueUsd * (0.94 + rng.NextDouble() * 0.16), 0.10), 2);
+
+        return new CaseRolledItem(
+            pick.Item,
+            $"Upgrader ({pick.CaseName})",
+            IsStatTrak: rng.NextDouble() < 0.20,
+            floatVal,
+            wearName,
+            wearShort,
+            finalVal,
+            DateTimeOffset.UtcNow,
+            CaseSkinImageCatalog.ResolveImageUrl(pick.Item.Weapon, pick.Item.SkinName),
+            variant);
     }
 
     public CaseRolledItem RollSingleItem(CaseDefinition caseDef, Random rng)
@@ -117,18 +191,12 @@ public sealed class CaseSimulatorService
         bool isStatTrak = caseDef.HasStatTrak && item.CanBeStatTrak && rng.NextDouble() < 0.10;
         var variant = RollVariant(rng);
 
-        // Slightly skew float distribution realistically toward mid-range while allowing low-float FN gems
         double u = (rng.NextDouble() + rng.NextDouble() * 0.5) / 1.5;
         double floatVal = Math.Clamp(item.MinFloat + u * (item.MaxFloat - item.MinFloat), 0.0001, 0.9999);
         var (wearName, wearShort, wearMult) = GetWearFromFloat(floatVal);
 
         double statMult = isStatTrak ? 1.85 : 1.0;
-        double variantMult = variant switch
-        {
-            CaseItemVariant.Holographic => 4.50,
-            CaseItemVariant.Shiny => 2.25,
-            _ => 1.0
-        };
+        double variantMult = GetVariantMultiplier(variant);
         double lowFloatBonus = floatVal < 0.01 ? 1.35 : (floatVal < 0.03 ? 1.15 : 1.0);
         double value = Math.Round(Math.Max(0.05, item.BaseFieldTestedValueUsd * wearMult * statMult * variantMult * lowFloatBonus), 2);
         if (caseDef.MaxItemValueUsd is double cap)
@@ -370,6 +438,26 @@ public sealed class CaseSimulatorService
             new("Loot", "Feather", CaseItemRarity.MilSpec, 0.09, 0.00, 0.90, false),
             new("Loot", "Bone", CaseItemRarity.MilSpec, 0.11, 0.00, 0.90, false),
             new("Loot", "Wheat", CaseItemRarity.MilSpec, 0.08, 0.00, 0.90, false)
-        ], MaxItemValueUsd: 500.0)
+        ], MaxItemValueUsd: 500.0),
+
+        new("exotic_cars", "Exotic Supercars Case", "Bugatti Chiron · Koenigsegg Jesko · Pagani Huayra · LaFerrari · Aventador SVJ", 24.99, false,
+        [
+            new("★ Hypercar", "Bugatti Chiron Super Sport", CaseItemRarity.ExceedinglyRare, 4800, 0.00, 0.15, false),
+            new("★ Hypercar", "Koenigsegg Jesko Absolut", CaseItemRarity.ExceedinglyRare, 4200, 0.00, 0.15, false),
+            new("★ Hypercar", "Pagani Huayra R", CaseItemRarity.ExceedinglyRare, 3900, 0.00, 0.15, false),
+            new("★ Hypercar", "Aston Martin Valkyrie", CaseItemRarity.ExceedinglyRare, 3500, 0.00, 0.18, false),
+            new("Supercar", "Ferrari LaFerrari", CaseItemRarity.Covert, 680, 0.00, 0.25, false),
+            new("Supercar", "Lamborghini Aventador SVJ", CaseItemRarity.Covert, 520, 0.00, 0.30, false),
+            new("Supercar", "McLaren P1", CaseItemRarity.Covert, 490, 0.00, 0.30, false),
+            new("Luxury", "Rolls-Royce Phantom VIII", CaseItemRarity.Classified, 165, 0.00, 0.35, false),
+            new("Track", "Porsche 911 GT3 RS", CaseItemRarity.Classified, 138, 0.00, 0.35, false),
+            new("GT", "Mercedes-AMG GT R", CaseItemRarity.Classified, 98, 0.00, 0.40, false),
+            new("Sport", "Audi R8 V10 Performance", CaseItemRarity.Restricted, 32, 0.00, 0.50, false),
+            new("Sport", "Nissan GT-R Nismo", CaseItemRarity.Restricted, 28, 0.00, 0.55, false),
+            new("Coupe", "BMW M4 Competition", CaseItemRarity.Restricted, 22, 0.00, 0.60, false),
+            new("Muscle", "Ford Mustang GT", CaseItemRarity.MilSpec, 5.50, 0.00, 0.75, false),
+            new("Roadster", "Mazda MX-5 Miata", CaseItemRarity.MilSpec, 4.20, 0.00, 0.80, false),
+            new("Daily", "Honda Civic Type R", CaseItemRarity.MilSpec, 3.80, 0.00, 0.85, false)
+        ])
     ];
 }

@@ -208,7 +208,9 @@ public sealed record AppSettings(
     string GitHubRepo = "bobcodeemail/PoE2Companion",
     string? GitHubToken = null,
     bool AutoCheckUpdates = true,
-    bool AutoInstallUpdates = false)
+    bool AutoInstallUpdates = false,
+    bool EnableSnowOverlay = false,
+    double AudioVolume = 0.85)
 {
     public static AppSettings Default => new(
         League: "Standard",
@@ -229,7 +231,9 @@ public sealed record AppSettings(
         GitHubRepo: "bobcodeemail/PoE2Companion",
         GitHubToken: null,
         AutoCheckUpdates: true,
-        AutoInstallUpdates: false);
+        AutoInstallUpdates: false,
+        EnableSnowOverlay: false,
+        AudioVolume: 0.85);
 }
 
 public sealed record GitHubReleaseInfo(

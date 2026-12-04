@@ -399,7 +399,9 @@ public partial class MainWindow : Window
             _vm.CaseReelViewportHalfWidth = e.NewSize.Width / 2.0;
     }
 
-    private void PlayGoldCelebration(CaseRolledItem item)
+    private double _shakeMagnitude;
+
+    private async void PlayGoldCelebration(CaseRolledItem item)
     {
         if (GoldCelebrationOverlay is null)
             return;
@@ -409,45 +411,66 @@ public partial class MainWindow : Window
         GoldCelebrateMeta.Text = $"{item.RarityLabel}  ·  {item.WearName} (Float {item.FloatValue:0.0000})  ·  {item.CaseName}";
         GoldCelebrateValue.Text = item.ValueDisplay;
 
-        // Style the celebration overlay dynamically for Holographic, Shiny, or Gold drops!
         Color accentColor;
         Color[] sparkPalette;
-        if (item.IsHolographic)
+        int sparkCount = 110;
+        bool useHeavyImpactFrames = item.Item.Rarity == CaseItemRarity.ExceedinglyRare || item.IsMetaBreak || item.IsHolographic;
+
+        if (item.IsMetaBreak)
         {
-            GoldCelebrateBannerText.Text = "🌈  HOLOGRAPHIC VARIANT UNBOXED  (4.5×)  🌈";
-            accentColor = Color.FromRgb(244, 114, 182); // Prismatic Pink-Magenta
-            sparkPalette =
-            [
-                Color.FromRgb(244, 114, 182),
-                Color.FromRgb(168, 85, 247),
-                Color.FromRgb(34, 211, 238),
-                Color.FromRgb(250, 204, 21),
-                Color.FromRgb(74, 222, 128)
-            ];
+            GoldCelebrateBannerText.Text = "⚡  M E T A B R E A K   R E A L I T Y   S H A T T E R  (15×)  ⚡";
+            accentColor = Color.FromRgb(255, 30, 86);
+            sparkPalette = [Color.FromRgb(255, 30, 86), Color.FromRgb(0, 245, 255), Color.FromRgb(255, 255, 255), Color.FromRgb(255, 215, 0), Color.FromRgb(168, 85, 247)];
+            sparkCount = 175;
+            _shakeMagnitude = 16.0;
+        }
+        else if (item.IsHolographic)
+        {
+            GoldCelebrateBannerText.Text = "🌈  HOLOGRAPHIC VARIANT UNBOXED  (6×)  🌈";
+            accentColor = Color.FromRgb(244, 114, 182);
+            sparkPalette = [Color.FromRgb(244, 114, 182), Color.FromRgb(168, 85, 247), Color.FromRgb(34, 211, 238), Color.FromRgb(250, 204, 21), Color.FromRgb(74, 222, 128)];
+            sparkCount = 140;
+            _shakeMagnitude = 10.0;
+        }
+        else if (item.IsPearlescent)
+        {
+            GoldCelebrateBannerText.Text = "🦪  PEARLESCENT VARIANT UNBOXED  (4.2×)  🦪";
+            accentColor = Color.FromRgb(196, 181, 253);
+            sparkPalette = [Color.FromRgb(196, 181, 253), Color.FromRgb(167, 243, 208), Color.FromRgb(254, 205, 211), Color.FromRgb(255, 255, 255)];
+            sparkCount = 120;
+            _shakeMagnitude = 7.0;
+        }
+        else if (item.IsFoil)
+        {
+            GoldCelebrateBannerText.Text = "🥈  LIQUID FOIL VARIANT UNBOXED  (3.2×)  🥈";
+            accentColor = Color.FromRgb(226, 232, 240);
+            sparkPalette = [Color.FromRgb(248, 250, 252), Color.FromRgb(203, 213, 225), Color.FromRgb(148, 163, 184), Color.FromRgb(255, 255, 255)];
+            sparkCount = 115;
+            _shakeMagnitude = 7.0;
         }
         else if (item.IsShiny)
         {
-            GoldCelebrateBannerText.Text = "✨  SHINY VARIANT UNBOXED  (2.25×)  ✨";
-            accentColor = Color.FromRgb(56, 189, 248); // Electric Diamond Cyan
-            sparkPalette =
-            [
-                Color.FromRgb(56, 189, 248),
-                Color.FromRgb(186, 230, 253),
-                Color.FromRgb(255, 255, 255),
-                Color.FromRgb(125, 211, 252)
-            ];
+            GoldCelebrateBannerText.Text = "✨  SHINY VARIANT UNBOXED  (2.4×)  ✨";
+            accentColor = Color.FromRgb(56, 189, 248);
+            sparkPalette = [Color.FromRgb(56, 189, 248), Color.FromRgb(186, 230, 253), Color.FromRgb(255, 255, 255), Color.FromRgb(125, 211, 252)];
+            sparkCount = 115;
+            _shakeMagnitude = 6.0;
+        }
+        else if (item.IsGlitter)
+        {
+            GoldCelebrateBannerText.Text = "✦  GLITTER VARIANT UNBOXED  (1.8×)  ✦";
+            accentColor = Color.FromRgb(253, 164, 175);
+            sparkPalette = [Color.FromRgb(253, 164, 175), Color.FromRgb(251, 207, 232), Color.FromRgb(255, 236, 179), Color.FromRgb(255, 255, 255)];
+            sparkCount = 105;
+            _shakeMagnitude = 5.0;
         }
         else
         {
             GoldCelebrateBannerText.Text = "★  EXCEEDINGLY RARE GOLD DROP  ★";
-            accentColor = Color.FromRgb(255, 215, 0); // Radiant Gold
-            sparkPalette =
-            [
-                Color.FromRgb(255, 215, 0),
-                Color.FromRgb(255, 236, 130),
-                Color.FromRgb(255, 180, 40),
-                Color.FromRgb(255, 250, 210)
-            ];
+            accentColor = Color.FromRgb(255, 215, 0);
+            sparkPalette = [Color.FromRgb(255, 215, 0), Color.FromRgb(255, 236, 130), Color.FromRgb(255, 180, 40), Color.FromRgb(255, 250, 210)];
+            sparkCount = 145;
+            _shakeMagnitude = 12.0;
         }
 
         var accentBrush = new SolidColorBrush(accentColor);
@@ -456,6 +479,7 @@ public partial class MainWindow : Window
         GoldCelebrateBannerText.Foreground = accentBrush;
         GoldCelebrateValue.Foreground = accentBrush;
         GoldCollectButton.Background = accentBrush;
+        GoldShockwaveRing.Stroke = accentBrush;
 
         if (!string.IsNullOrWhiteSpace(item.ImageUrl))
         {
@@ -474,29 +498,65 @@ public partial class MainWindow : Window
             GoldCelebrateImage.Visibility = Visibility.Collapsed;
         }
 
+        // Phase 1: High-Dopamine Impact Frames (White -> Inverted Contrast -> Accent Flash!)
+        if (useHeavyImpactFrames && ImpactFlashOverlay is not null)
+        {
+            ImpactFlashOverlay.Visibility = Visibility.Visible;
+            ImpactFlashOverlay.Background = Brushes.White;
+            ImpactFlashOverlay.Opacity = 0.92;
+            await Task.Delay(42);
+
+            ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(8, 8, 12));
+            ImpactFlashOverlay.Opacity = 0.95;
+            await Task.Delay(46);
+
+            if (item.IsMetaBreak)
+            {
+                ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(0, 245, 255));
+                ImpactFlashOverlay.Opacity = 0.85;
+                await Task.Delay(40);
+                ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(255, 30, 86));
+                ImpactFlashOverlay.Opacity = 0.85;
+                await Task.Delay(42);
+            }
+            else
+            {
+                ImpactFlashOverlay.Background = accentBrush;
+                ImpactFlashOverlay.Opacity = 0.72;
+                await Task.Delay(42);
+            }
+
+            ImpactFlashOverlay.Visibility = Visibility.Collapsed;
+        }
+
         GoldCelebrationOverlay.Visibility = Visibility.Visible;
 
-        // Smooth fade-in on backdrop
-        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220));
+        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160));
         GoldCelebrationOverlay.BeginAnimation(OpacityProperty, fadeIn);
 
-        // Impactful spring pop-in on the central showcase card
-        var popEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.55 };
-        var scaleAnim = new DoubleAnimation(0.35, 1.0, TimeSpan.FromMilliseconds(460)) { EasingFunction = popEase };
+        // Impactful slam-in scale animation on the showcase card
+        var popEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = item.IsMetaBreak ? 0.85 : 0.65 };
+        var scaleAnim = new DoubleAnimation(0.25, 1.0, TimeSpan.FromMilliseconds(420)) { EasingFunction = popEase };
         GoldCardScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleAnim);
         GoldCardScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
 
+        // Expanding shockwave ring burst
+        var ringScale = new DoubleAnimation(0.2, 2.8, TimeSpan.FromMilliseconds(650)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+        var ringFade = new DoubleAnimation(0.95, 0.0, TimeSpan.FromMilliseconds(650));
+        GoldShockwaveScale.BeginAnimation(ScaleTransform.ScaleXProperty, ringScale);
+        GoldShockwaveScale.BeginAnimation(ScaleTransform.ScaleYProperty, ringScale);
+        GoldShockwaveRing.BeginAnimation(OpacityProperty, ringFade);
+
         // Continuous radiant halo rotation
-        var spinAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(9)) { RepeatBehavior = RepeatBehavior.Forever };
+        var spinAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(item.IsMetaBreak ? 4.5 : 8.5)) { RepeatBehavior = RepeatBehavior.Forever };
         GoldHaloRotate.BeginAnimation(RotateTransform.AngleProperty, spinAnim);
 
-        // Spawn radial particle burst matching drop variant
-        SpawnGoldSparkBurst(sparkPalette);
+        SpawnGoldSparkBurst(sparkPalette, sparkCount);
         if (!_goldBurstTimer.IsEnabled)
             _goldBurstTimer.Start();
     }
 
-    private void SpawnGoldSparkBurst(Color[] palette)
+    private void SpawnGoldSparkBurst(Color[] palette, int count)
     {
         GoldSparkCanvas.Children.Clear();
         _goldSparks.Clear();
@@ -504,11 +564,11 @@ public partial class MainWindow : Window
         double cx = Math.Max(ActualWidth, 1000) / 2.0;
         double cy = Math.Max(ActualHeight, 650) / 2.0;
 
-        for (int i = 0; i < 95; i++)
+        for (int i = 0; i < count; i++)
         {
             double angle = _snowRng.NextDouble() * Math.PI * 2.0;
-            double speed = 2.8 + _snowRng.NextDouble() * 11.5;
-            double size = 3.0 + _snowRng.NextDouble() * 5.5;
+            double speed = 3.2 + _snowRng.NextDouble() * 14.5;
+            double size = 3.0 + _snowRng.NextDouble() * 6.5;
             var brush = new SolidColorBrush(palette[_snowRng.Next(palette.Length)]);
             brush.Freeze();
 
@@ -522,9 +582,9 @@ public partial class MainWindow : Window
                 X = cx + (_snowRng.NextDouble() - 0.5) * 40,
                 Y = cy + (_snowRng.NextDouble() - 0.5) * 30,
                 Vx = Math.Cos(angle) * speed,
-                Vy = Math.Sin(angle) * speed - 2.4,
+                Vy = Math.Sin(angle) * speed - 2.8,
                 Life = 0,
-                MaxLife = 65 + _snowRng.Next(75)
+                MaxLife = 70 + _snowRng.Next(85)
             };
 
             Canvas.SetLeft(shape, spark.X);
@@ -542,6 +602,20 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Decaying impact screen shake on the showcase card
+        if (_shakeMagnitude > 0.35)
+        {
+            GoldCardShake.X = (_snowRng.NextDouble() * 2.0 - 1.0) * _shakeMagnitude;
+            GoldCardShake.Y = (_snowRng.NextDouble() * 2.0 - 1.0) * _shakeMagnitude;
+            _shakeMagnitude *= 0.84;
+        }
+        else if (GoldCardShake.X != 0 || GoldCardShake.Y != 0)
+        {
+            GoldCardShake.X = 0;
+            GoldCardShake.Y = 0;
+            _shakeMagnitude = 0;
+        }
+
         int alive = 0;
         foreach (var s in _goldSparks)
         {
@@ -555,8 +629,8 @@ public partial class MainWindow : Window
             alive++;
             s.X += s.Vx;
             s.Y += s.Vy;
-            s.Vx *= 0.975;
-            s.Vy = s.Vy * 0.975 + 0.14; // gentle gravity
+            s.Vx *= 0.972;
+            s.Vy = s.Vy * 0.972 + 0.15;
 
             double progress = s.Life / s.MaxLife;
             s.Visual.Opacity = Math.Max(0, 1.0 - progress * progress);
@@ -564,7 +638,7 @@ public partial class MainWindow : Window
             Canvas.SetTop(s.Visual, s.Y);
         }
 
-        if (alive == 0)
+        if (alive == 0 && _shakeMagnitude <= 0.35)
             _goldBurstTimer.Stop();
     }
 

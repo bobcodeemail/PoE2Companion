@@ -82,8 +82,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             AvailableThemes.Add(theme);
         _selectedTheme = ThemeManager.ResolveTheme(Settings.Theme);
         ThemeManager.ApplyTheme(_selectedTheme.Name);
-        _isSnowAnimationEnabled = _selectedTheme.HasSnowAnimation;
+        _isSnowAnimationEnabled = Settings.EnableSnowOverlay;
         _snowToggleLabel = _isSnowAnimationEnabled ? "Hide snow ✕" : "Snow ❄";
+        _audioVolume = Math.Clamp(Settings.AudioVolume <= 0 ? 0.85 : Settings.AudioVolume, 0.0, 1.0);
+        _audioVolumePercentText = $"{Math.Round(_audioVolume * 100):0}%";
+        _caseAudio.Volume = _audioVolume;
 
         DatabasePathDisplay = _db.DatabasePath;
         WellOfSoulsCatalogPath = _wellOfSoulsMatcher.CatalogPath;
@@ -153,6 +156,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private AppThemeOption _selectedTheme = ThemeManager.AvailableThemes[0];
     [ObservableProperty] private bool _isSnowAnimationEnabled;
     [ObservableProperty] private string _snowToggleLabel = "Snow ❄";
+    [ObservableProperty] private double _audioVolume = 0.85;
+    [ObservableProperty] private string _audioVolumePercentText = "85%";
+
+    partial void OnAudioVolumeChanged(double value)
+    {
+        double clamped = Math.Clamp(value, 0.0, 1.0);
+        AudioVolumePercentText = $"{Math.Round(clamped * 100):0}%";
+        _caseAudio.Volume = clamped;
+        if (Settings is not null && Math.Abs(Settings.AudioVolume - clamped) > 0.005)
+        {
+            Settings = Settings with { AudioVolume = clamped };
+            _db.SaveSettings(Settings);
+        }
+    }
     [ObservableProperty] private string _league = "Standard";
     [ObservableProperty] private string _clientLogPath = string.Empty;
     [ObservableProperty] private bool _enableGlobalHotkeys = true;
@@ -182,7 +199,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnOverlayOpacityChanged(double value)
     {
-        OverlayOpacityPercentText = $"{Math.Round(Math.Clamp(value, 0.55, 1.0) * 100):0}%";
+        double clamped = Math.Clamp(value, 0.55, 1.0);
+        OverlayOpacityPercentText = $"{Math.Round(clamped * 100):0}%";
+        if (Settings is not null && Math.Abs(Settings.OverlayOpacity - clamped) > 0.005)
+        {
+            Settings = Settings with { OverlayOpacity = clamped };
+            _db.SaveSettings(Settings);
+        }
     }
 
     [ObservableProperty] private string _gameStatusText = "Waiting for Path of Exile 2...";
@@ -620,6 +643,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IsSnowAnimationEnabled = !IsSnowAnimationEnabled;
         SnowToggleLabel = IsSnowAnimationEnabled ? "Hide snow ✕" : "Snow ❄";
         SnowAnimationStateChanged?.Invoke(this, IsSnowAnimationEnabled);
+        Settings = Settings with { EnableSnowOverlay = IsSnowAnimationEnabled };
+        _db.SaveSettings(Settings);
     }
 
     [RelayCommand]
@@ -2259,7 +2284,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             GitHubRepo: string.IsNullOrWhiteSpace(GitHubRepo) ? "bobcodeemail/PoE2Companion" : GitHubRepo.Trim(),
             GitHubToken: string.IsNullOrWhiteSpace(GitHubToken) ? null : GitHubToken.Trim(),
             AutoCheckUpdates: AutoCheckUpdates,
-            AutoInstallUpdates: AutoInstallUpdates);
+            AutoInstallUpdates: AutoInstallUpdates,
+            EnableSnowOverlay: IsSnowAnimationEnabled,
+            AudioVolume: Math.Clamp(AudioVolume, 0.0, 1.0));
 
         _db.SaveSettings(Settings);
 

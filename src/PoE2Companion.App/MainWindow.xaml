@@ -32,7 +32,15 @@
                     Panel.ZIndex="20"
                     ClipToBounds="True"/>
 
-            <!-- Cinematic Gold Drop Celebration Overlay -->
+            <!-- High-Dopamine Impact Frames Flash Overlay -->
+            <Border x:Name="ImpactFlashOverlay"
+                    Grid.RowSpan="2"
+                    Panel.ZIndex="48"
+                    IsHitTestVisible="False"
+                    Visibility="Collapsed"
+                    Background="#FFFFFF"/>
+
+            <!-- Cinematic Gold / Shiny / Holo / MetaBreak Celebration Overlay -->
             <Grid x:Name="GoldCelebrationOverlay"
                   Grid.RowSpan="2"
                   Panel.ZIndex="45"
@@ -46,8 +54,20 @@
                     </RadialGradientBrush>
                 </Grid.Background>
 
-                <!-- Exploding Gold Sparkles -->
+                <!-- Exploding Celebration Sparkles -->
                 <Canvas x:Name="GoldSparkCanvas" IsHitTestVisible="False" ClipToBounds="True"/>
+
+                <!-- Expanding Radial Shockwave Ring -->
+                <Ellipse x:Name="GoldShockwaveRing"
+                         Width="220" Height="220"
+                         Stroke="#FFD700" StrokeThickness="4"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                         IsHitTestVisible="False" Opacity="0"
+                         RenderTransformOrigin="0.5,0.5">
+                    <Ellipse.RenderTransform>
+                        <ScaleTransform x:Name="GoldShockwaveScale" ScaleX="0.2" ScaleY="0.2"/>
+                    </Ellipse.RenderTransform>
+                </Ellipse>
 
                 <!-- Rotating Radiant Golden Halo -->
                 <Grid Width="420" Height="420" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Opacity="0.32">
@@ -89,7 +109,10 @@
                         </LinearGradientBrush>
                     </Border.Background>
                     <Border.RenderTransform>
-                        <ScaleTransform x:Name="GoldCardScale" ScaleX="1" ScaleY="1"/>
+                        <TransformGroup>
+                            <ScaleTransform x:Name="GoldCardScale" ScaleX="1" ScaleY="1"/>
+                            <TranslateTransform x:Name="GoldCardShake" X="0" Y="0"/>
+                        </TransformGroup>
                     </Border.RenderTransform>
                     <StackPanel HorizontalAlignment="Center">
                         <Border Background="#33FFFFFF" BorderBrush="#88FFFFFF" BorderThickness="1" CornerRadius="14" Padding="14,4" HorizontalAlignment="Center" Margin="0,0,0,12">
@@ -153,6 +176,11 @@
                                 Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVis}}"
                                 Padding="10,4" FontSize="11" Margin="0,0,10,0"
                                 ToolTip="{Binding UpdateStatusText}"/>
+                        <TextBlock Text="Vol" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <Slider Minimum="0.0" Maximum="1.0" Value="{Binding AudioVolume, Mode=TwoWay}"
+                                Width="58" VerticalAlignment="Center" Margin="0,0,4,0"
+                                ToolTip="Adjust master minigame &amp; drop sound volume"/>
+                        <TextBlock Text="{Binding AudioVolumePercentText}" FontSize="10.5" Foreground="{DynamicResource AccentGold}" Width="30" VerticalAlignment="Center" Margin="0,0,8,0"/>
                         <TextBlock Text="Opacity" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                         <Slider Minimum="0.55" Maximum="1.0" Value="{Binding OverlayOpacity, Mode=TwoWay}"
                                 Width="76" VerticalAlignment="Center" Margin="0,0,5,0"
@@ -1965,9 +1993,9 @@
                                     </StackPanel>
 
                                     <!-- Game Selector Menu -->
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Minigames" FontSize="15.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                        <Button Content="Case Simulator" Command="{Binding SelectMinigameViewCommand}" CommandParameter="CaseSim" Padding="12,5" FontSize="11.5" Margin="0,0,6,0">
+                                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Minigames" FontSize="15.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,10,4"/>
+                                        <Button Content="Case Sim" Command="{Binding SelectMinigameViewCommand}" CommandParameter="CaseSim" Padding="10,4" FontSize="11" Margin="0,0,5,4">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                     <Style.Triggers>
@@ -1981,7 +2009,63 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
-                                        <Button Content="Vault Coin Flip (2×)" Command="{Binding SelectMinigameViewCommand}" CommandParameter="CoinFlip" Padding="12,5" FontSize="11.5" Margin="0,0,6,0">
+                                        <Button Content="Plinko" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Plinko" Padding="10,4" FontSize="11" Margin="0,0,5,4">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsPlinkoViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="Blackjack" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Blackjack" Padding="10,4" FontSize="11" Margin="0,0,5,4">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsBlackjackViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="Slots" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Slots" Padding="10,4" FontSize="11" Margin="0,0,5,4">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSlotsViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="Item Upgrader" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Upgrader" Padding="10,4" FontSize="11" Margin="0,0,5,4">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsUpgraderViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="Coin Flip" Command="{Binding SelectMinigameViewCommand}" CommandParameter="CoinFlip" Padding="10,4" FontSize="11" Margin="0,0,5,4">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                     <Style.Triggers>
@@ -1995,7 +2079,7 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
-                                        <Button Content="{Binding InventoryCountBadge}" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Inventory" Padding="12,5" FontSize="11.5">
+                                        <Button Content="{Binding InventoryCountBadge}" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Inventory" Padding="10,4" FontSize="11" Margin="0,0,0,4">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                     <Style.Triggers>
@@ -2009,7 +2093,7 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
-                                    </StackPanel>
+                                    </WrapPanel>
                                 </DockPanel>
 
                                 <!-- Shared Persistent Stats KPI Strip -->
@@ -2386,6 +2470,292 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- ==================== VIEW 4: PLINKO ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsPlinkoViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Plinko — 8-Row Peg Board" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
+                                <TextBlock Text="Drop a ball through 8 rows of pegs into edge multiplier buckets up to 25×!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,10"/>
+
+                                <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
+                                    <TextBlock Text="Wager ($):" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                    <TextBox Text="{Binding PlinkoWagerText, UpdateSourceTrigger=PropertyChanged}" Width="95" Margin="0,0,12,4"/>
+                                    <TextBlock Text="Risk:" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                    <ComboBox ItemsSource="{Binding PlinkoRiskModes}" SelectedItem="{Binding SelectedPlinkoRisk}" Width="105" Margin="0,0,12,4"/>
+                                    <Button Content="Drop Ball" Command="{Binding DropPlinkoBallCommand}" Style="{StaticResource PrimaryButton}" Padding="18,6" FontWeight="Bold" Margin="0,0,0,4"/>
+                                </WrapPanel>
+
+                                <Border Background="#0B0D13" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1.5" CornerRadius="8" Padding="12" Margin="0,0,0,10">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Canvas Width="420" Height="205">
+                                            <TextBlock Text="•   •   •" Foreground="#475569" FontSize="14" Canvas.Left="184" Canvas.Top="24"/>
+                                            <TextBlock Text="•   •   •   •" Foreground="#475569" FontSize="14" Canvas.Left="168" Canvas.Top="48"/>
+                                            <TextBlock Text="•   •   •   •   •" Foreground="#475569" FontSize="14" Canvas.Left="152" Canvas.Top="72"/>
+                                            <TextBlock Text="•   •   •   •   •   •" Foreground="#475569" FontSize="14" Canvas.Left="136" Canvas.Top="96"/>
+                                            <TextBlock Text="•   •   •   •   •   •   •" Foreground="#475569" FontSize="14" Canvas.Left="120" Canvas.Top="120"/>
+                                            <TextBlock Text="•   •   •   •   •   •   •   •" Foreground="#475569" FontSize="14" Canvas.Left="104" Canvas.Top="144"/>
+                                            <TextBlock Text="•   •   •   •   •   •   •   •   •" Foreground="#475569" FontSize="14" Canvas.Left="88" Canvas.Top="168"/>
+
+                                            <Ellipse Width="16" Height="16" Fill="#FFD700" Stroke="#FFFFFF" StrokeThickness="1.5"
+                                                     Canvas.Left="{Binding PlinkoBallX}" Canvas.Top="{Binding PlinkoBallY}"
+                                                     Visibility="{Binding IsPlinkoBallVisible, Converter={StaticResource BoolToVis}}"/>
+                                        </Canvas>
+                                        <Border Background="{DynamicResource CraftSubPanelBg}" CornerRadius="5" Padding="10,5" Margin="0,4,0,0">
+                                            <TextBlock Text="{Binding PlinkoBucketsSummary}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" HorizontalAlignment="Center"/>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding PlinkoStatusColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="12,8">
+                                    <TextBlock Text="{Binding PlinkoStatusText}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ==================== VIEW 5: BLACKJACK ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsBlackjackViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Blackjack — Classic 21 (3:2 Payout)" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
+                                <TextBlock Text="Beat the dealer without busting over 21. Dealer stands on 17." FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,10"/>
+
+                                <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
+                                    <TextBlock Text="Wager ($):" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                    <TextBox Text="{Binding BlackjackWagerText, UpdateSourceTrigger=PropertyChanged}" Width="105" Margin="0,0,10,4"/>
+                                    <Button Content="Deal" Command="{Binding DealBlackjackCommand}" Style="{StaticResource PrimaryButton}" Padding="16,6" FontWeight="Bold" Margin="0,0,6,4"/>
+                                    <Button Content="Hit" Command="{Binding HitBlackjackCommand}" Padding="14,6" Margin="0,0,6,4"/>
+                                    <Button Content="Stand" Command="{Binding StandBlackjackCommand}" Padding="14,6" Margin="0,0,6,4"/>
+                                    <Button Content="Double Down" Command="{Binding DoubleDownBlackjackCommand}" Padding="14,6" Margin="0,0,0,4"/>
+                                </WrapPanel>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Background="#0D1912" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,6,0">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding DealerScoreText}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{Binding DealerCardsDisplay}" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" Background="#0D1912" BorderBrush="{DynamicResource AccentGold}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="6,0,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding PlayerScoreText}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource SuccessGreen}" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{Binding PlayerCardsDisplay}" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding BlackjackStatusColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="12,8">
+                                    <TextBlock Text="{Binding BlackjackStatusText}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ==================== VIEW 6: SLOTS ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsSlotsViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Mirror Slots — Up to 50× Jackpot" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
+                                <TextBlock Text="Match 3 symbols for huge multipliers (7️⃣7️⃣7️⃣ = 50×, 🪞🪞🪞 = 25×, 💎💎💎 = 15×) or any pair for 1.8×!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,12"/>
+
+                                <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
+                                    <TextBlock Text="Wager ($):" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                    <TextBox Text="{Binding SlotsWagerText, UpdateSourceTrigger=PropertyChanged}" Width="105" Margin="0,0,10,4"/>
+                                    <Button Content="SPIN SLOTS" Command="{Binding SpinSlotsCommand}" Style="{StaticResource PrimaryButton}" Padding="22,7" FontSize="13" FontWeight="Bold" Margin="0,0,0,4"/>
+                                </WrapPanel>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,14">
+                                    <Border Width="110" Height="110" Background="#0B0D13" BorderBrush="#FFD700" BorderThickness="2" CornerRadius="10" Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding SlotReel1}" FontSize="48" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <Border Width="110" Height="110" Background="#0B0D13" BorderBrush="#FFD700" BorderThickness="2" CornerRadius="10" Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding SlotReel2}" FontSize="48" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <Border Width="110" Height="110" Background="#0B0D13" BorderBrush="#FFD700" BorderThickness="2" CornerRadius="10">
+                                        <TextBlock Text="{Binding SlotReel3}" FontSize="48" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding SlotsStatusColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="12,8">
+                                    <TextBlock Text="{Binding SlotsStatusText}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ==================== VIEW 7: ITEM UPGRADER (GAMBLE ITEMS FOR BETTER ITEMS) ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsUpgraderViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Item Upgrader — Gamble Your Items for Rarer Drops" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
+                                <TextBlock Text="Stake any item from your Inventory to roll for a much higher-value item or special variant. Lose and the staked item is destroyed!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,12"/>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.8*"/>
+                                        <ColumnDefinition Width="1.2*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                        <TextBlock Text="SELECT ITEM FROM INVENTORY" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                        <ComboBox ItemsSource="{Binding CaseInventory}" SelectedItem="{Binding SelectedUpgraderItem}" DisplayMemberPath="DisplayTitle" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                        <TextBlock Text="TARGET MULTIPLIER" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                        <ComboBox ItemsSource="{Binding UpgraderMultipliers}" SelectedItem="{Binding SelectedUpgraderMultiplier}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Content="ROLL UPGRADE" Command="{Binding RollItemUpgradeCommand}" Style="{StaticResource PrimaryButton}"
+                                            VerticalAlignment="Bottom" Padding="18,7" FontSize="12.5" FontWeight="Bold"/>
+                                </Grid>
+
+                                <TextBlock Text="{Binding UpgraderTargetSummary}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentLavender}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding UpgraderRollMeter}" Height="12" Foreground="{DynamicResource AccentGold}" Background="{DynamicResource CraftSubPanelBg}" BorderThickness="0" Margin="0,0,0,10"/>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding UpgraderResultColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="12,9">
+                                    <TextBlock Text="{Binding UpgraderResultHeadline}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- 6c. Profile, Trophy Showcase & Prestige Title Shop -->
+            <TabItem Header="Profile">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                    <StackPanel Margin="4,8,4,16">
+
+                        <!-- Profile Hero Banner -->
+                        <Border Style="{StaticResource CardBorder}" Padding="18,16" Margin="0,0,0,12">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                    <Border Background="#132A1E" BorderBrush="{DynamicResource SuccessGreen}" BorderThickness="1.5" CornerRadius="8" Padding="14,6" Margin="0,0,0,6">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="WALLET  " FontSize="10" FontWeight="Bold" Foreground="{DynamicResource SuccessGreen}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding WalletBalanceDisplay}" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock Text="{Binding CaseOpenedKpi}" FontSize="11" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="{Binding CaseGoldsKpi}" FontSize="11.5" FontWeight="Bold" Foreground="#FFD700" HorizontalAlignment="Right"/>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="68" Height="68" CornerRadius="34" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding ProfileAvatarAccentHex}" BorderThickness="2.5" Margin="0,0,16,0">
+                                        <TextBlock Text="{Binding ProfileAvatarBadge}" FontSize="30" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding ProfileDisplayName}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding EquippedTitleColorHex}" BorderThickness="1.2" CornerRadius="10" Padding="10,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding EquippedTitleDisplay}" FontSize="11.5" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding ProfileTagline}" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Trophy Showcase: Top 6 Highest-Rarity Unboxed Items -->
+                        <Border Style="{StaticResource CardBorder}" Padding="14,12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Trophy Showcase — Highest Rarity Pulls" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,2"/>
+                                <TextBlock Text="Automatically displays your rarest MetaBreak, Holographic, Shiny, and Gold items from your Inventory." FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,10"/>
+                                <ItemsControl ItemsSource="{Binding ProfileTopTrophies}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Width="185" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding VariantAccentHex}" BorderThickness="1.5" CornerRadius="8" Padding="10,8" Margin="0,0,8,8">
+                                                <StackPanel>
+                                                    <Border Background="{Binding VariantAccentHex}" CornerRadius="4" Padding="6,1" HorizontalAlignment="Left" Margin="0,0,0,5"
+                                                            Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="{Binding VariantBadge}" FontSize="9" FontWeight="Bold" Foreground="#0B0D13"/>
+                                                    </Border>
+                                                    <Image Source="{Binding ImageUrl}" Height="68" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,0,6"
+                                                           Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"/>
+                                                    <TextBlock Text="{Binding DisplayTitle}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding FloatDisplay}" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                                    <TextBlock Text="{Binding ValueDisplay}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Bottom 2 Columns: Profile Customizer + Expensive Prestige Title Shop -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="1.4*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Customize Profile -->
+                            <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="14,12" Margin="0,0,6,0" VerticalAlignment="Top">
+                                <StackPanel>
+                                    <TextBlock Text="Customize Profile" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,8"/>
+
+                                    <TextBlock Text="Display Name" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                                    <TextBox Text="{Binding ProfileDisplayName, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8"/>
+
+                                    <TextBlock Text="Tagline / Bio" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                                    <TextBox Text="{Binding ProfileTagline, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8"/>
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                            <TextBlock Text="Avatar Icon" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                                            <ComboBox ItemsSource="{Binding ProfileAvatarOptions}" SelectedItem="{Binding ProfileAvatarBadge}" Margin="0,3,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="6,0,0,0">
+                                            <TextBlock Text="Ring Accent" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                                            <ComboBox ItemsSource="{Binding ProfileAccentOptions}" SelectedItem="{Binding ProfileAvatarAccentHex}" Margin="0,3,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Button Content="Save Profile" Command="{Binding SaveProfileCustomizationCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Padding="14,5"/>
+                                    <TextBlock Text="{Binding ProfileShopStatus}" FontSize="11" Foreground="{DynamicResource SuccessGreen}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Prestige Title Shop -->
+                            <Border Grid.Column="1" Style="{StaticResource CardBorder}" Padding="14,12" Margin="6,0,0,0" VerticalAlignment="Top">
+                                <StackPanel>
+                                    <TextBlock Text="Prestige Title Shop" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,2"/>
+                                    <TextBlock Text="Spend your Minigames Wallet to unlock rare permanent titles displayed on your Profile." FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,8"/>
+                                    <ItemsControl ItemsSource="{Binding PrestigeTitleShopItems}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding ColorHex}" BorderThickness="2,1,1,1" CornerRadius="6" Padding="10,7" Margin="0,0,0,6">
+                                                    <DockPanel>
+                                                        <Button DockPanel.Dock="Right"
+                                                                Content="{Binding ActionButtonLabel}"
+                                                                Command="{Binding DataContext.BuyOrEquipTitleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                CommandParameter="{Binding}"
+                                                                Padding="10,4" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="Bold" Foreground="{Binding ColorHex}"/>
+                                                            <TextBlock Text="{Binding Description}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -2429,12 +2799,16 @@
                                     <TabItem Header="Animation Previews">
                                         <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="11,10" Margin="0,4,0,0">
                                             <StackPanel>
-                                                <TextBlock Text="Rare Drop Celebration Previews" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,3"/>
-                                                <TextBlock Text="Preview each drop celebration overlay and sound effect (Gold 0.26%, Shiny 2.5%, Holographic 0.8%)." FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                                <TextBlock Text="Rare Drop &amp; Variant Celebration Previews" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,3"/>
+                                                <TextBlock Text="Preview every impact-frame celebration overlay and synthesized sound effect." FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                                 <WrapPanel>
-                                                    <Button Content="Preview Gold ★" Command="{Binding PreviewGoldDropAnimationCommand}" Style="{StaticResource PrimaryButton}" Padding="11,4" FontSize="11" Margin="0,0,6,4"/>
-                                                    <Button Content="Preview Shiny ✨" Command="{Binding PreviewShinyDropAnimationCommand}" Padding="11,4" FontSize="11" Margin="0,0,6,4"/>
-                                                    <Button Content="Preview Holographic 🌈" Command="{Binding PreviewHoloDropAnimationCommand}" Padding="11,4" FontSize="11" Margin="0,0,0,4"/>
+                                                    <Button Content="Gold ★" Command="{Binding PreviewGoldDropAnimationCommand}" Style="{StaticResource PrimaryButton}" Padding="10,4" FontSize="11" Margin="0,0,5,5"/>
+                                                    <Button Content="Glitter ✦" Command="{Binding PreviewGlitterDropAnimationCommand}" Padding="10,4" FontSize="11" Margin="0,0,5,5"/>
+                                                    <Button Content="Shiny ✨" Command="{Binding PreviewShinyDropAnimationCommand}" Padding="10,4" FontSize="11" Margin="0,0,5,5"/>
+                                                    <Button Content="Foil 🥈" Command="{Binding PreviewFoilDropAnimationCommand}" Padding="10,4" FontSize="11" Margin="0,0,5,5"/>
+                                                    <Button Content="Pearlescent 🦪" Command="{Binding PreviewPearlescentDropAnimationCommand}" Padding="10,4" FontSize="11" Margin="0,0,5,5"/>
+                                                    <Button Content="Holographic 🌈" Command="{Binding PreviewHoloDropAnimationCommand}" Padding="10,4" FontSize="11" Margin="0,0,5,5"/>
+                                                    <Button Content="⚡ METABREAK" Command="{Binding PreviewMetaBreakDropAnimationCommand}" Background="#5A0B24" BorderBrush="#FF1E56" Foreground="#FFFFFF" FontWeight="Bold" Padding="11,4" FontSize="11" Margin="0,0,0,5"/>
                                                 </WrapPanel>
                                             </StackPanel>
                                         </Border>

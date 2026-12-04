@@ -12,8 +12,12 @@ public enum CaseItemRarity
 public enum CaseItemVariant
 {
     Normal = 0,
-    Shiny = 1,        // 2.5% chance — 2.25x value, electric cyan shimmer
-    Holographic = 2   // 0.8% chance — 4.5x value, prismatic rainbow glow
+    Glitter = 1,      // 3.50% — 1.8x value, sparkling rose-gold glitter
+    Shiny = 2,        // 2.20% — 2.4x value, electric diamond cyan
+    Foil = 3,         // 1.40% — 3.2x value, liquid silver-chrome foil
+    Pearlescent = 4,  // 0.90% — 4.2x value, pastel opal iridescence
+    Holographic = 5,  // 0.50% — 6.0x value, vivid prismatic neon rainbow
+    MetaBreak = 6     // 0.12% — 15.0x value, HIGHEST RARITY reality-shatter overload
 }
 
 public sealed record CaseItemDefinition(
@@ -53,21 +57,33 @@ public sealed record CaseRolledItem(
     CaseItemVariant Variant = CaseItemVariant.Normal)
 {
     public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
+    public bool IsGlitter => Variant == CaseItemVariant.Glitter;
     public bool IsShiny => Variant == CaseItemVariant.Shiny;
+    public bool IsFoil => Variant == CaseItemVariant.Foil;
+    public bool IsPearlescent => Variant == CaseItemVariant.Pearlescent;
     public bool IsHolographic => Variant == CaseItemVariant.Holographic;
+    public bool IsMetaBreak => Variant == CaseItemVariant.MetaBreak;
     public bool HasSpecialVariant => Variant != CaseItemVariant.Normal;
 
     public string VariantBadge => Variant switch
     {
+        CaseItemVariant.MetaBreak => "⚡ METABREAK",
         CaseItemVariant.Holographic => "🌈 HOLO",
+        CaseItemVariant.Pearlescent => "🦪 PEARL",
+        CaseItemVariant.Foil => "🥈 FOIL",
         CaseItemVariant.Shiny => "✨ SHINY",
+        CaseItemVariant.Glitter => "✦ GLITTER",
         _ => string.Empty
     };
 
     public string VariantAccentHex => Variant switch
     {
+        CaseItemVariant.MetaBreak => "#FF1E56",
         CaseItemVariant.Holographic => "#F472B6",
+        CaseItemVariant.Pearlescent => "#C4B5FD",
+        CaseItemVariant.Foil => "#E2E8F0",
         CaseItemVariant.Shiny => "#38BDF8",
+        CaseItemVariant.Glitter => "#FDA4AF",
         _ => RarityColorHex
     };
 
@@ -96,14 +112,19 @@ public sealed record CaseRolledItem(
             var st = IsStatTrak ? "StatTrak™ " : string.Empty;
             var v = Variant switch
             {
+                CaseItemVariant.MetaBreak => "[⚡ METABREAK] ",
                 CaseItemVariant.Holographic => "[HOLO] ",
+                CaseItemVariant.Pearlescent => "[PEARL] ",
+                CaseItemVariant.Foil => "[FOIL] ",
                 CaseItemVariant.Shiny => "[SHINY] ",
+                CaseItemVariant.Glitter => "[GLITTER] ",
                 _ => string.Empty
             };
             return $"{v}{st}{Item.FullName}";
         }
     }
 
+    public int RarityRankScore => ((int)Variant * 100) + ((int)Item.Rarity * 15);
     public string FloatDisplay => $"{WearShort} · {FloatValue:0.0000}";
     public string ValueDisplay => $"${ValueUsd:N2}";
 }
@@ -120,28 +141,38 @@ public sealed record CaseReelCard(
     CaseItemVariant Variant = CaseItemVariant.Normal)
 {
     public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
-    public bool IsShiny => Variant == CaseItemVariant.Shiny;
-    public bool IsHolographic => Variant == CaseItemVariant.Holographic;
     public bool HasSpecialVariant => Variant != CaseItemVariant.Normal;
 
     public string VariantBadge => Variant switch
     {
+        CaseItemVariant.MetaBreak => "METABREAK",
         CaseItemVariant.Holographic => "HOLO",
+        CaseItemVariant.Pearlescent => "PEARL",
+        CaseItemVariant.Foil => "FOIL",
         CaseItemVariant.Shiny => "SHINY",
+        CaseItemVariant.Glitter => "GLITTER",
         _ => string.Empty
     };
 
     public string CardBorderHex => Variant switch
     {
+        CaseItemVariant.MetaBreak => "#FF1E56",
         CaseItemVariant.Holographic => "#F472B6",
+        CaseItemVariant.Pearlescent => "#C4B5FD",
+        CaseItemVariant.Foil => "#E2E8F0",
         CaseItemVariant.Shiny => "#38BDF8",
+        CaseItemVariant.Glitter => "#FDA4AF",
         _ => RarityColorHex
     };
 
     public string CardBackgroundHex => Variant switch
     {
+        CaseItemVariant.MetaBreak => "#2D0818",
         CaseItemVariant.Holographic => "#24132C",
+        CaseItemVariant.Pearlescent => "#1E1B33",
+        CaseItemVariant.Foil => "#1E242E",
         CaseItemVariant.Shiny => "#102332",
+        CaseItemVariant.Glitter => "#2A1722",
         _ => "#151822"
     };
 }
@@ -152,6 +183,33 @@ public sealed record CaseSpinResult(
     int WinnerIndex,
     double SubCardOffsetFraction);
 
+public sealed record ProfileTitleDefinition(
+    string Id,
+    string Title,
+    double PriceUsd,
+    string ColorHex,
+    string Description)
+{
+    public string PriceDisplay => PriceUsd <= 0 ? "FREE" : $"${PriceUsd:N0}";
+}
+
+public sealed record UserProfileState(
+    string DisplayName,
+    string Tagline,
+    string AvatarBadge,
+    string AvatarAccentHex,
+    string EquippedTitleId,
+    List<string> OwnedTitleIds)
+{
+    public static UserProfileState Default() => new(
+        "Exile",
+        "Chasing Mirrors & MetaBreaks in Wraeclast",
+        "⚔",
+        "#F59E0B",
+        "exile",
+        ["exile"]);
+}
+
 public sealed record CaseSimPersistentState(
     int CasesOpenedCount,
     int GoldsHitCount,
@@ -159,4 +217,5 @@ public sealed record CaseSimPersistentState(
     double SoldProceedsUsd,
     string? LastSelectedCaseId,
     List<CaseRolledItem> Inventory,
-    double? WalletBalanceUsd = null);
+    double? WalletBalanceUsd = null,
+    UserProfileState? Profile = null);
