@@ -3294,6 +3294,47 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Profile Inventory Screen -->
+                        <Border Style="{StaticResource CardBorder}" Padding="14,12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button Content="Sell Blues &amp; Purples" Command="{Binding SellLowTierCaseItemsCommand}" Padding="9,4" FontSize="10.5" Margin="0,0,6,0"/>
+                                        <Button Content="Sell All" Command="{Binding SellAllCaseItemsCommand}" Padding="9,4" FontSize="10.5"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="Profile Inventory — Top Valued Items" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
+                                        <TextBlock Text="{Binding ProfileInventorySummaryText}" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <ItemsControl ItemsSource="{Binding ProfileInventoryItems}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Width="166" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding VariantAccentHex}" BorderThickness="1.5" CornerRadius="7" Padding="8,7" Margin="0,0,7,7">
+                                                <StackPanel>
+                                                    <Border Background="{Binding VariantAccentHex}" CornerRadius="3" Padding="5,1" HorizontalAlignment="Left" Margin="0,0,0,4"
+                                                            Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="{Binding VariantBadge}" FontSize="8" FontWeight="Bold" Foreground="#0B0D13"/>
+                                                    </Border>
+                                                    <Image svc:CaseImageCache.AsyncSource="{Binding ImageUrl}" Height="52" Stretch="Uniform" RenderOptions.BitmapScalingMode="Linear" Margin="0,0,0,4"
+                                                           Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"/>
+                                                    <TextBlock Text="{Binding DisplayTitle}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                    <DockPanel Margin="0,3,0,0">
+                                                        <Button DockPanel.Dock="Right" Content="Sell" Command="{Binding DataContext.SellCaseItemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                CommandParameter="{Binding}" Padding="7,1.5" FontSize="9.5"/>
+                                                        <TextBlock Text="{Binding ValueDisplay}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
+                                                    </DockPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Bottom 2 Columns: Profile Customizer + Expensive Prestige Title Shop -->
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -3389,6 +3430,50 @@
                                         <TextBlock Text="{Binding AscensionStatusBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="#38E8FF" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
+
+                                <!-- Active Buffs Culmination Dashboard -->
+                                <Border Background="#121724" BorderBrush="#38E8FF" BorderThickness="1" CornerRadius="8" Padding="11,9" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="ACTIVE BUFFS CULMINATION (RPG UPGRADES + ASCENSION + MEMORY LUCK)" FontSize="9.5" FontWeight="Bold" Foreground="#38E8FF" Margin="0,0,0,6"/>
+                                        <UniformGrid Columns="5">
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="#4ADE80" BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,0,6,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="TOTAL CASE LUCK" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                                    <TextBlock Text="{Binding BuffTotalLuckText}" FontSize="15" FontWeight="Bold" Foreground="#4ADE80"/>
+                                                    <TextBlock Text="{Binding BuffTotalLuckBreakdown}" FontSize="8.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="#F472B6" BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,0,6,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="VARIANT POWER" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                                    <TextBlock Text="{Binding BuffVariantPowerText}" FontSize="14" FontWeight="Bold" Foreground="#F472B6"/>
+                                                    <TextBlock Text="Rare &amp; Multi-Variants" FontSize="8.5" Foreground="{DynamicResource TextMuted}"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="#FFD700" BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,0,6,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="ITEM SELL BONUS" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                                    <TextBlock Text="{Binding BuffSellValueText}" FontSize="14" FontWeight="Bold" Foreground="#FFD700"/>
+                                                    <TextBlock Text="Applied on all sales" FontSize="8.5" Foreground="{DynamicResource TextMuted}"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,0,6,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="CASE DISCOUNT" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                                    <TextBlock Text="{Binding BuffCaseDiscountText}" FontSize="14" FontWeight="Bold" Foreground="#38BDF8"/>
+                                                    <TextBlock Text="Cheaper case opens" FontSize="8.5" Foreground="{DynamicResource TextMuted}"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="#A855F7" BorderThickness="1" CornerRadius="6" Padding="8,5">
+                                                <StackPanel>
+                                                    <TextBlock Text="MINIGAME PAYOUTS" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                                    <TextBlock Text="{Binding BuffMinigamePayoutText}" FontSize="14" FontWeight="Bold" Foreground="#A855F7"/>
+                                                    <TextBlock Text="Plinko &amp; Coin Flip" FontSize="8.5" Foreground="{DynamicResource TextMuted}"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </UniformGrid>
+                                    </StackPanel>
+                                </Border>
 
                                 <ItemsControl ItemsSource="{Binding RpgUpgradeItems}">
                                     <ItemsControl.ItemsPanel>

@@ -178,6 +178,7 @@ public sealed partial class MainViewModel
 
         IsLuckBoostActive = true;
         LuckBoostBadgeText = $"🍀 LUCK BOOST {_activeLuckMultiplier:0.0}× ({rem.Minutes:00}:{rem.Seconds:00})";
+        RefreshActiveBuffsSummary();
     }
 
     [RelayCommand]
@@ -1195,9 +1196,19 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _canAscendNow;
     [ObservableProperty] private string _rpgUpgradeStatusText = "Buy incremental upgrades to power up your luck, sell prices, discounts & payouts. Max all 5 to Ascend (+0.5× permanent luck & exclusive title, up to 10×)!";
 
+    // Active Buffs Culmination Dashboard (Profile Tab)
+    [ObservableProperty] private string _buffTotalLuckText = "1.00×";
+    [ObservableProperty] private string _buffTotalLuckBreakdown = "Base 1.00×";
+    [ObservableProperty] private string _buffVariantPowerText = "1.00× (+0%)";
+    [ObservableProperty] private string _buffSellValueText = "1.00× (+0%)";
+    [ObservableProperty] private string _buffCaseDiscountText = "0% Off";
+    [ObservableProperty] private string _buffMinigamePayoutText = "1.00× (+0%)";
+    [ObservableProperty] private string _profileInventorySummaryText = "0 items · Total Value: $0.00";
+
     public IReadOnlyList<string> LeaderboardSortOptions { get; } = ["Net Worth", "Wallet", "Cases Opened", "★ Golds"];
 
     public ObservableCollection<CaseRolledItem> ProfileTopTrophies { get; } = [];
+    public ObservableCollection<CaseRolledItem> ProfileInventoryItems { get; } = [];
     public ObservableCollection<ProfileTitleItemVm> PrestigeTitleShopItems { get; } = [];
     public ObservableCollection<LeaderboardRowVm> FriendsLeaderboard { get; } = [];
     public ObservableCollection<RpgUpgradeItemVm> RpgUpgradeItems { get; } = [];
@@ -1318,7 +1329,35 @@ public sealed partial class MainViewModel
         AscensionButtonLabel = asc >= RpgUpgradeState.MaxAscensionLevel
             ? "MAX ASCENSION X REACHED 👑"
             : (CanAscendNow ? $"⚡ ASCEND TO PRESTIGE {asc + 1} (+0.5× Permanent Luck & Title)" : "ASCEND (Max all 5 upgrades to Lv 5 first)");
+        RefreshActiveBuffsSummary();
         UpdateCaseSpinButtonLabel();
+    }
+
+    private void RefreshActiveBuffsSummary()
+    {
+        double memBoost = GetActiveLuckMultiplier();
+        double charmBonus = _rpgUpgrades.LuckLevel * 0.12;
+        double ascBonus = _rpgUpgrades.AscensionLevel * 0.50;
+        double totalLuck = Math.Round(memBoost + charmBonus + ascBonus, 2);
+
+        BuffTotalLuckText = $"{totalLuck:0.00}×";
+        var parts = new List<string> { "Base 1.00×" };
+        if (charmBonus > 0) parts.Add($"Charm +{charmBonus:0.00}×");
+        if (ascBonus > 0) parts.Add($"Ascension +{ascBonus:0.00}×");
+        if (memBoost > 1.0) parts.Add($"Memory +{memBoost - 1.0:0.00}×");
+        BuffTotalLuckBreakdown = string.Join(" · ", parts);
+
+        double varMult = _rpgUpgrades.VariantLuckMultiplier;
+        BuffVariantPowerText = $"{varMult:0.00}× (+{Math.Round((varMult - 1.0) * 100):0}%)";
+
+        double sellMult = _rpgUpgrades.SellValueMultiplier;
+        BuffSellValueText = $"{sellMult:0.00}× (+{Math.Round((sellMult - 1.0) * 100):0}%)";
+
+        int discPct = _rpgUpgrades.DiscountLevel * 5;
+        BuffCaseDiscountText = discPct > 0 ? $"-{discPct}% Cost" : "0% Off";
+
+        double payMult = _rpgUpgrades.MinigamePayoutMultiplier;
+        BuffMinigamePayoutText = $"{payMult:0.00}× (+{Math.Round((payMult - 1.0) * 100):0}%)";
     }
 
     [RelayCommand]
@@ -1647,6 +1686,15 @@ public sealed partial class MainViewModel
             .Take(6);
         foreach (var item in top)
             ProfileTopTrophies.Add(item);
+
+        ProfileInventoryItems.Clear();
+        foreach (var item in CaseInventory.OrderByDescending(i => i.ValueUsd).Take(30))
+            ProfileInventoryItems.Add(item);
+
+        double invTotal = CaseInventory.Sum(i => i.ValueUsd);
+        ProfileInventorySummaryText = CaseInventory.Count > 30
+            ? $"Showing top 30 of {CaseInventory.Count:N0} items · Total Inventory Value: ${invTotal:N2}"
+            : $"{CaseInventory.Count:N0} items · Total Inventory Value: ${invTotal:N2}";
     }
 
     private void RefreshTitleShop()

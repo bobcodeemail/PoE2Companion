@@ -195,12 +195,14 @@ public static class CaseSkinImageCatalog
         var combined = $"{weapon} {skinName}";
 
         // 1. Dedicated bespoke icons for all 10 new crates (matched FIRST so they NEVER cross-match CS/PoE/Minecraft!)
-        // PC Components Crate (GPU / CPU / RAM)
+        // PC Components Crate (Real Wikimedia Commons GPU / CPU / RAM photos!)
         if (weapon.Contains("GPU", StringComparison.OrdinalIgnoreCase))
             return combined.Contains("5090", StringComparison.OrdinalIgnoreCase) || combined.Contains("5080", StringComparison.OrdinalIgnoreCase) || combined.Contains("4090", StringComparison.OrdinalIgnoreCase)
-                ? Pack + "Pc_Gpu5090.png" : Pack + "Pc_GpuMid.png";
-        if (weapon.Contains("CPU", StringComparison.OrdinalIgnoreCase)) return Pack + "Pc_CpuX3d.png";
-        if (weapon.Contains("RAM", StringComparison.OrdinalIgnoreCase)) return Pack + "Pc_RamDdr5.png";
+                ? Pack + "PcReal_Gpu5090.png" : Pack + "PcReal_GpuMid.png";
+        if (weapon.Contains("CPU", StringComparison.OrdinalIgnoreCase))
+            return combined.Contains("Intel", StringComparison.OrdinalIgnoreCase) ? Pack + "PcReal_CpuIntel.png" : Pack + "PcReal_CpuAmd.png";
+        if (weapon.Contains("RAM", StringComparison.OrdinalIgnoreCase))
+            return combined.Contains("DDR5", StringComparison.OrdinalIgnoreCase) ? Pack + "PcReal_RamDdr5.png" : Pack + "PcReal_RamDdr4.png";
 
         // R6 Siege Alpha Pack
         if (weapon.Contains("Black Ice", StringComparison.OrdinalIgnoreCase) || skinName.Contains("Black Ice", StringComparison.OrdinalIgnoreCase))
