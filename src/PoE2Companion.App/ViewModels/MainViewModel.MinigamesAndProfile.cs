@@ -1196,6 +1196,14 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _canAscendNow;
     [ObservableProperty] private string _rpgUpgradeStatusText = "Buy incremental upgrades to power up your luck, sell prices, discounts & payouts. Max all 5 to Ascend (+0.5× permanent luck & exclusive title, up to 10×)!";
 
+    // Ascension Confirmation & 50/50 Inventory Coinflip Modal
+    [ObservableProperty] private bool _isAscensionModalOpen;
+    [ObservableProperty] private string _ascensionModalHeadline = "⚡  ASCENSION PRESTIGE  ⚡";
+    [ObservableProperty] private string _ascensionModalSummary = string.Empty;
+    [ObservableProperty] private string _ascensionModalResultText = string.Empty;
+    [ObservableProperty] private bool _ascensionModalFlipping;
+    [ObservableProperty] private bool _ascensionModalDone;
+
     // Active Buffs Culmination Dashboard (Profile Tab)
     [ObservableProperty] private string _buffTotalLuckText = "1.00×";
     [ObservableProperty] private string _buffTotalLuckBreakdown = "Base 1.00×";
@@ -1400,13 +1408,95 @@ public sealed partial class MainViewModel
         }
 
         int nextAsc = _rpgUpgrades.AscensionLevel + 1;
+        var ascTitle = CaseSimulatorService.GetAscensionTitle(nextAsc);
+        double invVal = CaseInventory.Sum(i => i.ValueUsd);
+
+        AscensionModalHeadline = $"⚡  ASCEND TO PRESTIGE {nextAsc}  ⚡";
+        AscensionModalSummary =
+            $"Ascending unlocks '{ascTitle.Title}' and grants +{nextAsc * 0.5:0.0}× PERMANENT Luck.\n\n" +
+            $"⚠️  Your Wallet (${_walletBalanceUsd:N2}) and RPG Upgrades will reset to $0.00 / Lv 0.\n" +
+            $"🎒  Your Inventory ({CaseInventory.Count} items · ${invVal:N2}) will ALSO reset — unless you risk a 50/50 Coinflip to KEEP your entire inventory!";
+        AscensionModalResultText = string.Empty;
+        AscensionModalFlipping = false;
+        AscensionModalDone = false;
+        IsAscensionModalOpen = true;
+    }
+
+    [RelayCommand]
+    private async Task AscendWithInventoryCoinflipAsync()
+    {
+        if (!_rpgUpgrades.CanAscend || AscensionModalFlipping || AscensionModalDone)
+            return;
+
+        AscensionModalFlipping = true;
+        AscensionModalResultText = "🪙 Flipping Prestige Coin for your Inventory...";
+        _caseAudio.PlayUnlock();
+        await Task.Delay(1100);
+
+        bool keptInventory = _caseRng.Next(2) == 0;
+        ExecuteAscension(keepInventory: keptInventory);
+        AscensionModalFlipping = false;
+        AscensionModalDone = true;
+
+        int asc = _rpgUpgrades.AscensionLevel;
+        if (keptInventory)
+        {
+            AscensionModalResultText = $"🎉 HEADS! YOU KEPT YOUR ENTIRE INVENTORY ({CaseInventory.Count} items)!\nAscension Prestige {asc} active (+{asc * 0.5:0.0}× Permanent Luck)!";
+            _caseAudio.PlaySlotWin();
+        }
+        else
+        {
+            AscensionModalResultText = $"💀 TAILS! Your Inventory & Wallet were wiped clean.\nAscension Prestige {asc} active (+{asc * 0.5:0.0}× Permanent Luck) — rebuild stronger!";
+        }
+    }
+
+    [RelayCommand]
+    private void AscendResetAll()
+    {
+        if (!_rpgUpgrades.CanAscend || AscensionModalFlipping || AscensionModalDone)
+            return;
+
+        ExecuteAscension(keepInventory: false);
+        AscensionModalDone = true;
+        int asc = _rpgUpgrades.AscensionLevel;
+        AscensionModalResultText = $"⚡ Ascended to Prestige {asc} (+{asc * 0.5:0.0}× Permanent Luck)! Wallet, Upgrades & Inventory reset.";
+        _caseAudio.PlaySlotWin();
+    }
+
+    [RelayCommand]
+    private void CloseAscensionModal()
+    {
+        if (AscensionModalFlipping)
+            return;
+        IsAscensionModalOpen = false;
+        AscensionModalDone = false;
+    }
+
+    private void ExecuteAscension(bool keepInventory)
+    {
+        int nextAsc = _rpgUpgrades.AscensionLevel + 1;
         _rpgUpgrades = new RpgUpgradeState(0, 0, 0, 0, 0, nextAsc);
         var ascTitle = CaseSimulatorService.GetAscensionTitle(nextAsc);
         _ownedTitleIds.Add(ascTitle.Id);
         _equippedTitleId = ascTitle.Id;
 
-        RpgUpgradeStatusText = $"⚡ ASCENSION PRESTIGE {nextAsc} COMPLETE! Permanent +{nextAsc * 0.5:0.0}× Luck Boost & unlocked '{ascTitle.Title}'!";
-        _caseAudio.PlaySlotWin();
+        // Always reset Wallet to $0.00 on Ascension
+        _walletBalanceUsd = 0.0;
+
+        // Reset Inventory unless the user won the 50/50 Keep-Inventory Coinflip
+        if (!keepInventory)
+        {
+            CaseInventory.Clear();
+            _lastSpinItems.Clear();
+            RefreshLastSpinSellState();
+        }
+
+        RpgUpgradeStatusText = keepInventory
+            ? $"⚡ ASCENSION PRESTIGE {nextAsc} COMPLETE (KEPT INVENTORY via Coinflip)! +{nextAsc * 0.5:0.0}× Luck & '{ascTitle.Title}'!"
+            : $"⚡ ASCENSION PRESTIGE {nextAsc} COMPLETE! Wallet & Inventory reset · +{nextAsc * 0.5:0.0}× Luck & '{ascTitle.Title}'!";
+
+        RefreshCaseKpis();
+        RebuildFilteredInventory();
         RefreshRpgUpgradesUi();
         RefreshTitleShop();
         SaveCaseSimState();

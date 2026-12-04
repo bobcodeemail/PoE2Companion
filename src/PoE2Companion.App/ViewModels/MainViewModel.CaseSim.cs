@@ -66,6 +66,9 @@ public sealed partial class MainViewModel
     private readonly Stopwatch _caseSpinStopwatch = new();
     private bool _isCaseRenderHooked;
     private readonly List<CaseRolledItem> _currentSpinWinners = [];
+    private readonly List<CaseRolledItem> _lastSpinItems = [];
+    private bool _isCurrentSpinFreeBonus;
+    private double _jackpotSpinValueUsd;
     private System.Windows.Threading.DispatcherTimer? _autoSpinTimer;
 
     private int _casesOpenedCount;
@@ -150,6 +153,22 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _caseLastPullColorHex = "#4B69FF";
     [ObservableProperty] private string? _caseLastPullImageUrl;
     [ObservableProperty] private bool _hasCaseLastPullImage;
+
+    // Sell All in Spin (popup + Best Pull banner)
+    [ObservableProperty] private bool _hasLastSpinItemsToSell;
+    [ObservableProperty] private string _sellLastSpinButtonLabel = "Sell All in Spin";
+
+    // Approaching Gold / MetaBreak reel dim + zoom hype effect (ONLY when Winner is Gold or MetaBreak!)
+    [ObservableProperty] private double _reelHypeDimOpacity;
+    [ObservableProperty] private double _reelHypeZoomScale = 1.0;
+    [ObservableProperty] private string _reelHypeGlowHex = "#FFD700";
+
+    // 1/1000 Rare End-of-Spin Mystery Jackpot Event (Double or Nothing OR Free 20x Spin!)
+    [ObservableProperty] private bool _isJackpotEventOpen;
+    [ObservableProperty] private string _jackpotEventHeadline = "⚡  1-IN-1,000 MYSTERY JACKPOT EVENT!  ⚡";
+    [ObservableProperty] private string _jackpotEventSummary = string.Empty;
+    [ObservableProperty] private string _jackpotEventResultText = string.Empty;
+    [ObservableProperty] private bool _jackpotEventResolved;
 
     // Vault Coin Flip Minigame State (Up to 5 simultaneous VSync 3D-spin coins!)
     [ObservableProperty] private string _coinFlipWagerText = "25";
@@ -561,14 +580,14 @@ public sealed partial class MainViewModel
         }
     }
 
-    private void StartMultiTrackSpin(int trackCount)
+    private void StartMultiTrackSpin(int trackCount, bool isFreeBonus = false)
     {
         if (IsCaseSpinning || SelectedCase is null)
             return;
 
         double unitCost = GetEffectiveCaseCost(SelectedCase.OpenCostUsd);
-        double totalCost = Math.Round(unitCost * trackCount, 2);
-        if (!IsDevInfiniteMoneyActive && totalCost > 0 && _walletBalanceUsd + 0.001 < totalCost)
+        double totalCost = isFreeBonus ? 0.0 : Math.Round(unitCost * trackCount, 2);
+        if (!isFreeBonus && !IsDevInfiniteMoneyActive && totalCost > 0 && _walletBalanceUsd + 0.001 < totalCost)
         {
             if (IsAutoSpinActive)
             {
@@ -582,16 +601,21 @@ public sealed partial class MainViewModel
             return;
         }
 
-        if (!IsDevInfiniteMoneyActive && totalCost > 0)
+        if (!isFreeBonus && !IsDevInfiniteMoneyActive && totalCost > 0)
         {
             _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - totalCost), 2);
             _caseTotalSpentUsd = Math.Round(_caseTotalSpentUsd + totalCost, 2);
             RefreshCaseKpis();
         }
 
+        _isCurrentSpinFreeBonus = isFreeBonus;
         _currentSpinWinners.Clear();
+        _lastSpinItems.Clear();
+        HasLastSpinItemsToSell = false;
+        ReelHypeDimOpacity = 0.0;
+        ReelHypeZoomScale = 1.0;
 
-        // Pre-compute 2-column layout (5 left + 5 right for 10-spin!) and track scaling BEFORE building tracks
+        // Pre-compute 2-column layout (5 left + 5 right for 10-spin, 10 left + 10 right for Free 20-spin!)
         CaseReelColumns = trackCount >= 6 ? 2 : 1;
         int rows = CaseReelColumns == 2 ? (int)Math.Ceiling(trackCount / 2.0) : trackCount;
         double effectiveHalfWidth = CaseReelColumns == 2
@@ -599,15 +623,16 @@ public sealed partial class MainViewModel
             : CaseReelViewportHalfWidth;
 
         double availableHeight = Math.Max(260.0, CaseWindowHeight - 365.0);
-        double headerAndMargin = rows >= 4 ? 22.0 : 27.0;
-        double trackH = Math.Clamp((availableHeight / rows) - headerAndMargin, 86.0, 128.0);
-        double cardH = Math.Max(74.0, trackH - 12.0);
-        double cardW = Math.Clamp(cardH * 1.18, 96.0, 132.0);
+        double headerAndMargin = rows >= 8 ? 16.0 : (rows >= 4 ? 22.0 : 27.0);
+        double minTrackH = rows >= 8 ? 58.0 : 86.0;
+        double trackH = Math.Clamp((availableHeight / rows) - headerAndMargin, minTrackH, 128.0);
+        double cardH = Math.Max(48.0, trackH - 10.0);
+        double cardW = Math.Clamp(cardH * 1.18, 76.0, 132.0);
         CaseTrackHeight = Math.Round(trackH, 1);
         CaseCardHeight = Math.Round(cardH, 1);
         CaseCardWidth = Math.Round(cardW, 1);
-        CaseCardImageHeight = Math.Round(Math.Max(38.0, cardH - 36.0), 1);
-        CaseCardTopOffset = Math.Round(Math.Max(3.0, (trackH - cardH) / 2.0), 1);
+        CaseCardImageHeight = Math.Round(Math.Max(24.0, cardH - 32.0), 1);
+        CaseCardTopOffset = Math.Round(Math.Max(2.0, (trackH - cardH) / 2.0), 1);
 
         double stride = CaseCardWidth + CaseCardGap;
         double baseDuration = CaseQuickSpin ? 0.85 : 4.75;
@@ -705,6 +730,8 @@ public sealed partial class MainViewModel
         VariantShimmerOpacity = 0.20 + 0.34 * Math.Abs(Math.Sin(elapsed * 7.2));
         bool allDone = true;
         bool tickedThisFrame = false;
+        double maxHypeProgress = 0.0;
+        bool hypeIsMetaBreak = false;
 
         foreach (var track in CaseReelTracks)
         {
@@ -714,6 +741,20 @@ public sealed partial class MainViewModel
             double t = Math.Clamp(elapsed / track.DurationSeconds, 0.0, 1.0);
             double eased = 1.0 - Math.Pow(1.0 - t, 4.2);
             track.OffsetX = track.StartOffsetX + (track.TargetOffsetX - track.StartOffsetX) * eased;
+
+            // Approaching Gold / MetaBreak suspense dim + zoom (ONLY plays when the actual Winner IS Gold or MetaBreak!)
+            var winningItem = track.ActiveSpin.Winner;
+            if (EnableCelebrationAnimations && t >= 0.62 &&
+                (winningItem.Item.Rarity == CaseItemRarity.ExceedinglyRare || winningItem.IsMetaBreak))
+            {
+                double rawP = Math.Clamp((t - 0.62) / 0.38, 0.0, 1.0);
+                double smoothP = rawP * rawP * (3.0 - 2.0 * rawP);
+                if (smoothP > maxHypeProgress)
+                {
+                    maxHypeProgress = smoothP;
+                    hypeIsMetaBreak = winningItem.IsMetaBreak;
+                }
+            }
 
             // Trigger authentic CS:GO card-crossing tick sound as cards pass the golden center needle
             int currentCardIdx = (int)Math.Floor((CaseReelViewportHalfWidth - track.OffsetX) / stride);
@@ -743,10 +784,30 @@ public sealed partial class MainViewModel
             }
         }
 
+        // Apply or decay the approaching Gold/MetaBreak reel dim & zoom
+        if (!allDone && maxHypeProgress > 0.001)
+        {
+            ReelHypeGlowHex = hypeIsMetaBreak ? "#FF1E56" : "#FFD700";
+            ReelHypeDimOpacity = Math.Round(maxHypeProgress * (hypeIsMetaBreak ? 0.78 : 0.68), 3);
+            double maxZoom = hypeIsMetaBreak ? 1.20 : 1.13;
+            ReelHypeZoomScale = Math.Round(1.0 + (maxZoom - 1.0) * maxHypeProgress, 4);
+        }
+        else if (ReelHypeDimOpacity > 0.0 || ReelHypeZoomScale > 1.0001)
+        {
+            ReelHypeDimOpacity = 0.0;
+            ReelHypeZoomScale = 1.0;
+        }
+
         if (allDone)
         {
             StopCaseSpinRenderLoop();
             IsCaseSpinning = false;
+            ReelHypeDimOpacity = 0.0;
+            ReelHypeZoomScale = 1.0;
+
+            _lastSpinItems.Clear();
+            _lastSpinItems.AddRange(_currentSpinWinners);
+            RefreshLastSpinSellState();
 
             var best = _currentSpinWinners.OrderByDescending(w => w.ValueUsd).FirstOrDefault();
             double batchTotal = _currentSpinWinners.Sum(w => w.ValueUsd);
@@ -756,7 +817,8 @@ public sealed partial class MainViewModel
                     : _currentSpinWinners.Any(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare) ? "★ GOLD HIT! "
                     : _currentSpinWinners.Any(w => w.IsShiny) ? "✨ SHINY HIT! "
                     : string.Empty;
-                CaseLastPullHeadline = $"{tag}{_currentSpinWinners.Count}× Best Pull: {best.DisplayTitle} ({best.ValueDisplay})";
+                string freePrefix = _isCurrentSpinFreeBonus ? "🎁 FREE 20× " : string.Empty;
+                CaseLastPullHeadline = $"{freePrefix}{tag}{_currentSpinWinners.Count}× Best Pull: {best.DisplayTitle} ({best.ValueDisplay})";
                 CaseLastPullSubline = $"{_currentSpinWinners.Count}-Case Total: ${batchTotal:N2} · Best: {best.RarityLabel} · {best.WearName} ({best.FloatValue:0.0000})";
                 CaseLastPullColorHex = best.VariantAccentHex;
                 CaseLastPullImageUrl = best.ImageUrl;
@@ -788,10 +850,29 @@ public sealed partial class MainViewModel
                 _caseAudio.PlayReveal(best.Item.Rarity, best.Variant);
             }
 
+            // 1-in-1,000 Rare Mystery Jackpot Event: Double-or-Nothing OR Free 20x Spin!
+            bool triggeredJackpotEvent = false;
+            if (!_isCurrentSpinFreeBonus && _currentSpinWinners.Count > 0 && _caseRng.Next(1000) == 0)
+            {
+                triggeredJackpotEvent = true;
+                _jackpotSpinValueUsd = Math.Round(batchTotal, 2);
+                JackpotEventResolved = false;
+                JackpotEventResultText = string.Empty;
+                JackpotEventHeadline = "⚡  1-IN-1,000 MYSTERY JACKPOT EVENT!  ⚡";
+                JackpotEventSummary = $"Unbelievable 0.1% roll! Risk your ${_jackpotSpinValueUsd:N2} spin haul in a 50/50 Double-or-Nothing, OR claim an instant FREE 20× Spin of {SelectedCase?.Name ?? "this crate"}!";
+                IsJackpotEventOpen = true;
+                if (IsAutoSpinActive)
+                {
+                    IsAutoSpinActive = false;
+                    AutoSpinButtonLabel = "Auto Spin: OFF";
+                    _autoSpinTimer?.Stop();
+                }
+            }
+
             RebuildFilteredInventory();
             SaveCaseSimState();
 
-            if (IsAutoSpinActive)
+            if (IsAutoSpinActive && !triggeredJackpotEvent)
                 ScheduleNextAutoSpin(showedPopup);
         }
     }
@@ -832,9 +913,111 @@ public sealed partial class MainViewModel
         _walletBalanceUsd = Math.Round(_walletBalanceUsd + sellVal, 2);
         _caseSoldProceedsUsd = Math.Round(_caseSoldProceedsUsd + sellVal, 2);
         CaseLastPullSubline = $"Sold {item.DisplayTitle} for +${sellVal:N2} → Wallet: ${_walletBalanceUsd:N2}";
+        _lastSpinItems.Remove(item);
+        RefreshLastSpinSellState();
         RefreshCaseKpis();
         RebuildFilteredInventory();
         SaveCaseSimState();
+    }
+
+    private void RefreshLastSpinSellState()
+    {
+        var remaining = _lastSpinItems.Where(i => CaseInventory.Contains(i)).ToList();
+        if (remaining.Count == 0)
+        {
+            HasLastSpinItemsToSell = false;
+            SellLastSpinButtonLabel = "Sell All in Spin";
+            return;
+        }
+
+        double total = remaining.Sum(i => GetEffectiveSellValue(i.ValueUsd));
+        HasLastSpinItemsToSell = true;
+        SellLastSpinButtonLabel = remaining.Count > 1
+            ? $"Sell All {remaining.Count} in Spin (${total:N2})"
+            : $"Sell Pull (${total:N2})";
+    }
+
+    [RelayCommand]
+    private void SellLastSpinItems()
+    {
+        if (IsCaseSpinning || _lastSpinItems.Count == 0)
+            return;
+
+        var toSell = _lastSpinItems.Where(i => CaseInventory.Contains(i)).ToList();
+        if (toSell.Count == 0)
+        {
+            RefreshLastSpinSellState();
+            return;
+        }
+
+        double proceeds = 0;
+        foreach (var item in toSell)
+        {
+            if (CaseInventory.Remove(item))
+                proceeds += GetEffectiveSellValue(item.ValueUsd);
+        }
+
+        _lastSpinItems.Clear();
+        proceeds = Math.Round(proceeds, 2);
+        _walletBalanceUsd = Math.Round(_walletBalanceUsd + proceeds, 2);
+        _caseSoldProceedsUsd = Math.Round(_caseSoldProceedsUsd + proceeds, 2);
+        CaseLastPullSubline = $"Sold all {toSell.Count} item(s) from spin for +${proceeds:N2} → Wallet: ${_walletBalanceUsd:N2}";
+        RefreshLastSpinSellState();
+        RefreshCaseKpis();
+        RebuildFilteredInventory();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void JackpotDoubleOrNothing()
+    {
+        if (!IsJackpotEventOpen || JackpotEventResolved)
+            return;
+
+        bool won = _caseRng.Next(2) == 0;
+        JackpotEventResolved = true;
+        if (won)
+        {
+            double bonus = Math.Round(_jackpotSpinValueUsd, 2);
+            _walletBalanceUsd = Math.Round(_walletBalanceUsd + bonus, 2);
+            JackpotEventResultText = $"🎉 DOUBLE WON! +${bonus:N2} credited straight to your Wallet — AND you keep every item from the spin!";
+            _caseAudio.PlaySlotWin();
+        }
+        else
+        {
+            int removed = 0;
+            foreach (var item in _lastSpinItems.ToList())
+            {
+                if (CaseInventory.Remove(item))
+                    removed++;
+            }
+            _lastSpinItems.Clear();
+            RefreshLastSpinSellState();
+            JackpotEventResultText = $"💀 NOTHING! Tails landed — {removed} item(s) from the spin vanished into the void.";
+        }
+
+        RefreshCaseKpis();
+        RebuildFilteredInventory();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void JackpotClaimFree20Spin()
+    {
+        if (!IsJackpotEventOpen)
+            return;
+
+        IsJackpotEventOpen = false;
+        JackpotEventResolved = false;
+        if (!IsCaseSpinning && SelectedCase is not null)
+            StartMultiTrackSpin(20, isFreeBonus: true);
+    }
+
+    [RelayCommand]
+    private void CloseJackpotEvent()
+    {
+        IsJackpotEventOpen = false;
+        JackpotEventResolved = false;
     }
 
     [RelayCommand]

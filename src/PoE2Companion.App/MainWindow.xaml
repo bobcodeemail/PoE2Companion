@@ -236,15 +236,223 @@
                                        TextAlignment="Center"/>
                         </Border>
 
-                        <Button x:Name="GoldCollectButton"
-                                Content="Collect &amp; Continue"
-                                Click="DismissGoldCelebration_Click"
-                                Padding="26,9"
-                                FontSize="13"
-                                FontWeight="Bold"
-                                Foreground="#141008"
-                                Background="#FFD700"
-                                BorderBrush="#FFF8B0"
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button x:Name="GoldCollectButton"
+                                    Content="Collect &amp; Continue"
+                                    Click="DismissGoldCelebration_Click"
+                                    Padding="22,9"
+                                    FontSize="13"
+                                    FontWeight="Bold"
+                                    Foreground="#141008"
+                                    Background="#FFD700"
+                                    BorderBrush="#FFF8B0"
+                                    Margin="0,0,10,0"
+                                    Cursor="Hand"/>
+                            <Button Content="{Binding SellLastSpinButtonLabel}"
+                                    Click="SellAllInSpinFromPopup_Click"
+                                    Visibility="{Binding HasLastSpinItemsToSell, Converter={StaticResource BoolToVis}}"
+                                    Padding="16,9"
+                                    FontSize="12.5"
+                                    FontWeight="Bold"
+                                    Foreground="#FFFFFF"
+                                    Background="#16A34A"
+                                    BorderBrush="#4ADE80"
+                                    Cursor="Hand"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Approaching Gold / MetaBreak Suspense Vignette Dim Overlay (ONLY active when Winner is Gold/MetaBreak!) -->
+            <Border Grid.RowSpan="2"
+                    Panel.ZIndex="42"
+                    IsHitTestVisible="False"
+                    Opacity="{Binding ReelHypeDimOpacity}"
+                    CornerRadius="10">
+                <Border.Background>
+                    <RadialGradientBrush Center="0.55,0.42" GradientOrigin="0.55,0.42" RadiusX="0.62" RadiusY="0.52">
+                        <GradientStop Color="#00000000" Offset="0.0"/>
+                        <GradientStop Color="#00000000" Offset="0.32"/>
+                        <GradientStop Color="#CC05030A" Offset="0.72"/>
+                        <GradientStop Color="#F2020106" Offset="1.0"/>
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+
+            <!-- 1-in-1,000 Rare Mystery Jackpot Event Modal (Double or Nothing OR Free 20x Spin!) -->
+            <Grid Grid.RowSpan="2"
+                  Panel.ZIndex="56"
+                  Visibility="{Binding IsJackpotEventOpen, Converter={StaticResource BoolToVis}}">
+                <Border Background="#CC06040D" CornerRadius="10"/>
+                <Border Width="520"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        CornerRadius="14"
+                        BorderBrush="#FFD700"
+                        BorderThickness="2"
+                        Padding="26,22">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#FA23160A" Offset="0.0"/>
+                            <GradientStop Color="#FA120E18" Offset="0.6"/>
+                            <GradientStop Color="#FA1F120A" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <StackPanel HorizontalAlignment="Center">
+                        <Border Background="#33FFD700" BorderBrush="#AAFFD700" BorderThickness="1" CornerRadius="14" Padding="14,4" HorizontalAlignment="Center" Margin="0,0,0,12">
+                            <TextBlock Text="{Binding JackpotEventHeadline}" FontSize="12" FontWeight="Bold" Foreground="#FFE57F"/>
+                        </Border>
+                        <TextBlock Text="{Binding JackpotEventSummary}"
+                                   FontSize="13"
+                                   Foreground="#E2E8F0"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,14"/>
+                        <TextBlock Text="{Binding JackpotEventResultText}"
+                                   FontSize="13.5"
+                                   FontWeight="Bold"
+                                   Foreground="#4ADE80"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,14"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,10">
+                            <Button Content="🎲 DOUBLE OR NOTHING (50/50)"
+                                    Command="{Binding JackpotDoubleOrNothingCommand}"
+                                    Padding="16,9"
+                                    FontSize="12.5"
+                                    FontWeight="Bold"
+                                    Foreground="#FFFFFF"
+                                    Background="#DC2626"
+                                    BorderBrush="#F87171"
+                                    Margin="0,0,10,0"
+                                    Cursor="Hand">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding JackpotEventResolved}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="🎰 FREE 20× SPIN!"
+                                    Command="{Binding JackpotClaimFree20SpinCommand}"
+                                    Padding="18,9"
+                                    FontSize="12.5"
+                                    FontWeight="Bold"
+                                    Foreground="#141008"
+                                    Background="#FFD700"
+                                    BorderBrush="#FFF8B0"
+                                    Cursor="Hand">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding JackpotEventResolved}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
+                        <Button Content="Close / Keep Pull"
+                                Command="{Binding CloseJackpotEventCommand}"
+                                Padding="18,6"
+                                FontSize="11.5"
+                                HorizontalAlignment="Center"
+                                Cursor="Hand"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Ascension Prestige Confirmation & 50/50 Keep-Inventory Coinflip Modal -->
+            <Grid Grid.RowSpan="2"
+                  Panel.ZIndex="57"
+                  Visibility="{Binding IsAscensionModalOpen, Converter={StaticResource BoolToVis}}">
+                <Border Background="#CC06040D" CornerRadius="10"/>
+                <Border Width="540"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        CornerRadius="14"
+                        BorderBrush="#A855F7"
+                        BorderThickness="2"
+                        Padding="26,22">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#FA1B102B" Offset="0.0"/>
+                            <GradientStop Color="#FA100C1A" Offset="0.6"/>
+                            <GradientStop Color="#FA1B102B" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <StackPanel HorizontalAlignment="Center">
+                        <Border Background="#33A855F7" BorderBrush="#AAA855F7" BorderThickness="1" CornerRadius="14" Padding="14,4" HorizontalAlignment="Center" Margin="0,0,0,12">
+                            <TextBlock Text="{Binding AscensionModalHeadline}" FontSize="12.5" FontWeight="Bold" Foreground="#E9D5FF"/>
+                        </Border>
+                        <TextBlock Text="{Binding AscensionModalSummary}"
+                                   FontSize="12.5"
+                                   Foreground="#E2E8F0"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,14"/>
+                        <TextBlock Text="{Binding AscensionModalResultText}"
+                                   FontSize="13.5"
+                                   FontWeight="Bold"
+                                   Foreground="#FDE047"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,14"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,10">
+                            <Button Content="🪙 COINFLIP TO KEEP INVENTORY (50/50)"
+                                    Command="{Binding AscendWithInventoryCoinflipCommand}"
+                                    Padding="16,9"
+                                    FontSize="12"
+                                    FontWeight="Bold"
+                                    Foreground="#141008"
+                                    Background="#FFD700"
+                                    BorderBrush="#FFF8B0"
+                                    Margin="0,0,10,0"
+                                    Cursor="Hand">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding AscensionModalDone}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding AscensionModalFlipping}" Value="True">
+                                                <Setter Property="IsEnabled" Value="False"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="⚡ Ascend (Reset All)"
+                                    Command="{Binding AscendResetAllCommand}"
+                                    Padding="14,9"
+                                    FontSize="12"
+                                    FontWeight="Bold"
+                                    Foreground="#FFFFFF"
+                                    Background="#7E22CE"
+                                    BorderBrush="#C084FC"
+                                    Cursor="Hand">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding AscensionModalDone}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding AscensionModalFlipping}" Value="True">
+                                                <Setter Property="IsEnabled" Value="False"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
+                        <Button Content="Close"
+                                Command="{Binding CloseAscensionModalCommand}"
+                                Padding="20,6"
+                                FontSize="11.5"
                                 HorizontalAlignment="Center"
                                 Cursor="Hand"/>
                     </StackPanel>
@@ -2386,7 +2594,13 @@
                             </Border>
 
                             <!-- Animated Horizontal CS:GO Roulette Reels (Auto-Scaled to Window Height) -->
-                            <Border Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,0,0,10">
+                            <Border Style="{StaticResource CardBorder}"
+                                    Padding="14,10"
+                                    Margin="0,0,0,10"
+                                    RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform>
+                                    <ScaleTransform ScaleX="{Binding ReelHypeZoomScale}" ScaleY="{Binding ReelHypeZoomScale}"/>
+                                </Border.RenderTransform>
                                 <StackPanel SizeChanged="CaseReelViewport_SizeChanged">
                                     <ItemsControl ItemsSource="{Binding CaseReelTracks}">
                                         <ItemsControl.ItemsPanel>
@@ -2544,6 +2758,19 @@
                                             Padding="12,8"
                                             Margin="0,4,0,0">
                                         <DockPanel>
+                                            <Button DockPanel.Dock="Right"
+                                                    Content="{Binding SellLastSpinButtonLabel}"
+                                                    Command="{Binding SellLastSpinItemsCommand}"
+                                                    Visibility="{Binding HasLastSpinItemsToSell, Converter={StaticResource BoolToVis}}"
+                                                    Padding="12,6"
+                                                    FontSize="11.5"
+                                                    FontWeight="Bold"
+                                                    Foreground="#FFFFFF"
+                                                    Background="#16A34A"
+                                                    BorderBrush="#4ADE80"
+                                                    VerticalAlignment="Center"
+                                                    Margin="10,0,0,0"
+                                                    Cursor="Hand"/>
                                             <Image DockPanel.Dock="Left"
                                                    svc:CaseImageCache.AsyncSource="{Binding CaseLastPullImageUrl}"
                                                    Width="86" Height="58"

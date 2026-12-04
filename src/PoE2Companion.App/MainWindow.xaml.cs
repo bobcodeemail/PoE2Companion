@@ -905,6 +905,13 @@ public partial class MainWindow : Window
         CloseGoldCelebrationOverlay();
     }
 
+    private void SellAllInSpinFromPopup_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.SellLastSpinItemsCommand.CanExecute(null))
+            _vm.SellLastSpinItemsCommand.Execute(null);
+        CloseGoldCelebrationOverlay();
+    }
+
     private void GoldCelebrationBackdrop_MouseDown(object sender, MouseButtonEventArgs e)
     {
         if ((DateTime.UtcNow - _goldCelebrationShownUtc).TotalMilliseconds > 550)
