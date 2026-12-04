@@ -862,6 +862,12 @@ public sealed class CoreAndDataTests
         var rng = new Random(1337);
         foreach (var c in CaseSimulatorService.AllCases)
         {
+            foreach (var item in c.Items)
+            {
+                var img = CaseSkinImageCatalog.ResolveImageUrl(item.Weapon, item.SkinName);
+                Assert.False(string.IsNullOrWhiteSpace(img), $"Missing image URL for {item.FullName} in {c.Name}");
+            }
+
             var spin = svc.GenerateSpin(c, rng);
             Assert.Equal(CaseSimulatorService.ReelLength, spin.ReelCards.Count);
             Assert.True(spin.ReelCards[spin.WinnerIndex].IsWinner);
