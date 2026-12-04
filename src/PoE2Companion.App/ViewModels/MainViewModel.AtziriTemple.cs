@@ -13,6 +13,8 @@ public sealed record TemplePaletteItemVm(
     string ShortCode,
     string AccentHex,
     string Category,
+    string? IconUri,
+    bool HasIcon,
     bool IsSelected,
     string TooltipText);
 
@@ -25,6 +27,8 @@ public sealed record TempleGridCellVm(
     string TierLabel,
     string AccentHex,
     string BorderHex,
+    string? IconUri,
+    bool HasIcon,
     bool IsOccupied,
     bool IsPowered,
     bool IsLocked,
@@ -34,6 +38,25 @@ public sealed record TempleGridCellVm(
     bool CreatesLoop,
     bool IsDestabilizationTarget,
     string TooltipText);
+
+public sealed record TempleCheatSheetRowVm(
+    TempleCheatSheetEntry Entry,
+    string? IconUri,
+    bool HasIcon)
+{
+    public TempleRoomKind Kind => Entry.Kind;
+    public string Name => Entry.Name;
+    public string ShortCode => Entry.ShortCode;
+    public string AccentHex => Entry.AccentHex;
+    public string Category => Entry.Category;
+    public IReadOnlyList<string> PlacementTargets => Entry.PlacementTargets;
+    public IReadOnlyList<string> ConnectivityOnlyTargets => Entry.ConnectivityOnlyTargets;
+    public bool HasConnectivityOnly => Entry.HasConnectivityOnly;
+    public string UpgradeRule => Entry.UpgradeRule;
+    public string EffectsSummary => Entry.EffectsSummary;
+    public string SpecialRule => Entry.SpecialRule;
+    public bool HasSpecialRule => Entry.HasSpecialRule;
+}
 
 public sealed partial class MainViewModel
 {
@@ -46,8 +69,12 @@ public sealed partial class MainViewModel
     public ObservableCollection<TemplePaletteItemVm> TemplePaletteItems { get; } = [];
     public ObservableCollection<TempleGridCellVm> TempleGridCells { get; } = [];
     public ObservableCollection<TempleBonusLine> TempleActiveBonuses { get; } = [];
-    public ObservableCollection<TempleCheatSheetEntry> TempleCheatSheetRows { get; } = [];
+    public ObservableCollection<TempleCheatSheetRowVm> TempleCheatSheetRows { get; } = [];
     public IReadOnlyList<string> TempleMechanicsRules => AtziriTempleService.KeyMechanicsRules;
+    public string AtziriChamberIconUri => "pack://application:,,,/Assets/TempleRooms/IconAtziri.png";
+
+    [ObservableProperty] private bool _isTempleCheatSheetOpen;
+    [ObservableProperty] private string _templeCheatSheetToggleLabel = "Open Room Connection Cheat Sheet ▾";
 
     [ObservableProperty] private TempleRouteTemplate? _selectedTempleTemplate;
     [ObservableProperty] private TempleRoomKind _selectedTempleTool = TempleRoomKind.Garrison;
@@ -121,6 +148,28 @@ public sealed partial class MainViewModel
         RecomputeAtziriTemple();
     }
 
+    private static string? GetTempleRoomIconUri(TempleRoomKind kind) => kind switch
+    {
+        TempleRoomKind.Architect => "pack://application:,,,/Assets/TempleRooms/IconArchitect.png",
+        TempleRoomKind.Garrison => "pack://application:,,,/Assets/TempleRooms/IconGarrison.png",
+        TempleRoomKind.TranscendentBarrack => "pack://application:,,,/Assets/TempleRooms/IconTranscendentBarracks.png",
+        TempleRoomKind.LegionBarrack => "pack://application:,,,/Assets/TempleRooms/IconViperLegionBarracks.png",
+        TempleRoomKind.Commander => "pack://application:,,,/Assets/TempleRooms/IconCommander.png",
+        TempleRoomKind.Armoury => "pack://application:,,,/Assets/TempleRooms/IconArmoury.png",
+        TempleRoomKind.Spymaster => "pack://application:,,,/Assets/TempleRooms/IconViperSpymaster.png",
+        TempleRoomKind.Smithy => "pack://application:,,,/Assets/TempleRooms/IconSmithy.png",
+        TempleRoomKind.Generator => "pack://application:,,,/Assets/TempleRooms/IconGenerator.png",
+        TempleRoomKind.GolemWorks => "pack://application:,,,/Assets/TempleRooms/IconGolemWorks.png",
+        TempleRoomKind.SynthfleshLab => "pack://application:,,,/Assets/TempleRooms/IconSynthflesh.png",
+        TempleRoomKind.FleshSurgeon => "pack://application:,,,/Assets/TempleRooms/IconFleshSurgeon.png",
+        TempleRoomKind.AlchemyLab => "pack://application:,,,/Assets/TempleRooms/IconAlchemyLab.png",
+        TempleRoomKind.Thaumaturge => "pack://application:,,,/Assets/TempleRooms/IconThaumaturge.png",
+        TempleRoomKind.CorruptionChamber => "pack://application:,,,/Assets/TempleRooms/IconCorruption.png",
+        TempleRoomKind.SacrificialChamber => "pack://application:,,,/Assets/TempleRooms/IconSacrificialChamber.png",
+        TempleRoomKind.SealedVault => "pack://application:,,,/Assets/TempleRooms/IconVault.png",
+        _ => null
+    };
+
     private void RebuildTemplePalette()
     {
         TemplePaletteItems.Clear();
@@ -131,12 +180,15 @@ public sealed partial class MainViewModel
                 : string.Join(", ", room.PlacementConnections.Select(k => _templeService.GetDefinition(k).Name));
 
             string tip = $"{room.Name} ({room.Category})\nConnects to: {conns}\nUpgrades: {room.UpgradeRule}\nT1: {room.Tier1Effect}\nT3: {room.Tier3Effect}";
+            var iconUri = GetTempleRoomIconUri(room.Kind);
             TemplePaletteItems.Add(new TemplePaletteItemVm(
                 room.Kind,
                 room.Name,
                 room.ShortCode,
                 room.AccentHex,
                 room.Category,
+                iconUri,
+                !string.IsNullOrEmpty(iconUri),
                 TempleToolMode == "Place" && SelectedTempleTool == room.Kind,
                 tip));
         }
@@ -146,7 +198,19 @@ public sealed partial class MainViewModel
     {
         TempleCheatSheetRows.Clear();
         foreach (var row in _templeService.GetCheatSheet(TempleCheatSheetSearch))
-            TempleCheatSheetRows.Add(row);
+        {
+            var iconUri = GetTempleRoomIconUri(row.Kind);
+            TempleCheatSheetRows.Add(new TempleCheatSheetRowVm(row, iconUri, !string.IsNullOrEmpty(iconUri)));
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleTempleCheatSheet()
+    {
+        IsTempleCheatSheetOpen = !IsTempleCheatSheetOpen;
+        TempleCheatSheetToggleLabel = IsTempleCheatSheetOpen
+            ? "Close Room Connection Cheat Sheet ▴"
+            : "Open Room Connection Cheat Sheet ▾";
     }
 
     private void RecomputeAtziriTemple()
@@ -229,6 +293,7 @@ public sealed partial class MainViewModel
                     : $"Empty slot [{c.X},{c.Y}]";
             }
 
+            var cellIconUri = c.IsOccupied ? GetTempleRoomIconUri(c.Kind) : null;
             TempleGridCells.Add(new TempleGridCellVm(
                 c.X, c.Y, c.Kind,
                 shortCode,
@@ -236,6 +301,8 @@ public sealed partial class MainViewModel
                 tierLabel,
                 accentHex,
                 borderHex,
+                cellIconUri,
+                !string.IsNullOrEmpty(cellIconUri),
                 c.IsOccupied,
                 c.IsPowered,
                 c.IsLocked,
@@ -362,9 +429,10 @@ public sealed partial class MainViewModel
     }
 
     [RelayCommand]
-    private void FocusCheatSheetRoom(TempleCheatSheetEntry? entry)
+    private void FocusCheatSheetRoom(TempleCheatSheetRowVm? row)
     {
-        if (entry is null) return;
+        if (row is null) return;
+        var entry = row.Entry;
         var targetKind = entry.Kind is TempleRoomKind.LegionBarrack or TempleRoomKind.TranscendentBarrack
             ? TempleRoomKind.Garrison
             : entry.Kind;

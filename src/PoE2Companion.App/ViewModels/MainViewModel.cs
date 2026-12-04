@@ -53,6 +53,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public event EventHandler<RitualOverlayEventArgs>? ShowRitualOverlayRequested;
     public event EventHandler? ClearRitualOverlayRequested;
     public event EventHandler? ToggleMainOverlayRequested;
+    public event EventHandler<bool>? SnowAnimationStateChanged;
 
     public MainViewModel()
     {
@@ -81,6 +82,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             AvailableThemes.Add(theme);
         _selectedTheme = ThemeManager.ResolveTheme(Settings.Theme);
         ThemeManager.ApplyTheme(_selectedTheme.Name);
+        _isSnowThemeActive = _selectedTheme.HasSnowAnimation;
+        _isSnowAnimationEnabled = true;
+        _snowToggleLabel = "Hide snow ✕";
 
         DatabasePathDisplay = _db.DatabasePath;
         WellOfSoulsCatalogPath = _wellOfSoulsMatcher.CatalogPath;
@@ -147,6 +151,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private AppSettings _settings;
     [ObservableProperty] private AppThemeOption _selectedTheme = ThemeManager.AvailableThemes[0];
+    [ObservableProperty] private bool _isSnowThemeActive;
+    [ObservableProperty] private bool _isSnowAnimationEnabled = true;
+    [ObservableProperty] private string _snowToggleLabel = "Hide snow ✕";
     [ObservableProperty] private string _league = "Standard";
     [ObservableProperty] private string _clientLogPath = string.Empty;
     [ObservableProperty] private bool _enableGlobalHotkeys = true;
@@ -406,6 +413,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
 
         ThemeManager.ApplyTheme(value.Name);
+        IsSnowThemeActive = value.HasSnowAnimation;
+        if (IsSnowThemeActive)
+        {
+            IsSnowAnimationEnabled = true;
+            SnowToggleLabel = "Hide snow ✕";
+        }
+        SnowAnimationStateChanged?.Invoke(this, IsSnowThemeActive && IsSnowAnimationEnabled);
         if (!string.Equals(Settings.Theme, value.Name, StringComparison.OrdinalIgnoreCase))
         {
             Settings = Settings with { Theme = value.Name };
@@ -600,6 +614,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
             await ParseAndPriceCheckAsync(showOverlay: true);
         });
+    }
+
+    [RelayCommand]
+    private void ToggleSnowAnimation()
+    {
+        IsSnowAnimationEnabled = !IsSnowAnimationEnabled;
+        SnowToggleLabel = IsSnowAnimationEnabled ? "Hide snow ✕" : "Show snow ❄";
+        SnowAnimationStateChanged?.Invoke(this, IsSnowThemeActive && IsSnowAnimationEnabled);
     }
 
     [RelayCommand]
