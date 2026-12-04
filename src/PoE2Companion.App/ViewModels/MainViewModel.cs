@@ -86,7 +86,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _selectedTheme = ThemeManager.ResolveTheme(Settings.Theme);
         ThemeManager.ApplyTheme(_selectedTheme.Name);
         _isSnowAnimationEnabled = Settings.EnableSnowOverlay;
-        _snowToggleLabel = _isSnowAnimationEnabled ? "Hide snow ✕" : "Snow ❄";
+        _selectedWeatherEffect = _isSnowAnimationEnabled ? "Snow ❄" : "Off";
+        _snowToggleLabel = _isSnowAnimationEnabled ? "Hide weather ✕" : "Weather ❄";
         _audioVolume = Math.Clamp(Settings.AudioVolume <= 0 ? 0.85 : Settings.AudioVolume, 0.0, 1.0);
         _audioVolumePercentText = $"{Math.Round(_audioVolume * 100):0}%";
         _caseAudio.Volume = _audioVolume;
@@ -161,7 +162,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private AppSettings _settings;
     [ObservableProperty] private AppThemeOption _selectedTheme = ThemeManager.AvailableThemes[0];
     [ObservableProperty] private bool _isSnowAnimationEnabled;
-    [ObservableProperty] private string _snowToggleLabel = "Snow ❄";
+    [ObservableProperty] private string _selectedWeatherEffect = "Snow ❄";
+    [ObservableProperty] private string _snowToggleLabel = "Weather ❄";
+    public IReadOnlyList<string> AvailableWeatherEffects { get; } =
+    [
+        "Off",
+        "Snow ❄",
+        "Rain 🌧",
+        "Christmas 🎄",
+        "Sakura Petals 🌸",
+        "Gold Embers ✨"
+    ];
+    private string _lastNonOffWeather = "Snow ❄";
     [ObservableProperty] private double _audioVolume = 0.85;
     [ObservableProperty] private string _audioVolumePercentText = "85%";
     [ObservableProperty] private bool _isMusicPlaying;
@@ -581,9 +593,26 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             AvailableLeagues.Clear();
             foreach (var l in gggLeagues)
                 AvailableLeagues.Add(l);
+            foreach (var l in ninjaLeagues)
+            {
+                if (!AvailableLeagues.Contains(l, StringComparer.OrdinalIgnoreCase))
+                    AvailableLeagues.Add(l);
+            }
 
-            if (!AvailableLeagues.Contains(previous) && AvailableLeagues.Count > 0)
-                League = AvailableLeagues[0];
+            // Auto-select the latest active challenge league (preferring newest non-Standard/HC/SSF league)
+            var latestChallengeLeague = AvailableLeagues.FirstOrDefault(l =>
+                !l.Contains("Standard", StringComparison.OrdinalIgnoreCase) &&
+                !l.Contains("Hardcore", StringComparison.OrdinalIgnoreCase) &&
+                !l.Contains("SSF", StringComparison.OrdinalIgnoreCase))
+                ?? AvailableLeagues.FirstOrDefault();
+
+            if (!string.IsNullOrWhiteSpace(latestChallengeLeague) &&
+                (string.IsNullOrWhiteSpace(previous) ||
+                 previous.Equals("Standard", StringComparison.OrdinalIgnoreCase) ||
+                 !AvailableLeagues.Contains(previous, StringComparer.OrdinalIgnoreCase)))
+            {
+                League = latestChallengeLeague;
+            }
 
             var prevEco = SelectedEconomyLeague;
             EconomyLeagues.Clear();
@@ -702,14 +731,28 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         });
     }
 
+    partial void OnSelectedWeatherEffectChanged(string value)
+    {
+        bool active = !string.Equals(value, "Off", StringComparison.OrdinalIgnoreCase);
+        if (active)
+            _lastNonOffWeather = value;
+        IsSnowAnimationEnabled = active;
+        SnowToggleLabel = active ? "Hide weather ✕" : "Weather ❄";
+        SnowAnimationStateChanged?.Invoke(this, active);
+        if (Settings.EnableSnowOverlay != active)
+        {
+            Settings = Settings with { EnableSnowOverlay = active };
+            _db.SaveSettings(Settings);
+        }
+    }
+
     [RelayCommand]
     private void ToggleSnowAnimation()
     {
-        IsSnowAnimationEnabled = !IsSnowAnimationEnabled;
-        SnowToggleLabel = IsSnowAnimationEnabled ? "Hide snow ✕" : "Snow ❄";
-        SnowAnimationStateChanged?.Invoke(this, IsSnowAnimationEnabled);
-        Settings = Settings with { EnableSnowOverlay = IsSnowAnimationEnabled };
-        _db.SaveSettings(Settings);
+        if (IsSnowAnimationEnabled)
+            SelectedWeatherEffect = "Off";
+        else
+            SelectedWeatherEffect = _lastNonOffWeather;
     }
 
     [RelayCommand]

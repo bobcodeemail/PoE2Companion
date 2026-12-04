@@ -1226,8 +1226,16 @@ public sealed partial class MainViewModel
     public double GetTotalLuckMultiplier() =>
         Math.Round(GetActiveLuckMultiplier() + _rpgUpgrades.PermanentLuckBonus, 2);
 
+    public double GetTitleVariantOddsMultiplier()
+    {
+        double bonus = 0.0;
+        foreach (var tid in _ownedTitleIds)
+            bonus += CaseSimulatorService.GetTitleVariantOddsBonus(tid);
+        return Math.Round(1.0 + bonus, 2);
+    }
+
     public double GetEffectiveCaseCost(double baseCost) =>
-        baseCost <= 0 ? 0 : Math.Round(baseCost * _rpgUpgrades.CaseCostMultiplier, 2);
+        baseCost <= 0 ? 0 : Math.Round(baseCost * _rpgUpgrades.CaseCostMultiplier * Math.Pow(1.3, _rpgUpgrades.AscensionLevel), 2);
 
     public double GetEffectiveSellValue(double baseVal) =>
         Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier, 2);
@@ -1355,14 +1363,19 @@ public sealed partial class MainViewModel
         if (memBoost > 1.0) parts.Add($"Memory +{memBoost - 1.0:0.00}×");
         BuffTotalLuckBreakdown = string.Join(" · ", parts);
 
-        double varMult = _rpgUpgrades.VariantLuckMultiplier;
-        BuffVariantPowerText = $"{varMult:0.00}× (+{Math.Round((varMult - 1.0) * 100):0}%)";
+        double rpgVarMult = _rpgUpgrades.VariantLuckMultiplier;
+        double titleVarMult = GetTitleVariantOddsMultiplier();
+        double combinedVarMult = Math.Round(rpgVarMult * titleVarMult, 2);
+        BuffVariantPowerText = $"{combinedVarMult:0.00}× (+{Math.Round((titleVarMult - 1.0) * 100):0}% Titles)";
 
         double sellMult = _rpgUpgrades.SellValueMultiplier;
         BuffSellValueText = $"{sellMult:0.00}× (+{Math.Round((sellMult - 1.0) * 100):0}%)";
 
         int discPct = _rpgUpgrades.DiscountLevel * 5;
-        BuffCaseDiscountText = discPct > 0 ? $"-{discPct}% Cost" : "0% Off";
+        double ascCostMult = Math.Pow(1.3, _rpgUpgrades.AscensionLevel);
+        BuffCaseDiscountText = ascCostMult > 1.01
+            ? $"{ascCostMult * _rpgUpgrades.CaseCostMultiplier:0.00}× (-{discPct}% · ×{ascCostMult:0.00} Asc)"
+            : (discPct > 0 ? $"-{discPct}% Cost" : "0% Off");
 
         double payMult = _rpgUpgrades.MinigamePayoutMultiplier;
         BuffMinigamePayoutText = $"{payMult:0.00}× (+{Math.Round((payMult - 1.0) * 100):0}%)";
@@ -1413,9 +1426,9 @@ public sealed partial class MainViewModel
 
         AscensionModalHeadline = $"⚡  ASCEND TO PRESTIGE {nextAsc}  ⚡";
         AscensionModalSummary =
-            $"Ascending unlocks '{ascTitle.Title}' and grants +{nextAsc * 0.5:0.0}× PERMANENT Luck.\n\n" +
+            $"Ascending unlocks '{ascTitle.Title}' and grants +{nextAsc * 0.5:0.0}× PERMANENT Luck (case prices scale ×1.3 per Ascension).\n\n" +
             $"⚠️  Your Wallet (${_walletBalanceUsd:N2}) and RPG Upgrades will reset to $0.00 / Lv 0.\n" +
-            $"🎒  Your Inventory ({CaseInventory.Count} items · ${invVal:N2}) will ALSO reset — unless you risk a 50/50 Coinflip to KEEP your entire inventory!";
+            $"🪙  To Ascend, you MUST flip the Prestige Coin (50/50): HEADS keeps your entire Inventory ({CaseInventory.Count} items · ${invVal:N2}), TAILS wipes everything!";
         AscensionModalResultText = string.Empty;
         AscensionModalFlipping = false;
         AscensionModalDone = false;

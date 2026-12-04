@@ -13,17 +13,46 @@ public sealed class KevinMacLeodMusicService : IDisposable
 {
     public sealed record TrackInfo(string Title, string FileName, string Url);
 
-    public static IReadOnlyList<TrackInfo> Playlist { get; } =
+    public static IReadOnlyList<TrackInfo> BuiltInPlaylist { get; } =
     [
         new("Monkeys Spinning Monkeys", "monkeys_spinning_monkeys.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Monkeys%20Spinning%20Monkeys.mp3"),
         new("Sneaky Snitch", "sneaky_snitch.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sneaky%20Snitch.mp3"),
         new("Suave Standpipe", "suave_standpipe.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Suave%20Standpipe.mp3"),
+        new("Bossa Antigua (Chill Lo-Fi)", "bossa_antigua.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bossa%20Antigua.mp3"),
+        new("Airport Lounge (Smooth Jazz)", "airport_lounge.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Airport%20Lounge.mp3"),
+        new("Lobby Time (Chill Beats)", "lobby_time.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lobby%20Time.mp3"),
+        new("Cool Vibes (Midnight Lo-Fi)", "cool_vibes.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cool%20Vibes.mp3"),
+        new("Local Forecast - Elevator", "local_forecast_elevator.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Local%20Forecast%20-%20Elevator.mp3"),
         new("Fluffing a Duck", "fluffing_a_duck.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Fluffing%20a%20Duck.mp3"),
         new("Scheming Weasel (Faster)", "scheming_weasel_faster.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Scheming%20Weasel%20faster.mp3"),
         new("Carefree", "carefree.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3"),
         new("Investigations", "investigations.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Investigations.mp3"),
         new("Pixel Peeker Polka (Faster)", "pixel_peeker_polka_faster.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Pixel%20Peeker%20Polka%20-%20faster.mp3")
     ];
+
+    public static List<TrackInfo> Playlist { get; } = LoadPlaylistWithCustomTracks();
+
+    private static List<TrackInfo> LoadPlaylistWithCustomTracks()
+    {
+        var list = new List<TrackInfo>();
+        try
+        {
+            var customDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "PoE2Companion", "CustomMusic");
+            Directory.CreateDirectory(customDir);
+            foreach (var file in Directory.GetFiles(customDir, "*.*")
+                         .Where(f => f.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
+                         .OrderBy(f => f))
+            {
+                list.Add(new TrackInfo($"♪ {Path.GetFileNameWithoutExtension(file)}", file, file));
+            }
+        }
+        catch { }
+
+        list.AddRange(BuiltInPlaylist);
+        return list;
+    }
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(25) };
 
@@ -84,6 +113,9 @@ public sealed class KevinMacLeodMusicService : IDisposable
     {
         try
         {
+            if (Path.IsPathRooted(track.Url) && File.Exists(track.Url))
+                return;
+
             var localPath = Path.Combine(_cacheDir, track.FileName);
             if (File.Exists(localPath) && new FileInfo(localPath).Length > 100_000)
                 return;
@@ -114,12 +146,18 @@ public sealed class KevinMacLeodMusicService : IDisposable
         _loadCts = cts;
 
         var track = Playlist[_currentIndex];
-        var localPath = Path.Combine(_cacheDir, track.FileName);
 
         // Pre-cache the NEXT track in the rotation while this one plays so skips are instant too!
         var nextTrack = Playlist[(_currentIndex + 1) % Playlist.Count];
         _ = PreCacheTrackAsync(nextTrack);
 
+        if (Path.IsPathRooted(track.Url) && File.Exists(track.Url))
+        {
+            PlayLocalFile(track.Url, track.Title);
+            return;
+        }
+
+        var localPath = Path.Combine(_cacheDir, track.FileName);
         if (File.Exists(localPath) && new FileInfo(localPath).Length > 100_000)
         {
             PlayLocalFile(localPath, track.Title);

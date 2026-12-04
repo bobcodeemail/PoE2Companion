@@ -133,6 +133,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _isAutoSpinActive;
     [ObservableProperty] private string _autoSpinButtonLabel = "Auto Spin: OFF";
     [ObservableProperty] private bool _caseShowPopups = true;
+    [ObservableProperty] private bool _caseAutoSell;
     [ObservableProperty] private double _caseTrackHeight = 128.0;
     [ObservableProperty] private double _caseCardHeight = 112.0;
     [ObservableProperty] private double _caseCardWidth = 132.0;
@@ -283,6 +284,7 @@ public sealed partial class MainViewModel
         IsCaseSimViewActive = viewName.Equals("CaseSim", StringComparison.OrdinalIgnoreCase);
         IsInventoryViewActive = viewName.Equals("Inventory", StringComparison.OrdinalIgnoreCase);
         IsCoinFlipViewActive = viewName.Equals("CoinFlip", StringComparison.OrdinalIgnoreCase);
+        IsRouletteViewActive = viewName.Equals("Roulette", StringComparison.OrdinalIgnoreCase);
         IsPlinkoViewActive = viewName.Equals("Plinko", StringComparison.OrdinalIgnoreCase);
         IsBlackjackViewActive = viewName.Equals("Blackjack", StringComparison.OrdinalIgnoreCase);
         IsSlotsViewActive = viewName.Equals("Slots", StringComparison.OrdinalIgnoreCase);
@@ -650,6 +652,7 @@ public sealed partial class MainViewModel
         int winIdx = trackCount >= 4 ? 46 : 56;
         int reelLen = winIdx + tailCards;
         double luck = GetTotalLuckMultiplier();
+        double titleVariantOdds = GetTitleVariantOddsMultiplier();
 
         // Recycle existing track containers instead of tearing down the whole WPF visual tree (eliminates start-of-spin lag!)
         while (CaseReelTracks.Count > trackCount)
@@ -657,7 +660,7 @@ public sealed partial class MainViewModel
 
         for (int i = 0; i < trackCount; i++)
         {
-            var spin = _caseSimService.GenerateSpin(SelectedCase, _caseRng, reelLen, winIdx, luck);
+            var spin = _caseSimService.GenerateSpin(SelectedCase, _caseRng, reelLen, winIdx, luck, titleVariantOdds);
             double winnerCenterX = spin.WinnerIndex * stride + (CaseCardWidth / 2.0) + (spin.SubCardOffsetFraction * CaseCardWidth);
             double targetX = effectiveHalfWidth - winnerCenterX;
 
@@ -814,6 +817,30 @@ public sealed partial class MainViewModel
 
             _lastSpinItems.Clear();
             _lastSpinItems.AddRange(_currentSpinWinners);
+
+            if (CaseAutoSell && _lastSpinItems.Count > 0)
+            {
+                double autoProceeds = 0;
+                int autoCount = 0;
+                foreach (var wonItem in _lastSpinItems)
+                {
+                    if (CaseInventory.Remove(wonItem))
+                    {
+                        autoProceeds += GetEffectiveSellValue(wonItem.ValueUsd);
+                        autoCount++;
+                    }
+                }
+                _lastSpinItems.Clear();
+                autoProceeds = Math.Round(autoProceeds, 2);
+                if (autoCount > 0)
+                {
+                    _walletBalanceUsd = Math.Round(_walletBalanceUsd + autoProceeds, 2);
+                    _caseSoldProceedsUsd = Math.Round(_caseSoldProceedsUsd + autoProceeds, 2);
+                    CaseLastPullSubline = $"Auto-Sold {autoCount} item(s) for +${autoProceeds:N2} → Wallet: ${_walletBalanceUsd:N2}";
+                    RefreshCaseKpis();
+                }
+            }
+
             RefreshLastSpinSellState();
 
             var best = _currentSpinWinners.OrderByDescending(w => w.ValueUsd).FirstOrDefault();

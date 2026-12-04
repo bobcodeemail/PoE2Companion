@@ -54,7 +54,7 @@ public partial class MainWindow : Window
 
     private sealed class SnowFlake
     {
-        public required Ellipse Visual { get; init; }
+        public required Shape Visual { get; init; }
         public required TranslateTransform Transform { get; init; }
         public double X { get; set; }
         public double Y { get; set; }
@@ -286,54 +286,150 @@ public partial class MainWindow : Window
         double w = Math.Max(ActualWidth, 1220);
         double h = Math.Max(ActualHeight, 780);
         bool isLightTheme = string.Equals(_vm.SelectedTheme?.Name, "Monochrome Light", StringComparison.OrdinalIgnoreCase);
+        string weather = _vm.SelectedWeatherEffect ?? "Snow ❄";
 
-        for (int i = 0; i < 78; i++)
+        bool isRain = weather.Contains("Rain", StringComparison.OrdinalIgnoreCase);
+        bool isChristmas = weather.Contains("Christmas", StringComparison.OrdinalIgnoreCase);
+        bool isSakura = weather.Contains("Sakura", StringComparison.OrdinalIgnoreCase);
+        bool isEmbers = weather.Contains("Embers", StringComparison.OrdinalIgnoreCase);
+
+        int count = isRain ? 115 : (isChristmas ? 95 : 78);
+        Color[] xmasColors = [Color.FromRgb(239, 68, 68), Color.FromRgb(34, 197, 94), Color.FromRgb(250, 204, 21), Color.FromRgb(255, 255, 255)];
+        Color[] sakuraColors = [Color.FromRgb(251, 182, 206), Color.FromRgb(244, 114, 182), Color.FromRgb(254, 205, 211), Color.FromRgb(255, 228, 236)];
+        Color[] emberColors = [Color.FromRgb(255, 215, 0), Color.FromRgb(255, 140, 0), Color.FromRgb(255, 80, 20), Color.FromRgb(254, 240, 138)];
+
+        for (int i = 0; i < count; i++)
         {
-            double size = 1.5 + _snowRng.NextDouble() * 2.1; // small crisp snow particles (1.5px - 3.6px)
-            double opacity = isLightTheme
-                ? 0.28 + _snowRng.NextDouble() * 0.45
-                : 0.25 + _snowRng.NextDouble() * 0.68;
-            Color c;
-            if (isLightTheme)
-            {
-                byte slate = (byte)(95 + _snowRng.Next(55));
-                c = Color.FromRgb(slate, (byte)(slate + 12), (byte)(slate + 28));
-            }
-            else
-            {
-                byte tint = (byte)(225 + _snowRng.Next(31));
-                c = Color.FromRgb(tint, (byte)Math.Min(255, tint + 5), 255);
-            }
-            var brush = new SolidColorBrush(c);
-            brush.Freeze();
-
             double initX = _snowRng.NextDouble() * w;
             double initY = _snowRng.NextDouble() * h;
             var xform = new TranslateTransform(initX, initY);
-            var dot = new Ellipse
+            Shape visual;
+            double size;
+            double speedY;
+            double driftAmp;
+            double driftFreq;
+
+            if (isRain)
             {
-                Width = size,
-                Height = size,
-                Fill = brush,
-                Opacity = opacity,
-                IsHitTestVisible = false,
-                RenderTransform = xform
-            };
+                size = 12 + _snowRng.NextDouble() * 10;
+                var brush = new SolidColorBrush(Color.FromRgb(125, 211, 252));
+                brush.Freeze();
+                visual = new Rectangle
+                {
+                    Width = 1.4,
+                    Height = size,
+                    Fill = brush,
+                    Opacity = 0.25 + _snowRng.NextDouble() * 0.40,
+                    IsHitTestVisible = false,
+                    RenderTransform = xform
+                };
+                speedY = 11.5 + _snowRng.NextDouble() * 6.5;
+                driftAmp = 0.0;
+                driftFreq = 0.0;
+            }
+            else if (isChristmas)
+            {
+                bool isOrnamentLight = (i % 3) == 0;
+                size = isOrnamentLight ? (3.4 + _snowRng.NextDouble() * 2.8) : (1.8 + _snowRng.NextDouble() * 2.2);
+                var c = isOrnamentLight ? xmasColors[i % 3] : Color.FromRgb(240, 248, 255);
+                var brush = new SolidColorBrush(c);
+                brush.Freeze();
+                visual = new Ellipse
+                {
+                    Width = size,
+                    Height = size,
+                    Fill = brush,
+                    Opacity = isOrnamentLight ? (0.55 + _snowRng.NextDouble() * 0.40) : (0.35 + _snowRng.NextDouble() * 0.55),
+                    IsHitTestVisible = false,
+                    RenderTransform = xform
+                };
+                speedY = isOrnamentLight ? (0.35 + _snowRng.NextDouble() * 0.65) : (0.55 + _snowRng.NextDouble() * 1.15);
+                driftAmp = 0.22 + _snowRng.NextDouble() * 0.48;
+                driftFreq = 0.018 + _snowRng.NextDouble() * 0.025;
+            }
+            else if (isSakura)
+            {
+                size = 4.5 + _snowRng.NextDouble() * 4.0;
+                var brush = new SolidColorBrush(sakuraColors[i % sakuraColors.Length]);
+                brush.Freeze();
+                visual = new Ellipse
+                {
+                    Width = size,
+                    Height = size * 0.62,
+                    Fill = brush,
+                    Opacity = 0.35 + _snowRng.NextDouble() * 0.50,
+                    IsHitTestVisible = false,
+                    RenderTransform = xform
+                };
+                speedY = 0.60 + _snowRng.NextDouble() * 0.95;
+                driftAmp = 0.55 + _snowRng.NextDouble() * 0.85;
+                driftFreq = 0.02 + _snowRng.NextDouble() * 0.03;
+            }
+            else if (isEmbers)
+            {
+                size = 2.0 + _snowRng.NextDouble() * 3.0;
+                var brush = new SolidColorBrush(emberColors[i % emberColors.Length]);
+                brush.Freeze();
+                visual = new Ellipse
+                {
+                    Width = size,
+                    Height = size,
+                    Fill = brush,
+                    Opacity = 0.38 + _snowRng.NextDouble() * 0.55,
+                    IsHitTestVisible = false,
+                    RenderTransform = xform
+                };
+                speedY = -(0.65 + _snowRng.NextDouble() * 1.35); // rises upward!
+                driftAmp = 0.28 + _snowRng.NextDouble() * 0.55;
+                driftFreq = 0.022 + _snowRng.NextDouble() * 0.03;
+            }
+            else
+            {
+                size = 1.5 + _snowRng.NextDouble() * 2.1;
+                double opacity = isLightTheme
+                    ? 0.28 + _snowRng.NextDouble() * 0.45
+                    : 0.25 + _snowRng.NextDouble() * 0.68;
+                Color c;
+                if (isLightTheme)
+                {
+                    byte slate = (byte)(95 + _snowRng.Next(55));
+                    c = Color.FromRgb(slate, (byte)(slate + 12), (byte)(slate + 28));
+                }
+                else
+                {
+                    byte tint = (byte)(225 + _snowRng.Next(31));
+                    c = Color.FromRgb(tint, (byte)Math.Min(255, tint + 5), 255);
+                }
+                var brush = new SolidColorBrush(c);
+                brush.Freeze();
+                visual = new Ellipse
+                {
+                    Width = size,
+                    Height = size,
+                    Fill = brush,
+                    Opacity = opacity,
+                    IsHitTestVisible = false,
+                    RenderTransform = xform
+                };
+                speedY = 0.45 + _snowRng.NextDouble() * 1.15;
+                driftAmp = 0.15 + _snowRng.NextDouble() * 0.45;
+                driftFreq = 0.015 + _snowRng.NextDouble() * 0.025;
+            }
 
             var flake = new SnowFlake
             {
-                Visual = dot,
+                Visual = visual,
                 Transform = xform,
                 X = initX,
                 Y = initY,
                 Size = size,
-                SpeedY = 0.45 + _snowRng.NextDouble() * 1.15,
-                DriftAmp = 0.15 + _snowRng.NextDouble() * 0.45,
-                DriftFreq = 0.015 + _snowRng.NextDouble() * 0.025,
+                SpeedY = speedY,
+                DriftAmp = driftAmp,
+                DriftFreq = driftFreq,
                 Phase = _snowRng.NextDouble() * Math.PI * 2
             };
 
-            SnowCanvas.Children.Add(dot);
+            SnowCanvas.Children.Add(visual);
             _snowFlakes.Add(flake);
         }
     }
@@ -366,23 +462,32 @@ public partial class MainWindow : Window
         double h = Math.Max(ActualHeight, 300);
         _snowTick += frameScale;
 
+        bool isRain = (_vm.SelectedWeatherEffect ?? "").Contains("Rain", StringComparison.OrdinalIgnoreCase);
         foreach (var f in _snowFlakes)
         {
             f.Y += f.SpeedY * frameScale;
-            f.X += Math.Sin(_snowTick * f.DriftFreq + f.Phase) * f.DriftAmp * frameScale;
+            if (isRain)
+                f.X -= 1.8 * frameScale;
+            else
+                f.X += Math.Sin(_snowTick * f.DriftFreq + f.Phase) * f.DriftAmp * frameScale;
 
-            if (f.Y > h + 4)
+            if (f.SpeedY > 0 && f.Y > h + 16)
             {
-                f.Y = -f.Size - 2;
+                f.Y = -f.Size - 4;
                 f.X = _snowRng.NextDouble() * w;
             }
-            else if (f.X < -4)
+            else if (f.SpeedY < 0 && f.Y < -16)
             {
-                f.X = w + 2;
+                f.Y = h + f.Size + 4;
+                f.X = _snowRng.NextDouble() * w;
             }
-            else if (f.X > w + 4)
+            else if (f.X < -10)
             {
-                f.X = -2;
+                f.X = w + 6;
+            }
+            else if (f.X > w + 10)
+            {
+                f.X = -6;
             }
 
             f.Transform.X = f.X;

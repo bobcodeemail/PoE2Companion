@@ -403,37 +403,14 @@
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,14"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,10">
-                            <Button Content="🪙 COINFLIP TO KEEP INVENTORY (50/50)"
+                            <Button Content="🪙 COINFLIP TO KEEP INVENTORY OR LOSE ALL (50/50)"
                                     Command="{Binding AscendWithInventoryCoinflipCommand}"
-                                    Padding="16,9"
-                                    FontSize="12"
+                                    Padding="18,10"
+                                    FontSize="12.5"
                                     FontWeight="Bold"
                                     Foreground="#141008"
                                     Background="#FFD700"
                                     BorderBrush="#FFF8B0"
-                                    Margin="0,0,10,0"
-                                    Cursor="Hand">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding AscensionModalDone}" Value="True">
-                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding AscensionModalFlipping}" Value="True">
-                                                <Setter Property="IsEnabled" Value="False"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Content="⚡ Ascend (Reset All)"
-                                    Command="{Binding AscendResetAllCommand}"
-                                    Padding="14,9"
-                                    FontSize="12"
-                                    FontWeight="Bold"
-                                    Foreground="#FFFFFF"
-                                    Background="#7E22CE"
-                                    BorderBrush="#C084FC"
                                     Cursor="Hand">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -655,14 +632,16 @@
 
                     <TextBlock Text="APPEARANCE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,5"/>
                     <TextBlock Text="Theme" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,3"/>
-                    <ComboBox ItemsSource="{Binding AvailableThemes}" SelectedItem="{Binding SelectedTheme}" Margin="0,0,0,12"/>
+                    <ComboBox ItemsSource="{Binding AvailableThemes}" SelectedItem="{Binding SelectedTheme}" Margin="0,0,0,8"/>
+                    <TextBlock Text="Weather Effect" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,3"/>
+                    <ComboBox ItemsSource="{Binding AvailableWeatherEffects}" SelectedItem="{Binding SelectedWeatherEffect}" Margin="0,0,0,12"/>
 
                     <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,0,0,12"/>
 
-                    <!-- Kevin MacLeod 7-Song Royalty-Free Music Player -->
+                    <!-- Music Player (Lo-Fi, Classics & Custom Music Folder) -->
                     <Border Background="{DynamicResource SidebarCardBg}" BorderBrush="{DynamicResource SidebarCardBorder}" BorderThickness="1" CornerRadius="8" Padding="9,8" Margin="0,0,0,12">
                         <StackPanel>
-                            <TextBlock Text="MUSIC PLAYER (KEVIN MACLEOD)" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,4"/>
+                            <TextBlock Text="MUSIC PLAYER (LO-FI &amp; CLASSICS)" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,4"/>
                             <TextBlock Text="{Binding CurrentMusicTrackDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" Margin="0,0,0,6"/>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -2503,6 +2482,20 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
+                                        <Button Content="Roulette" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Roulette" Padding="10,4" FontSize="11" Margin="0,0,5,4">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsRouletteViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
                                         <Button Content="Memory (Luck)" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Memory" Padding="10,4" FontSize="11" Margin="0,0,5,4">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -2582,6 +2575,8 @@
                                             <Button Content="{Binding AutoSpinButtonLabel}" Command="{Binding ToggleAutoSpinCommand}"
                                                     Padding="11,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,10,0"
                                                     ToolTip="Automatically spin cases back-to-back until stopped or wallet runs low"/>
+                                            <CheckBox Content="Auto-Sell" IsChecked="{Binding CaseAutoSell}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                                      ToolTip="Automatically sell all items pulled from every spin directly into your Wallet"/>
                                             <CheckBox Content="Pop-ups" IsChecked="{Binding CaseShowPopups}" VerticalAlignment="Center" Margin="0,0,10,0"
                                                       ToolTip="Show rare Gold &amp; Variant celebration pop-up animations"/>
                                             <CheckBox Content="Quick Spin" IsChecked="{Binding CaseQuickSpin}" VerticalAlignment="Center" Margin="0,0,10,0"
@@ -3101,6 +3096,138 @@
 
                                 <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding CoinFlipResultColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="14,10">
                                     <TextBlock Text="{Binding CoinFlipResultHeadline}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ==================== VIEW 3B: EUROPEAN ROULETTE ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsRouletteViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <Border DockPanel.Dock="Right" Background="{Binding RouletteLandedColorHex}" CornerRadius="7" Padding="12,5" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding RouletteLandedBadge}" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="European Roulette — Animated 37-Pocket Wheel" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
+                                        <TextBlock Text="Bet Red/Black/Even/Odd (2×), Dozens (3×), or Green 0 / Straight Number (35×) with smooth VSync wheel &amp; ball physics!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="310"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Animated 37-Pocket European Roulette Wheel -->
+                                    <Border Grid.Column="0" Background="#090B11" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1.5" CornerRadius="12" Padding="14" Margin="0,0,14,0">
+                                        <Grid Width="270" Height="270" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <!-- Outer Mahogany & Gold Rim -->
+                                            <Ellipse Width="268" Height="268" Stroke="#D4AF37" StrokeThickness="4" Fill="#1E130A"/>
+                                            <Ellipse Width="252" Height="252" Stroke="#785A28" StrokeThickness="2" Fill="#0F1117"/>
+
+                                            <!-- Rotating 37-Pocket Wheel -->
+                                            <Grid Width="270" Height="270" RenderTransformOrigin="0.5,0.5">
+                                                <Grid.RenderTransform>
+                                                    <RotateTransform Angle="{Binding RouletteWheelAngle}"/>
+                                                </Grid.RenderTransform>
+                                                <ItemsControl ItemsSource="{Binding RoulettePockets}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <Canvas Width="270" Height="270"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Canvas Width="270" Height="270">
+                                                                <Path Data="{Binding WedgePathData}" Fill="{Binding ColorHex}" Stroke="#D4AF37" StrokeThickness="0.7"/>
+                                                                <TextBlock Text="{Binding Number}"
+                                                                           Canvas.Left="{Binding LabelX}"
+                                                                           Canvas.Top="{Binding LabelY}"
+                                                                           Width="20"
+                                                                           TextAlignment="Center"
+                                                                           FontSize="8.5"
+                                                                           FontWeight="Bold"
+                                                                           Foreground="#FFFFFF"/>
+                                                            </Canvas>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <!-- Inner Gold Turret Hub -->
+                                                <Ellipse Width="142" Height="142" Fill="#1A1410" Stroke="#D4AF37" StrokeThickness="3" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <Ellipse Width="54" Height="54" Fill="#D4AF37" Stroke="#FFF3B0" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <Rectangle Width="124" Height="4" Fill="#D4AF37" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <Rectangle Width="4" Height="124" Fill="#D4AF37" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Grid>
+
+                                            <!-- Counter-Rotating Ivory Roulette Ball -->
+                                            <Canvas Width="270" Height="270" IsHitTestVisible="False">
+                                                <Ellipse Width="12" Height="12" Fill="#FFFFFF" Stroke="#CBD5E1" StrokeThickness="1.2">
+                                                    <Ellipse.RenderTransform>
+                                                        <TranslateTransform X="{Binding RouletteBallX}" Y="{Binding RouletteBallY}"/>
+                                                    </Ellipse.RenderTransform>
+                                                </Ellipse>
+                                            </Canvas>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Betting Table & Controls -->
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
+                                            <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                                            <TextBox Text="{Binding RouletteWagerText, UpdateSourceTrigger=PropertyChanged}" Width="105" Margin="0,0,8,4"/>
+                                            <Button Content="$10" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="10" Padding="9,4" Margin="0,0,5,4"/>
+                                            <Button Content="$25" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="25" Padding="9,4" Margin="0,0,5,4"/>
+                                            <Button Content="$100" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="100" Padding="9,4" Margin="0,0,5,4"/>
+                                            <Button Content="Half" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="Half" Padding="9,4" Margin="0,0,5,4"/>
+                                            <Button Content="All-In" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,0,4"/>
+                                        </WrapPanel>
+
+                                        <TextBlock Text="{Binding SelectedRouletteBet, StringFormat='Selected Bet: {0}'}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,6"/>
+                                        <WrapPanel Margin="0,0,0,10">
+                                            <Button Content="RED (2×)" Command="{Binding SelectRouletteBetTypeCommand}" CommandParameter="Red" Background="#B91C1C" Foreground="#FFFFFF" FontWeight="Bold" Padding="14,7" Margin="0,0,6,6"/>
+                                            <Button Content="BLACK (2×)" Command="{Binding SelectRouletteBetTypeCommand}" CommandParameter="Black" Background="#18181B" Foreground="#FFFFFF" BorderBrush="#52525B" FontWeight="Bold" Padding="14,7" Margin="0,0,6,6"/>
+                                            <Button Content="GREEN 0 (35×)" Command="{Binding SelectRouletteBetTypeCommand}" CommandParameter="Green" Background="#15803D" Foreground="#FFFFFF" FontWeight="Bold" Padding="14,7" Margin="0,0,6,6"/>
+                                            <Button Content="EVEN (2×)" Command="{Binding SelectRouletteBetTypeCommand}" CommandParameter="Even" Padding="12,7" Margin="0,0,6,6"/>
+                                            <Button Content="ODD (2×)" Command="{Binding SelectRouletteBetTypeCommand}" CommandParameter="Odd" Padding="12,7" Margin="0,0,6,6"/>
+                                            <Button Content="1st 12 (3×)" Command="{Binding SelectRouletteBetTypeCommand}" CommandParameter="1st12" Padding="12,7" Margin="0,0,6,6"/>
+                                            <Button Content="2nd 12 (3×)" Command="{Binding SelectRouletteBetTypeCommand}" CommandParameter="2nd12" Padding="12,7" Margin="0,0,6,6"/>
+                                            <Button Content="3rd 12 (3×)" Command="{Binding SelectRouletteBetTypeCommand}" CommandParameter="3rd12" Padding="12,7" Margin="0,0,6,6"/>
+                                            <Button Content="Straight # (35×)" Command="{Binding SelectRouletteBetTypeCommand}" CommandParameter="Straight" Padding="12,7" Margin="0,0,6,6"/>
+                                            <TextBox Text="{Binding RouletteStraightNumberText, UpdateSourceTrigger=PropertyChanged}" Width="46" VerticalContentAlignment="Center" Margin="0,0,0,6" ToolTip="Pick 0–36 for Straight # bet"/>
+                                        </WrapPanel>
+
+                                        <Button Content="🎡 SPIN ROULETTE WHEEL"
+                                                Command="{Binding SpinRouletteCommand}"
+                                                Style="{StaticResource PrimaryButton}"
+                                                Padding="24,10"
+                                                FontSize="14"
+                                                FontWeight="Bold"
+                                                HorizontalAlignment="Left"
+                                                Margin="0,0,0,12"/>
+
+                                        <!-- Recent Landed Numbers -->
+                                        <TextBlock Text="RECENT NUMBERS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                                        <ItemsControl ItemsSource="{Binding RouletteHistory}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{Binding ColorHex}" CornerRadius="5" Padding="7,3" Margin="0,0,5,4">
+                                                        <TextBlock Text="{Binding Number}" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding RouletteResultColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="14,10">
+                                    <TextBlock Text="{Binding RouletteResultHeadline}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
                                 </Border>
                             </StackPanel>
                         </Border>

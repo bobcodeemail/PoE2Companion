@@ -309,7 +309,7 @@ public static class CaseCatalogExpansion
         ]),
 
         // 2. PC Components Crate — Strictly GPU, CPU, and RAM (RTX 5090 & 64GB DDR5 rarest!)
-        new("pc_master_race", "PC Components Crate (GPU/CPU/RAM)", "RTX 5090 · 64GB DDR5-8000 · Ryzen 9 9950X3D · Strictly GPU, CPU & RAM", 45.00, false,
+        new("pc_master_race", "PC Components Crate (GPU/CPU/RAM)", "RTX 5090 · 64GB DDR5-8000 · Ryzen 9 9950X3D · Strictly GPU, CPU & RAM", 76.50, false,
         [
             new("★ GPU", "NVIDIA GeForce RTX 5090 Founders Edition (32GB)", CaseItemRarity.ExceedinglyRare, 14500, 0.00, 0.08, false),
             new("★ RAM", "64GB DDR5-8000 Corsair Dominator Titanium", CaseItemRarity.ExceedinglyRare, 12200, 0.00, 0.08, false),
@@ -519,7 +519,7 @@ public static class CaseCatalogExpansion
         ]),
 
         // 8. Pokémon — Vintage 1st Edition Booster
-        new("pokemon_vintage", "Pokémon — 1st Ed Vintage Booster", "PSA 10 Shadowless Charizard · Illustrator Pikachu · Moonbreon · Neo Lugia", 39.99, false,
+        new("pokemon_vintage", "Pokémon — 1st Ed Vintage Booster", "PSA 10 Shadowless Charizard · Illustrator Pikachu · Moonbreon · Neo Lugia", 99.98, false,
         [
             new("★ Holo Card", "Illustrator Pikachu (PSA 10)", CaseItemRarity.ExceedinglyRare, 16500, 0.00, 0.06, false),
             new("★ Holo Card", "1st Ed Shadowless Charizard (PSA 10)", CaseItemRarity.ExceedinglyRare, 13800, 0.00, 0.08, false),

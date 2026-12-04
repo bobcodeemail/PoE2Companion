@@ -23,7 +23,13 @@ public static class ThemeManager
         new("Cyberpunk Neon", "dynamic:cyberpunk", "High-voltage midnight indigo with electric magenta & neon cyan synthwave accents"),
         new("Crimson Bloodmoon", "dynamic:bloodmoon", "Dark obsidian crimson & scarlet bloodmoon aura with ember gold highlights"),
         new("Royal Gold Vault", "dynamic:royal_gold", "Ultra-luxury matte jet-black with 24K liquid gold & champagne accents"),
-        new("Solar Eclipse", "dynamic:solar_eclipse", "Deep volcanic charcoal with blazing solar orange & amber supernova highlights")
+        new("Solar Eclipse", "dynamic:solar_eclipse", "Deep volcanic charcoal with blazing solar orange & amber supernova highlights"),
+        // 5 Brand-New Season 4 Themes
+        new("Christmas Eve", "dynamic:christmas_eve", "Festive deep pine-emerald with warm holiday crimson & gilded starlight gold", HasSnowAnimation: true),
+        new("Tokyo Rain", "dynamic:tokyo_rain", "Moody rain-slicked midnight slate with electric cyan & neon indigo glow"),
+        new("Sakura Dawn", "dynamic:sakura_dawn", "Velvet twilight plum with soft cherry blossom pink & warm rose highlights"),
+        new("Emerald Matrix", "dynamic:emerald_matrix", "Pitch-black cyber terminal with luminous phosphor emerald green accents"),
+        new("Amethyst Void", "dynamic:amethyst_void", "Deep cosmic ultraviolet with radiant amethyst & crystal lavender highlights")
     ];
 
     public static AppThemeOption ResolveTheme(string? name) =>
@@ -70,6 +76,31 @@ public static class ThemeManager
             accent: "#FFD700", accentHover: "#FFE85C", secondary: "#FDE68A",
             grad1: "#0D0B07", grad2: "#1C170D", grad3: "#110E09",
             btn1: "#D97706", btn2: "#B45309", selected: "#473712"),
+        "christmas_eve" => BuildPalette(
+            bgDark: "#07150E", bgSurface: "#0C2117", bgElevated: "#133324", border: "#2B6B46",
+            accent: "#EF4444", accentHover: "#F87171", secondary: "#FFD700",
+            grad1: "#07170F", grad2: "#162B1A", grad3: "#1E0B10",
+            btn1: "#DC2626", btn2: "#15803D", selected: "#1E4D31"),
+        "tokyo_rain" => BuildPalette(
+            bgDark: "#080D16", bgSurface: "#0F1726", bgElevated: "#18243A", border: "#2E476E",
+            accent: "#38BDF8", accentHover: "#7DD3FC", secondary: "#818CF8",
+            grad1: "#080D18", grad2: "#101E36", grad3: "#0B1222",
+            btn1: "#0284C7", btn2: "#4F46E5", selected: "#1E3A5F"),
+        "sakura_dawn" => BuildPalette(
+            bgDark: "#140A12", bgSurface: "#21111D", bgElevated: "#30192A", border: "#6E355C",
+            accent: "#F472B6", accentHover: "#F9A8D4", secondary: "#FDA4AF",
+            grad1: "#170B14", grad2: "#2C1425", grad3: "#1D0E19",
+            btn1: "#DB2777", btn2: "#EC4899", selected: "#592246"),
+        "emerald_matrix" => BuildPalette(
+            bgDark: "#040C07", bgSurface: "#08170E", bgElevated: "#0E2617", border: "#1E5C34",
+            accent: "#22C55E", accentHover: "#4ADE80", secondary: "#86EFAC",
+            grad1: "#040E08", grad2: "#0B2414", grad3: "#06140B",
+            btn1: "#16A34A", btn2: "#059669", selected: "#144726"),
+        "amethyst_void" => BuildPalette(
+            bgDark: "#0B0714", bgSurface: "#140D24", bgElevated: "#201538", border: "#4D3285",
+            accent: "#A855F7", accentHover: "#C084FC", secondary: "#E879F9",
+            grad1: "#0C0718", grad2: "#1D1038", grad3: "#120A24",
+            btn1: "#7C3AED", btn2: "#9333EA", selected: "#3B1D70"),
         _ => BuildPalette( // solar_eclipse
             bgDark: "#120B08", bgSurface: "#1D120D", bgElevated: "#2D1C14", border: "#6E3F24",
             accent: "#FF7A1A", accentHover: "#FF9E52", secondary: "#FACC15",

@@ -149,6 +149,31 @@ public sealed class CaseSimulatorService
         _ => new("asc_10", "⚡👑 ASCENDED GOD X — OMNIPOTENT 👑⚡", 0, "#FF1E56", "MAX ASCENSION PRESTIGE X (+5.0× permanent luck & cosmic wing aura!).")
     };
 
+    public static double GetTitleVariantOddsBonus(string titleId) => titleId switch
+    {
+        "exile" => 0.02,
+        "flipper" => 0.05,
+        "high_roller" => 0.10,
+        "black_ice_king" => 0.16,
+        "mirror_hunter" => 0.22,
+        "supercar_tycoon" => 0.30,
+        "wraeclast_baron" => 0.42,
+        "holo_overlord" => 0.58,
+        "mirror_sovereign" => 0.80,
+        "metabreaker" => 1.20,
+        "asc_1" => 0.06,
+        "asc_2" => 0.12,
+        "asc_3" => 0.18,
+        "asc_4" => 0.24,
+        "asc_5" => 0.30,
+        "asc_6" => 0.36,
+        "asc_7" => 0.42,
+        "asc_8" => 0.48,
+        "asc_9" => 0.54,
+        "asc_10" => 0.60,
+        _ => 0.02
+    };
+
     public static double GetVariantMultiplier(CaseItemVariant variant) => variant switch
     {
         CaseItemVariant.MetaBreak => 18.0,
@@ -161,9 +186,9 @@ public sealed class CaseSimulatorService
         _ => 1.0
     };
 
-    public CaseItemVariant RollVariant(Random rng, double luckMultiplier = 1.0)
+    public CaseItemVariant RollVariant(Random rng, double luckMultiplier = 1.0, double variantOddsMultiplier = 1.0)
     {
-        double mult = Math.Clamp(luckMultiplier, 1.0, 8.0);
+        double mult = Math.Clamp(luckMultiplier * variantOddsMultiplier, 1.0, 12.0);
         double r = rng.NextDouble();
         double acc = ProbMetaBreak * mult;
         if (r < acc) return CaseItemVariant.MetaBreak;
@@ -186,9 +211,9 @@ public sealed class CaseSimulatorService
     /// Rolls a primary variant and, if one hits, has an extra-rare chance to stack 2nd or 3rd distinct variants
     /// (e.g. Shiny + Foil Bone at the same time!).
     /// </summary>
-    public (CaseItemVariant Primary, List<CaseItemVariant>? Extras) RollVariants(Random rng, double luckMultiplier = 1.0)
+    public (CaseItemVariant Primary, List<CaseItemVariant>? Extras) RollVariants(Random rng, double luckMultiplier = 1.0, double variantOddsMultiplier = 1.0)
     {
-        var first = RollVariant(rng, luckMultiplier);
+        var first = RollVariant(rng, luckMultiplier, variantOddsMultiplier);
         if (first == CaseItemVariant.Normal)
             return (CaseItemVariant.Normal, null);
 
@@ -321,7 +346,7 @@ public sealed class CaseSimulatorService
             variant);
     }
 
-    public CaseRolledItem RollSingleItem(CaseDefinition caseDef, Random rng, double luckMultiplier = 1.0)
+    public CaseRolledItem RollSingleItem(CaseDefinition caseDef, Random rng, double luckMultiplier = 1.0, double variantOddsMultiplier = 1.0)
     {
         var rarity = RollRarity(rng, luckMultiplier);
         var pool = caseDef.Items.Where(i => i.Rarity == rarity).ToList();
@@ -330,7 +355,7 @@ public sealed class CaseSimulatorService
 
         var item = pool[rng.Next(pool.Count)];
         bool isStatTrak = caseDef.HasStatTrak && item.CanBeStatTrak && rng.NextDouble() < 0.10;
-        var (variant, extraVariants) = RollVariants(rng, luckMultiplier);
+        var (variant, extraVariants) = RollVariants(rng, luckMultiplier, variantOddsMultiplier);
 
         double u = (rng.NextDouble() + rng.NextDouble() * 0.5) / 1.5;
         double floatVal = Math.Clamp(item.MinFloat + u * (item.MaxFloat - item.MinFloat), 0.0001, 0.9999);
@@ -362,11 +387,11 @@ public sealed class CaseSimulatorService
             extraVariants);
     }
 
-    public CaseSpinResult GenerateSpin(CaseDefinition caseDef, Random rng, int reelLength = ReelLength, int winnerIndex = WinnerReelIndex, double luckMultiplier = 1.0)
+    public CaseSpinResult GenerateSpin(CaseDefinition caseDef, Random rng, int reelLength = ReelLength, int winnerIndex = WinnerReelIndex, double luckMultiplier = 1.0, double variantOddsMultiplier = 1.0)
     {
         int len = Math.Max(16, reelLength);
         int winIdx = Math.Clamp(winnerIndex, 8, len - 4);
-        var winner = RollSingleItem(caseDef, rng, luckMultiplier);
+        var winner = RollSingleItem(caseDef, rng, luckMultiplier, variantOddsMultiplier);
         var cards = new List<CaseReelCard>(len);
 
         for (int i = 0; i < len; i++)
