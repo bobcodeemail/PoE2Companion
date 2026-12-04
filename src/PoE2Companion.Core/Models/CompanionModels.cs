@@ -207,7 +207,8 @@ public sealed record AppSettings(
     bool AlwaysOnTopOverlay = true,
     string GitHubRepo = "bobcodeemail/PoE2Companion",
     string? GitHubToken = null,
-    bool AutoCheckUpdates = true)
+    bool AutoCheckUpdates = true,
+    bool AutoInstallUpdates = false)
 {
     public static AppSettings Default => new(
         League: "Standard",
@@ -227,7 +228,8 @@ public sealed record AppSettings(
         AlwaysOnTopOverlay: true,
         GitHubRepo: "bobcodeemail/PoE2Companion",
         GitHubToken: null,
-        AutoCheckUpdates: true);
+        AutoCheckUpdates: true,
+        AutoInstallUpdates: false);
 }
 
 public sealed record GitHubReleaseInfo(

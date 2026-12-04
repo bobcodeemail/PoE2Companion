@@ -98,7 +98,16 @@
                     <Button Content="Hide to Game" Click="HideToGame_Click" Style="{StaticResource PrimaryButton}" Margin="0,2,0,8"/>
                     <Button Content="Refresh Economy" Command="{Binding RefreshEconomyCommand}" Margin="0,0,0,8"/>
                     <Button Content="Clear Ritual Overlay" Command="{Binding ClearRitualOverlayCommand}" Margin="0,0,0,8"/>
-                    <Button Content="Check for Updates" Command="{Binding CheckForUpdatesCommand}" Margin="0,0,0,4"/>
+                    <Button Content="Check for Updates" Command="{Binding CheckForUpdatesCommand}" Margin="0,0,0,6"/>
+                    <Button Content="{Binding UpdateButtonLabel}"
+                            Command="{Binding DownloadAndInstallUpdateCommand}"
+                            Style="{StaticResource PrimaryButton}"
+                            Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVis}}"
+                            Margin="0,0,0,6"/>
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding UpdateDownloadProgress}"
+                                 Height="6" Foreground="{DynamicResource SuccessGreen}" Background="{DynamicResource CraftSubPanelBg}"
+                                 BorderThickness="0" Margin="0,0,0,5"
+                                 Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BoolToVis}}"/>
                     <TextBlock Text="{Binding UpdateStatusText}" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
                 </StackPanel>
 
@@ -1852,7 +1861,13 @@
                                         <TextBox Text="{Binding GitHubToken, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,8"
                                                  ToolTip="Optional fine-grained PAT with Contents: Read permission for private repos on other PCs"/>
 
-                                        <CheckBox Content="Check for updates automatically on startup" IsChecked="{Binding AutoCheckUpdates}" Margin="0,0,0,8"/>
+                                        <CheckBox Content="Check for updates automatically on startup" IsChecked="{Binding AutoCheckUpdates}" Margin="0,0,0,6"/>
+                                        <CheckBox Content="Automatically download &amp; install updates when found" IsChecked="{Binding AutoInstallUpdates}" Margin="0,0,0,8"/>
+
+                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding UpdateDownloadProgress}"
+                                                     Height="7" Foreground="{DynamicResource SuccessGreen}" Background="{DynamicResource InputGlassBg}"
+                                                     BorderThickness="0" Margin="0,0,0,8"
+                                                     Visibility="{Binding IsDownloadingUpdate, Converter={StaticResource BoolToVis}}"/>
 
                                         <WrapPanel Margin="0,0,0,6">
                                             <Button Content="Check Now" Command="{Binding CheckForUpdatesCommand}" Padding="10,4" Margin="0,0,6,4"/>

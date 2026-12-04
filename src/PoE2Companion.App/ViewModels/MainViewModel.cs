@@ -74,6 +74,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         GitHubRepo = string.IsNullOrWhiteSpace(Settings.GitHubRepo) ? "bobcodeemail/PoE2Companion" : Settings.GitHubRepo;
         GitHubToken = Settings.GitHubToken ?? string.Empty;
         AutoCheckUpdates = Settings.AutoCheckUpdates;
+        AutoInstallUpdates = Settings.AutoInstallUpdates;
         CurrentVersionDisplay = $"v{GitHubAutoUpdaterService.GetCurrentAppVersion()}";
 
         foreach (var theme in ThemeManager.AvailableThemes)
@@ -165,8 +166,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _gitHubRepo = "bobcodeemail/PoE2Companion";
     [ObservableProperty] private string _gitHubToken = string.Empty;
     [ObservableProperty] private bool _autoCheckUpdates = true;
+    [ObservableProperty] private bool _autoInstallUpdates;
     [ObservableProperty] private bool _isUpdateAvailable;
     [ObservableProperty] private bool _isDownloadingUpdate;
+    [ObservableProperty] private double _updateDownloadProgress;
     [ObservableProperty] private string _updateButtonLabel = "Install Update";
     [ObservableProperty] private string _updateStatusText = "Not checked yet.";
 
@@ -2001,9 +2004,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             IsUpdateAvailable = result.IsUpdateAvailable && result.LatestRelease is not null;
             UpdateStatusText = result.StatusMessage;
             UpdateButtonLabel = IsUpdateAvailable && result.LatestRelease is not null
-                ? $"Update to {result.LatestRelease.TagName}"
+                ? $"Install {result.LatestRelease.TagName}"
                 : "Install Update";
         });
+
+        if (AutoInstallUpdates && result.IsUpdateAvailable && result.LatestRelease is not null && !IsDownloadingUpdate)
+        {
+            await DownloadAndInstallUpdateAsync();
+        }
     }
 
     [RelayCommand]
@@ -2020,6 +2028,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         IsDownloadingUpdate = true;
+        UpdateDownloadProgress = 0;
         UpdateButtonLabel = "Downloading 0%...";
         UpdateStatusText = $"Downloading {_availableRelease.TagName} ({_availableRelease.AssetName ?? "PoE2Companion.exe"})...";
 
@@ -2028,15 +2037,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var progress = new Progress<double>(p =>
             {
                 int pct = (int)Math.Round(p * 100);
+                UpdateDownloadProgress = pct;
                 UpdateButtonLabel = $"Downloading {pct}%...";
                 UpdateStatusText = $"Downloading {_availableRelease.TagName}... {pct}%";
             });
 
             var downloadedPath = await _updater.DownloadReleaseExecutableAsync(_availableRelease, GitHubToken, progress);
+            UpdateDownloadProgress = 100;
 
             if (_updater.LaunchSelfUpdateAndRestart(downloadedPath, out var msg))
             {
                 UpdateStatusText = msg;
+                UpdateButtonLabel = "Restarting...";
+                await Task.Delay(250);
                 Application.Current?.Shutdown();
             }
             else
@@ -2094,7 +2107,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             AlwaysOnTopOverlay: AlwaysOnTopOverlay,
             GitHubRepo: string.IsNullOrWhiteSpace(GitHubRepo) ? "bobcodeemail/PoE2Companion" : GitHubRepo.Trim(),
             GitHubToken: string.IsNullOrWhiteSpace(GitHubToken) ? null : GitHubToken.Trim(),
-            AutoCheckUpdates: AutoCheckUpdates);
+            AutoCheckUpdates: AutoCheckUpdates,
+            AutoInstallUpdates: AutoInstallUpdates);
 
         _db.SaveSettings(Settings);
 

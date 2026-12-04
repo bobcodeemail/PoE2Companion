@@ -738,7 +738,7 @@ public sealed class CoreAndDataTests
 
         var script = GitHubAutoUpdaterService.BuildWindowsSwapScript(1234, @"C:\Tools\PoE2Companion.exe", @"C:\Temp\new.exe");
         Assert.Contains("set \"PID=1234\"", script);
-        Assert.Contains("move /Y \"%NEWEXE%\" \"%TARGET%\"", script);
+        Assert.Contains("copy /Y \"%NEWEXE%\" \"%TARGET%\"", script);
         Assert.Contains("start \"\" \"%TARGET%\"", script);
     }
 

@@ -9,12 +9,13 @@ namespace PoE2Companion.Core.Services;
 
 /// <summary>
 /// Checks GitHub Releases on your repository (public or private) for newer portable builds,
-/// downloads the updated PoE2Companion.exe with live progress, verifies its Windows PE header,
-/// and swaps/relaunches the portable executable cleanly.
+/// downloads the updated PoE2Companion.exe via explicit redirect handling with live progress,
+/// verifies its Windows PE header, and atomically replaces &amp; relaunches the executable.
 /// </summary>
 public sealed class GitHubAutoUpdaterService
 {
     private readonly HttpClient _http;
+    private readonly HttpClient _noRedirectHttp;
     private readonly string _updatesDir;
 
     public GitHubAutoUpdaterService(HttpClient? httpClient = null, string? updatesDirectory = null)
@@ -22,6 +23,12 @@ public sealed class GitHubAutoUpdaterService
         _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
         if (!_http.DefaultRequestHeaders.UserAgent.Any())
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("PoE2Companion-Updater/1.0");
+
+        _noRedirectHttp = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+        {
+            Timeout = TimeSpan.FromSeconds(30)
+        };
+        _noRedirectHttp.DefaultRequestHeaders.UserAgent.ParseAdd("PoE2Companion-Updater/1.0");
 
         _updatesDir = string.IsNullOrWhiteSpace(updatesDirectory)
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PoE2Companion", "updates")
@@ -117,7 +124,7 @@ public sealed class GitHubAutoUpdaterService
             if (resp.StatusCode == HttpStatusCode.NotFound)
             {
                 var hint = string.IsNullOrWhiteSpace(token)
-                    ? $"No release found for '{repo}' (if the repo is private, sign into GitHub CLI or enter a read-only GitHub Token in Settings)."
+                    ? $"No release found for '{repo}' (for private repos, sign into `gh` CLI or enter a read-only GitHub Token in Settings)."
                     : $"No GitHub Release published yet for '{repo}'. Push to main to trigger the GitHub Actions release build.";
                 return new UpdateCheckResult(currentVer, false, null, hint);
             }
@@ -194,7 +201,7 @@ public sealed class GitHubAutoUpdaterService
     }
 
     /// <summary>
-    /// Downloads the release's portable PoE2Companion.exe to %LocalAppData%\PoE2Companion\updates\
+    /// Downloads the release's portable PoE2Companion.exe (handling private-repo GitHub API 302 signed URLs cleanly)
     /// and verifies it is a valid Windows PE executable.
     /// </summary>
     public async Task<string> DownloadReleaseExecutableAsync(
@@ -203,27 +210,53 @@ public sealed class GitHubAutoUpdaterService
         IProgress<double>? progress = null,
         CancellationToken ct = default)
     {
-        var downloadUrl = !string.IsNullOrWhiteSpace(release.AssetApiUrl)
+        var initialUrl = !string.IsNullOrWhiteSpace(release.AssetApiUrl)
             ? release.AssetApiUrl
             : release.AssetBrowserDownloadUrl;
 
-        if (string.IsNullOrWhiteSpace(downloadUrl))
+        if (string.IsNullOrWhiteSpace(initialUrl))
             throw new InvalidOperationException($"Release {release.TagName} does not contain a PoE2Companion.exe asset.");
 
         Directory.CreateDirectory(_updatesDir);
         var stagingPath = Path.Combine(_updatesDir, $"PoE2Companion_{NormalizeVersionString(release.TagName)}.new.exe");
         var token = ResolveAuthToken(configuredToken);
 
-        using var req = new HttpRequestMessage(HttpMethod.Get, downloadUrl);
-        if (!string.IsNullOrWhiteSpace(release.AssetApiUrl) && downloadUrl == release.AssetApiUrl)
-        {
-            req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/octet-stream"));
-            req.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
-        }
-        if (!string.IsNullOrWhiteSpace(token))
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        string finalDownloadUrl = initialUrl;
+        bool attachAuthToFinal = true;
 
-        using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
+        // Resolve GitHub API asset redirect explicitly so signed object-storage URLs receive clean headers
+        if (!string.IsNullOrWhiteSpace(release.AssetApiUrl))
+        {
+            using var probeReq = new HttpRequestMessage(HttpMethod.Get, release.AssetApiUrl);
+            probeReq.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/octet-stream"));
+            probeReq.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+            if (!string.IsNullOrWhiteSpace(token))
+                probeReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            using var probeResp = await _noRedirectHttp.SendAsync(probeReq, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (probeResp.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Found or HttpStatusCode.MovedPermanently or HttpStatusCode.TemporaryRedirect
+                && probeResp.Headers.Location is { } redirectUri)
+            {
+                finalDownloadUrl = redirectUri.IsAbsoluteUri
+                    ? redirectUri.AbsoluteUri
+                    : new Uri(new Uri(release.AssetApiUrl), redirectUri).AbsoluteUri;
+                attachAuthToFinal = false; // Signed S3/GitHub Objects URL must NOT have Bearer auth
+            }
+            else if (!probeResp.IsSuccessStatusCode)
+            {
+                throw new HttpRequestException($"GitHub asset request failed with HTTP {(int)probeResp.StatusCode}.");
+            }
+        }
+
+        using var dlReq = new HttpRequestMessage(HttpMethod.Get, finalDownloadUrl);
+        if (attachAuthToFinal)
+        {
+            dlReq.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/octet-stream"));
+            if (!string.IsNullOrWhiteSpace(token))
+                dlReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        using var resp = await _http.SendAsync(dlReq, HttpCompletionOption.ResponseHeadersRead, ct);
         resp.EnsureSuccessStatusCode();
 
         long totalBytes = resp.Content.Headers.ContentLength ?? release.AssetSizeBytes;
@@ -259,40 +292,36 @@ public sealed class GitHubAutoUpdaterService
         return stagingPath;
     }
 
-    public static bool CanSelfReplaceCurrentExecutable(out string? currentExePath, out string reason)
+    public static string ResolveInstallTargetPath(out bool isInPlacePortableReplace)
     {
-        currentExePath = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(currentExePath) || !File.Exists(currentExePath))
+        var currentExe = Environment.ProcessPath;
+        bool isDevOrDotnet = string.IsNullOrWhiteSpace(currentExe)
+            || !File.Exists(currentExe)
+            || Path.GetFileName(currentExe).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase)
+            || currentExe.Contains(@"\bin\Debug\", StringComparison.OrdinalIgnoreCase)
+            || currentExe.Contains(@"\bin\Release\", StringComparison.OrdinalIgnoreCase);
+
+        if (!isDevOrDotnet && currentExe is not null)
         {
-            reason = "Could not determine current executable path.";
-            return false;
+            isInPlacePortableReplace = true;
+            return currentExe;
         }
 
-        var fileName = Path.GetFileName(currentExePath);
-        if (fileName.Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
-        {
-            reason = "Running via `dotnet run` (dev mode). Launch the portable PoE2Companion.exe to self-update in place.";
-            return false;
-        }
-
-        if (currentExePath.Contains(@"\bin\Debug\", StringComparison.OrdinalIgnoreCase))
-        {
-            reason = "Running from a local Debug build directory. Launch the portable PoE2Companion.exe to self-update in place.";
-            return false;
-        }
-
-        reason = "Ready to replace portable executable.";
-        return true;
+        // If launched from dev/dotnet run, install & switch to the portable EXE in %LocalAppData%\PoE2Companion\PoE2Companion.exe
+        isInPlacePortableReplace = false;
+        var installDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PoE2Companion");
+        Directory.CreateDirectory(installDir);
+        return Path.Combine(installDir, "PoE2Companion.exe");
     }
 
-    public static string BuildWindowsSwapScript(int currentPid, string currentExePath, string downloadedExePath)
+    public static string BuildWindowsSwapScript(int currentPid, string targetExePath, string downloadedExePath)
     {
-        var backupPath = currentExePath + ".bak";
+        var backupPath = targetExePath + ".bak";
         return $"""
             @echo off
-            setlocal
+            setlocal enabledelayedexpansion
             set "PID={currentPid}"
-            set "TARGET={currentExePath}"
+            set "TARGET={targetExePath}"
             set "BACKUP={backupPath}"
             set "NEWEXE={downloadedExePath}"
 
@@ -305,29 +334,36 @@ public sealed class GitHubAutoUpdaterService
 
             timeout /t 1 /nobreak >NUL
             if exist "%BACKUP%" del /F /Q "%BACKUP%" >NUL 2>&1
-            move /Y "%TARGET%" "%BACKUP%" >NUL 2>&1
-            move /Y "%NEWEXE%" "%TARGET%" >NUL 2>&1
+            if exist "%TARGET%" copy /Y "%TARGET%" "%BACKUP%" >NUL 2>&1
+
+            set /a TRIES=0
+            :copyloop
+            set /a TRIES+=1
+            copy /Y "%NEWEXE%" "%TARGET%" >NUL 2>&1
             if errorlevel 1 (
-                if exist "%BACKUP%" move /Y "%BACKUP%" "%TARGET%" >NUL 2>&1
+                if !TRIES! LSS 15 (
+                    timeout /t 1 /nobreak >NUL
+                    goto copyloop
+                )
+                if exist "%BACKUP%" copy /Y "%BACKUP%" "%TARGET%" >NUL 2>&1
                 exit /b 1
             )
 
-            start "" "%TARGET%"
+            del /F /Q "%NEWEXE%" >NUL 2>&1
             del /F /Q "%BACKUP%" >NUL 2>&1
+            start "" "%TARGET%"
             del /F /Q "%~f0" >NUL 2>&1
             """;
     }
 
     /// <summary>
-    /// Writes and starts the background swap script; caller should immediately shut down the app after this returns true.
+    /// Writes and launches the background swap &amp; restart script (works in-place across any drive for portable EXE,
+    /// or installs to %LocalAppData%\PoE2Companion\PoE2Companion.exe when launched via dotnet run).
+    /// Caller should immediately shut down the app when this returns true.
     /// </summary>
     public bool LaunchSelfUpdateAndRestart(string downloadedExePath, out string message)
     {
-        if (!CanSelfReplaceCurrentExecutable(out var targetExe, out var reason) || targetExe is null)
-        {
-            message = $"{reason} Downloaded update saved at: {downloadedExePath}";
-            return false;
-        }
+        var targetExe = ResolveInstallTargetPath(out bool inPlace);
 
         Directory.CreateDirectory(_updatesDir);
         var scriptPath = Path.Combine(_updatesDir, "apply_update.cmd");
@@ -343,7 +379,9 @@ public sealed class GitHubAutoUpdaterService
             WindowStyle = ProcessWindowStyle.Hidden
         });
 
-        message = "Applying update and restarting PoE2 Companion...";
+        message = inPlace
+            ? $"Applying update to {targetExe} and restarting..."
+            : $"Installing portable update to {targetExe} and launching...";
         return true;
     }
 
@@ -352,7 +390,7 @@ public sealed class GitHubAutoUpdaterService
         if (!string.IsNullOrWhiteSpace(configuredToken))
             return configuredToken.Trim();
 
-        // Fallback: use local GitHub CLI token if the user is already signed in via `gh auth login`
+        // Fallback: use local GitHub CLI token if signed in via `gh auth login`
         try
         {
             string ghPath = @"C:\Program Files\GitHub CLI\gh.exe";
