@@ -57,7 +57,8 @@ public sealed class CaseSimulatorService
             wearName,
             wearShort,
             value,
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            CaseSkinImageCatalog.ResolveImageUrl(item.Weapon, item.SkinName));
     }
 
     public CaseSpinResult GenerateSpin(CaseDefinition caseDef, Random rng)
@@ -77,7 +78,8 @@ public sealed class CaseSimulatorService
                     winner.RarityColorHex,
                     gold,
                     winner.IsStatTrak,
-                    IsWinner: true));
+                    IsWinner: true,
+                    ImageUrl: gold ? null : winner.ImageUrl));
             }
             else
             {
@@ -90,7 +92,8 @@ public sealed class CaseSimulatorService
                     filler.RarityColorHex,
                     gold,
                     filler.IsStatTrak,
-                    IsWinner: false));
+                    IsWinner: false,
+                    ImageUrl: gold ? null : filler.ImageUrl));
             }
         }
 

@@ -12,7 +12,11 @@ public sealed record CasePreviewSkinVm(
     string SkinName,
     string RarityLabel,
     string RarityColorHex,
-    string BasePriceDisplay);
+    string BasePriceDisplay,
+    string? ImageUrl)
+{
+    public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
+}
 
 public sealed partial class MainViewModel
 {
@@ -50,6 +54,8 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _caseLastPullHeadline = "Pick a case and click Open Case to spin!";
     [ObservableProperty] private string _caseLastPullSubline = "Authentic CS:GO odds: 79.92% Blue · 15.98% Purple · 3.20% Pink · 0.64% Red · 0.26% Gold ★";
     [ObservableProperty] private string _caseLastPullColorHex = "#4B69FF";
+    [ObservableProperty] private string? _caseLastPullImageUrl;
+    [ObservableProperty] private bool _hasCaseLastPullImage;
     [ObservableProperty] private string _caseOpenedKpi = "Opened: 0";
     [ObservableProperty] private string _caseSpentKpi = "Spent: $0.00";
     [ObservableProperty] private string _caseValueKpi = "Inventory + Cash: $0.00";
@@ -102,7 +108,8 @@ public sealed partial class MainViewModel
                 item.SkinName,
                 rarityLabel,
                 CaseSimulatorService.GetRarityColorHex(item.Rarity),
-                $"~${item.BaseFieldTestedValueUsd:N2}"));
+                $"~${item.BaseFieldTestedValueUsd:N2}",
+                CaseSkinImageCatalog.ResolveImageUrl(item.Weapon, item.SkinName)));
         }
     }
 
@@ -121,6 +128,8 @@ public sealed partial class MainViewModel
         CaseLastPullHeadline = $"Opening {SelectedCase.Name}...";
         CaseLastPullSubline = "Rolling rarity, StatTrak™ & float...";
         CaseLastPullColorHex = "#8E8E96";
+        CaseLastPullImageUrl = null;
+        HasCaseLastPullImage = false;
 
         _spinStartOffsetX = 0;
         double winnerCenterX = _activeSpin.WinnerIndex * CaseCardStride + (CaseCardWidth / 2.0) + (_activeSpin.SubCardOffsetFraction * CaseCardWidth);
@@ -177,6 +186,8 @@ public sealed partial class MainViewModel
             CaseLastPullHeadline = $"5× Instant Best Pull: {best.DisplayTitle} ({best.ValueDisplay})";
             CaseLastPullSubline = $"{best.RarityLabel} · {best.WearName} ({best.FloatValue:0.0000})";
             CaseLastPullColorHex = best.RarityColorHex;
+            CaseLastPullImageUrl = best.ImageUrl;
+            HasCaseLastPullImage = best.HasImage;
         }
     }
 
@@ -197,6 +208,8 @@ public sealed partial class MainViewModel
             CaseLastPullHeadline = $"{prefix}{rolled.DisplayTitle}  —  {rolled.ValueDisplay}";
             CaseLastPullSubline = $"{rolled.RarityLabel} · {rolled.WearName} (Float {rolled.FloatValue:0.0000}) · {rolled.CaseName}";
             CaseLastPullColorHex = rolled.RarityColorHex;
+            CaseLastPullImageUrl = rolled.ImageUrl;
+            HasCaseLastPullImage = rolled.HasImage;
         }
 
         RefreshCaseKpis();
@@ -241,6 +254,8 @@ public sealed partial class MainViewModel
         CaseLastPullHeadline = "Stats & inventory reset. Ready to spin!";
         CaseLastPullSubline = "Authentic CS:GO odds: 79.92% Blue · 15.98% Purple · 3.20% Pink · 0.64% Red · 0.26% Gold ★";
         CaseLastPullColorHex = "#4B69FF";
+        CaseLastPullImageUrl = null;
+        HasCaseLastPullImage = false;
         RefreshCaseKpis();
     }
 

@@ -1908,45 +1908,71 @@
                                         BorderBrush="{DynamicResource BorderSubtle}"
                                         BorderThickness="1.5"
                                         CornerRadius="8"
-                                        Height="122"
+                                        Height="136"
                                         ClipToBounds="True"
                                         SizeChanged="CaseReelViewport_SizeChanged">
                                     <Grid>
-                                        <!-- Sliding Card Strip -->
-                                        <ItemsControl ItemsSource="{Binding CaseReelCards}" VerticalAlignment="Center">
-                                            <ItemsControl.RenderTransform>
-                                                <TranslateTransform X="{Binding CaseReelOffsetX}"/>
-                                            </ItemsControl.RenderTransform>
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <StackPanel Orientation="Horizontal"/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Border Width="132" Height="102" Margin="0,0,6,0"
-                                                            Background="#151822"
-                                                            BorderBrush="{Binding RarityColorHex}"
-                                                            BorderThickness="1.5"
-                                                            CornerRadius="6"
-                                                            ClipToBounds="True">
-                                                        <DockPanel>
-                                                            <!-- Bottom Rarity Color Bar -->
-                                                            <Border DockPanel.Dock="Bottom" Height="7" Background="{Binding RarityColorHex}"/>
-                                                            <Grid Margin="8,6">
-                                                                <TextBlock Text="ST™" FontSize="9" FontWeight="Bold" Foreground="#FF9800"
-                                                                           HorizontalAlignment="Right" VerticalAlignment="Top"
-                                                                           Visibility="{Binding IsStatTrak, Converter={StaticResource BoolToVis}}"/>
-                                                                <StackPanel VerticalAlignment="Center">
-                                                                    <TextBlock Text="{Binding Weapon}" FontSize="11" FontWeight="Bold" Foreground="#E2E8F0" TextTrimming="CharacterEllipsis"/>
-                                                                    <TextBlock Text="{Binding SkinName}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding RarityColorHex}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                                                </StackPanel>
-                                                            </Grid>
-                                                        </DockPanel>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                                        <!-- Unconstrained Canvas ensures all 56 cards arrange at full 7,728px width without clipping -->
+                                        <Canvas ClipToBounds="True">
+                                            <ItemsControl ItemsSource="{Binding CaseReelCards}"
+                                                          Canvas.Left="{Binding CaseReelOffsetX}"
+                                                          Canvas.Top="10">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal"/>
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Width="132" Height="116" Margin="0,0,6,0"
+                                                                Background="#151822"
+                                                                BorderBrush="{Binding RarityColorHex}"
+                                                                BorderThickness="1.5"
+                                                                CornerRadius="6"
+                                                                ClipToBounds="True">
+                                                            <DockPanel>
+                                                                <!-- Bottom Rarity Color Bar -->
+                                                                <Border DockPanel.Dock="Bottom" Height="6" Background="{Binding RarityColorHex}"/>
+                                                                <Grid Margin="6,5">
+                                                                    <Grid.RowDefinitions>
+                                                                        <RowDefinition Height="64"/>
+                                                                        <RowDefinition Height="*"/>
+                                                                    </Grid.RowDefinitions>
+
+                                                                    <!-- Real Skin Image -->
+                                                                    <Image Grid.Row="0"
+                                                                           Source="{Binding ImageUrl}"
+                                                                           Stretch="Uniform"
+                                                                           RenderOptions.BitmapScalingMode="HighQuality"
+                                                                           HorizontalAlignment="Center"
+                                                                           VerticalAlignment="Center"
+                                                                           Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"/>
+
+                                                                    <!-- Gold Mystery Star Emblem -->
+                                                                    <TextBlock Grid.Row="0"
+                                                                               Text="★"
+                                                                               FontSize="42"
+                                                                               FontWeight="Bold"
+                                                                               Foreground="#FFD700"
+                                                                               HorizontalAlignment="Center"
+                                                                               VerticalAlignment="Center"
+                                                                               Visibility="{Binding IsGoldMysteryTile, Converter={StaticResource BoolToVis}}"/>
+
+                                                                    <TextBlock Grid.Row="0" Text="ST™" FontSize="9" FontWeight="Bold" Foreground="#FF9800"
+                                                                               HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                                               Visibility="{Binding IsStatTrak, Converter={StaticResource BoolToVis}}"/>
+
+                                                                    <StackPanel Grid.Row="1" VerticalAlignment="Bottom">
+                                                                        <TextBlock Text="{Binding Weapon}" FontSize="10" FontWeight="Bold" Foreground="#CBD5E1" TextTrimming="CharacterEllipsis"/>
+                                                                        <TextBlock Text="{Binding SkinName}" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding RarityColorHex}" TextTrimming="CharacterEllipsis"/>
+                                                                    </StackPanel>
+                                                                </Grid>
+                                                            </DockPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Canvas>
 
                                         <!-- Golden Center Needle -->
                                         <Border Width="2.5" Background="#FFD700" HorizontalAlignment="Center" IsHitTestVisible="False"/>
@@ -1955,17 +1981,26 @@
                                     </Grid>
                                 </Border>
 
-                                <!-- Last Unboxed Result Banner -->
+                                <!-- Last Unboxed Result Banner with Real Skin Image -->
                                 <Border Background="{DynamicResource CraftSubPanelBg}"
                                         BorderBrush="{Binding CaseLastPullColorHex}"
                                         BorderThickness="1.5"
                                         CornerRadius="7"
                                         Padding="12,8"
                                         Margin="0,10,0,0">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding CaseLastPullHeadline}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
-                                        <TextBlock Text="{Binding CaseLastPullSubline}" FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                    </StackPanel>
+                                    <DockPanel>
+                                        <Image DockPanel.Dock="Left"
+                                               Source="{Binding CaseLastPullImageUrl}"
+                                               Width="86" Height="58"
+                                               Stretch="Uniform"
+                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                               Margin="0,0,12,0"
+                                               Visibility="{Binding HasCaseLastPullImage, Converter={StaticResource BoolToVis}}"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding CaseLastPullHeadline}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding CaseLastPullSubline}" FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
                                 </Border>
                             </StackPanel>
                         </Border>
@@ -1989,7 +2024,14 @@
                                                         <Border DockPanel.Dock="Right" Background="{DynamicResource CraftChancePillBg}" CornerRadius="4" Padding="7,2" VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding ValueDisplay}" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF"/>
                                                         </Border>
-                                                        <StackPanel Margin="0,0,8,0">
+                                                        <Image DockPanel.Dock="Left"
+                                                               Source="{Binding ImageUrl}"
+                                                               Width="54" Height="38"
+                                                               Stretch="Uniform"
+                                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                                               Margin="0,0,9,0"
+                                                               Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"/>
+                                                        <StackPanel Margin="0,0,8,0" VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding DisplayTitle}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
                                                             <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMuted}">
                                                                 <Run Text="{Binding RarityLabel, Mode=OneWay}"/>
@@ -2019,8 +2061,14 @@
                                                     <DockPanel>
                                                         <TextBlock DockPanel.Dock="Right" Text="{Binding BasePriceDisplay}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                                                         <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-                                                            <Border Width="4" Height="22" CornerRadius="2" Background="{Binding RarityColorHex}" Margin="0,0,8,0"/>
-                                                            <StackPanel>
+                                                            <Border Width="4" Height="32" CornerRadius="2" Background="{Binding RarityColorHex}" Margin="0,0,8,0"/>
+                                                            <Image Source="{Binding ImageUrl}"
+                                                                   Width="48" Height="34"
+                                                                   Stretch="Uniform"
+                                                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                                                   Margin="0,0,8,0"
+                                                                   Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"/>
+                                                            <StackPanel VerticalAlignment="Center">
                                                                 <TextBlock FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}">
                                                                     <Run Text="{Binding Weapon, Mode=OneWay}"/>
                                                                     <Run Text=" | "/>

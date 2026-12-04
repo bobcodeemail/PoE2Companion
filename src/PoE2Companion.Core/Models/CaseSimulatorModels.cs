@@ -40,8 +40,10 @@ public sealed record CaseRolledItem(
     string WearName,
     string WearShort,
     double ValueUsd,
-    DateTimeOffset RolledAtUtc)
+    DateTimeOffset RolledAtUtc,
+    string? ImageUrl = null)
 {
+    public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
     public string RarityColorHex => Item.Rarity switch
     {
         CaseItemRarity.ExceedinglyRare => "#FFD700",
@@ -72,7 +74,11 @@ public sealed record CaseReelCard(
     string RarityColorHex,
     bool IsGoldMysteryTile,
     bool IsStatTrak,
-    bool IsWinner);
+    bool IsWinner,
+    string? ImageUrl = null)
+{
+    public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
+}
 
 public sealed record CaseSpinResult(
     CaseRolledItem Winner,
