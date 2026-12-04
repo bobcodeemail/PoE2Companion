@@ -92,4 +92,5 @@ public sealed record CaseSimPersistentState(
     double TotalSpentUsd,
     double SoldProceedsUsd,
     string? LastSelectedCaseId,
-    List<CaseRolledItem> Inventory);
+    List<CaseRolledItem> Inventory,
+    double? WalletBalanceUsd = null);

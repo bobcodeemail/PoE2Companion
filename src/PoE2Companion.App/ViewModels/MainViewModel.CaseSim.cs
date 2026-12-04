@@ -39,27 +39,57 @@ public sealed partial class MainViewModel
     private const double CaseCardWidth = 132.0;
     private const double CaseCardGap = 6.0;
     private const double CaseCardStride = CaseCardWidth + CaseCardGap;
+    private const int MaxStoredInventoryItems = 2000;
 
     private readonly CaseSimulatorService _caseSimService = new();
     private readonly Random _caseRng = new();
     private readonly DispatcherTimer _caseSpinTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
 
     private DateTime _spinStartUtc;
-    private double _activeSpinCostPerTrackUsd;
     private readonly List<CaseRolledItem> _currentSpinWinners = [];
 
     private int _casesOpenedCount;
     private int _caseGoldsHitCount;
     private double _caseTotalSpentUsd;
     private double _caseSoldProceedsUsd;
+    private double _walletBalanceUsd = CaseSimulatorService.DefaultStartingWalletUsd;
 
     public double CaseReelViewportHalfWidth { get; set; } = 420.0;
 
     public ObservableCollection<CaseDefinition> AvailableCases { get; } = [];
     public ObservableCollection<CaseReelTrackVm> CaseReelTracks { get; } = [];
     public ObservableCollection<CaseRolledItem> CaseInventory { get; } = [];
+    public ObservableCollection<CaseRolledItem> FilteredCaseInventory { get; } = [];
     public ObservableCollection<CasePreviewSkinVm> SelectedCaseContents { get; } = [];
 
+    public IReadOnlyList<string> InventoryRarityFilters { get; } =
+        ["All Rarities", "★ Rare Special", "Covert", "Classified", "Restricted", "Mil-Spec"];
+
+    public IReadOnlyList<string> InventorySortModes { get; } =
+        ["Newest First", "Highest Value", "Lowest Float"];
+
+    // Minigames Sub-Menu Selection ("CaseSim", "Inventory", "CoinFlip")
+    [ObservableProperty] private string _selectedMinigameView = "CaseSim";
+    [ObservableProperty] private bool _isCaseSimViewActive = true;
+    [ObservableProperty] private bool _isInventoryViewActive;
+    [ObservableProperty] private bool _isCoinFlipViewActive;
+
+    // Persistent Wallet & KPIs
+    [ObservableProperty] private string _walletBalanceDisplay = "$500.00";
+    [ObservableProperty] private string _caseOpenedKpi = "Opened: 0";
+    [ObservableProperty] private string _caseSpentKpi = "Spent: $0.00";
+    [ObservableProperty] private string _caseValueKpi = "Inventory: $0.00";
+    [ObservableProperty] private string _caseProfitKpi = "Net: $0.00";
+    [ObservableProperty] private string _caseGoldsKpi = "★ Golds: 0";
+    [ObservableProperty] private string _inventoryCountBadge = "Inventory (0)";
+    [ObservableProperty] private string _inventorySummaryText = "0 items · Total Value: $0.00";
+
+    // Inventory Search / Filter / Sort
+    [ObservableProperty] private string _inventorySearchText = string.Empty;
+    [ObservableProperty] private string _selectedInventoryRarityFilter = "All Rarities";
+    [ObservableProperty] private string _selectedInventorySortMode = "Newest First";
+
+    // Case Sim State
     [ObservableProperty] private CaseDefinition? _selectedCase;
     [ObservableProperty] private bool _isCaseSpinning;
     [ObservableProperty] private bool _caseQuickSpin;
@@ -70,11 +100,13 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _caseLastPullColorHex = "#4B69FF";
     [ObservableProperty] private string? _caseLastPullImageUrl;
     [ObservableProperty] private bool _hasCaseLastPullImage;
-    [ObservableProperty] private string _caseOpenedKpi = "Opened: 0";
-    [ObservableProperty] private string _caseSpentKpi = "Spent: $0.00";
-    [ObservableProperty] private string _caseValueKpi = "Value: $0.00";
-    [ObservableProperty] private string _caseProfitKpi = "Net: $0.00";
-    [ObservableProperty] private string _caseGoldsKpi = "★ Golds: 0";
+
+    // Vault Coin Flip Minigame State
+    [ObservableProperty] private string _coinFlipWagerText = "25";
+    [ObservableProperty] private string _coinFlipResultHeadline = "Call Heads (Divine) or Tails (Chaos) — 2× Payout!";
+    [ObservableProperty] private string _coinFlipResultColorHex = "#64748B";
+    [ObservableProperty] private string _coinFlipStreakText = "Streak: 0";
+    private int _coinFlipStreak;
 
     private void InitializeCaseSimulator()
     {
@@ -84,17 +116,17 @@ public sealed partial class MainViewModel
         foreach (var c in CaseSimulatorService.AllCases)
             AvailableCases.Add(c);
 
-        // Restore persisted stats & inventory across restarts and auto-updates
+        // Restore persisted wallet, stats & full inventory across restarts and auto-updates
         var saved = CaseSimulatorService.LoadPersistentState();
         _casesOpenedCount = saved.CasesOpenedCount;
         _caseGoldsHitCount = saved.GoldsHitCount;
         _caseTotalSpentUsd = saved.TotalSpentUsd;
         _caseSoldProceedsUsd = saved.SoldProceedsUsd;
+        _walletBalanceUsd = Math.Round(saved.WalletBalanceUsd ?? CaseSimulatorService.DefaultStartingWalletUsd, 2);
 
         CaseInventory.Clear();
-        foreach (var item in saved.Inventory.Take(150))
+        foreach (var item in saved.Inventory.Take(MaxStoredInventoryItems))
         {
-            // Backfill image URL if saved from an older build
             var hydrated = item.HasImage
                 ? item
                 : item with { ImageUrl = CaseSkinImageCatalog.ResolveImageUrl(item.Item.Weapon, item.Item.SkinName) };
@@ -112,11 +144,61 @@ public sealed partial class MainViewModel
         }
 
         RefreshCaseKpis();
+        RebuildFilteredInventory();
 
         var restoredCase = !string.IsNullOrWhiteSpace(saved.LastSelectedCaseId)
             ? AvailableCases.FirstOrDefault(c => c.Id.Equals(saved.LastSelectedCaseId, StringComparison.OrdinalIgnoreCase))
             : null;
         SelectedCase = restoredCase ?? AvailableCases.FirstOrDefault();
+    }
+
+    [RelayCommand]
+    private void SelectMinigameView(string? viewName)
+    {
+        if (string.IsNullOrWhiteSpace(viewName)) return;
+        SelectedMinigameView = viewName;
+        IsCaseSimViewActive = viewName.Equals("CaseSim", StringComparison.OrdinalIgnoreCase);
+        IsInventoryViewActive = viewName.Equals("Inventory", StringComparison.OrdinalIgnoreCase);
+        IsCoinFlipViewActive = viewName.Equals("CoinFlip", StringComparison.OrdinalIgnoreCase);
+        if (IsInventoryViewActive)
+            RebuildFilteredInventory();
+    }
+
+    partial void OnInventorySearchTextChanged(string value) => RebuildFilteredInventory();
+    partial void OnSelectedInventoryRarityFilterChanged(string value) => RebuildFilteredInventory();
+    partial void OnSelectedInventorySortModeChanged(string value) => RebuildFilteredInventory();
+
+    private void RebuildFilteredInventory()
+    {
+        IEnumerable<CaseRolledItem> query = CaseInventory;
+
+        if (!string.IsNullOrWhiteSpace(InventorySearchText))
+        {
+            var q = InventorySearchText.Trim();
+            query = query.Where(i =>
+                i.DisplayTitle.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                i.CaseName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                i.WearName.Contains(q, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrWhiteSpace(SelectedInventoryRarityFilter) && SelectedInventoryRarityFilter != "All Rarities")
+        {
+            query = query.Where(i => i.RarityLabel.Equals(SelectedInventoryRarityFilter, StringComparison.OrdinalIgnoreCase));
+        }
+
+        query = SelectedInventorySortMode switch
+        {
+            "Highest Value" => query.OrderByDescending(i => i.ValueUsd),
+            "Lowest Float" => query.OrderBy(i => i.FloatValue),
+            _ => query // Newest First (already inserted at 0)
+        };
+
+        FilteredCaseInventory.Clear();
+        foreach (var item in query)
+            FilteredCaseInventory.Add(item);
+
+        double filteredVal = FilteredCaseInventory.Sum(i => i.ValueUsd);
+        InventorySummaryText = $"Showing {FilteredCaseInventory.Count:N0} of {CaseInventory.Count:N0} items · Value: ${filteredVal:N2}";
     }
 
     partial void OnSelectedCaseChanged(CaseDefinition? value)
@@ -126,7 +208,6 @@ public sealed partial class MainViewModel
         CaseMultiSpinButtonLabel = $"Multi-Spin 5× (${value.OpenCostUsd * 5.0:0.00})";
         RebuildSelectedCaseContents(value);
 
-        // Populate a single idle preview track so the reel looks alive immediately
         if (!IsCaseSpinning)
         {
             var preview = _caseSimService.GenerateSpin(value, _caseRng);
@@ -181,8 +262,21 @@ public sealed partial class MainViewModel
         if (IsCaseSpinning || SelectedCase is null)
             return;
 
+        double totalCost = Math.Round(SelectedCase.OpenCostUsd * trackCount, 2);
+        if (_walletBalanceUsd + 0.001 < totalCost)
+        {
+            CaseLastPullHeadline = $"Insufficient Wallet Balance (Need ${totalCost:N2}, Have ${_walletBalanceUsd:N2})";
+            CaseLastPullSubline = "Sell items in your Inventory or click '+$100 Refill' in the wallet bar!";
+            CaseLastPullColorHex = "#EB4B4B";
+            return;
+        }
+
+        // Deduct from persistent wallet upfront
+        _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - totalCost), 2);
+        _caseTotalSpentUsd = Math.Round(_caseTotalSpentUsd + totalCost, 2);
+        RefreshCaseKpis();
+
         _currentSpinWinners.Clear();
-        _activeSpinCostPerTrackUsd = SelectedCase.OpenCostUsd;
         CaseReelTracks.Clear();
 
         double baseDuration = CaseQuickSpin ? 0.55 : 3.45;
@@ -244,7 +338,6 @@ public sealed partial class MainViewModel
                 continue;
 
             double t = Math.Clamp(elapsed / track.DurationSeconds, 0.0, 1.0);
-            // Quartic ease-out for authentic CS:GO roulette deceleration
             double eased = 1.0 - Math.Pow(1.0 - t, 4.0);
             track.OffsetX = track.StartOffsetX + (track.TargetOffsetX - track.StartOffsetX) * eased;
 
@@ -256,7 +349,7 @@ public sealed partial class MainViewModel
                 track.StatusColorHex = winner.RarityColorHex;
 
                 _currentSpinWinners.Add(winner);
-                CompleteCaseRoll(winner, _activeSpinCostPerTrackUsd, updateHeadline: CaseReelTracks.Count == 1);
+                CompleteCaseRoll(winner, updateHeadline: CaseReelTracks.Count == 1);
             }
             else
             {
@@ -281,19 +374,19 @@ public sealed partial class MainViewModel
                 HasCaseLastPullImage = best.HasImage;
             }
 
+            RebuildFilteredInventory();
             SaveCaseSimState();
         }
     }
 
-    private void CompleteCaseRoll(CaseRolledItem rolled, double costUsd, bool updateHeadline = true)
+    private void CompleteCaseRoll(CaseRolledItem rolled, bool updateHeadline = true)
     {
         _casesOpenedCount++;
-        _caseTotalSpentUsd += costUsd;
         if (rolled.Item.Rarity == CaseItemRarity.ExceedinglyRare)
             _caseGoldsHitCount++;
 
         CaseInventory.Insert(0, rolled);
-        while (CaseInventory.Count > 150)
+        while (CaseInventory.Count > MaxStoredInventoryItems)
             CaseInventory.RemoveAt(CaseInventory.Count - 1);
 
         if (updateHeadline)
@@ -310,6 +403,23 @@ public sealed partial class MainViewModel
     }
 
     [RelayCommand]
+    private void SellCaseItem(CaseRolledItem? item)
+    {
+        if (item is null || IsCaseSpinning)
+            return;
+
+        if (!CaseInventory.Remove(item))
+            return;
+
+        _walletBalanceUsd = Math.Round(_walletBalanceUsd + item.ValueUsd, 2);
+        _caseSoldProceedsUsd = Math.Round(_caseSoldProceedsUsd + item.ValueUsd, 2);
+        CaseLastPullSubline = $"Sold {item.DisplayTitle} for +{item.ValueDisplay} → Wallet: ${_walletBalanceUsd:N2}";
+        RefreshCaseKpis();
+        RebuildFilteredInventory();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
     private void SellLowTierCaseItems()
     {
         if (IsCaseSpinning)
@@ -321,7 +431,7 @@ public sealed partial class MainViewModel
 
         if (toSell.Count == 0)
         {
-            CaseLastPullSubline = "No Mil-Spec (Blue) or Restricted (Purple) skins left to sell.";
+            CaseLastPullSubline = "No Mil-Spec (Blue) or Restricted (Purple) items left to sell.";
             return;
         }
 
@@ -332,8 +442,91 @@ public sealed partial class MainViewModel
             CaseInventory.Remove(item);
         }
 
-        _caseSoldProceedsUsd += gained;
-        CaseLastPullSubline = $"Sold {toSell.Count} Blue/Purple skins for +${gained:N2} cash.";
+        _walletBalanceUsd = Math.Round(_walletBalanceUsd + gained, 2);
+        _caseSoldProceedsUsd = Math.Round(_caseSoldProceedsUsd + gained, 2);
+        CaseLastPullSubline = $"Sold {toSell.Count} Blue/Purple items for +${gained:N2} → Wallet: ${_walletBalanceUsd:N2}";
+        RefreshCaseKpis();
+        RebuildFilteredInventory();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void SellAllCaseItems()
+    {
+        if (IsCaseSpinning || CaseInventory.Count == 0)
+            return;
+
+        double gained = CaseInventory.Sum(i => i.ValueUsd);
+        int count = CaseInventory.Count;
+        CaseInventory.Clear();
+
+        _walletBalanceUsd = Math.Round(_walletBalanceUsd + gained, 2);
+        _caseSoldProceedsUsd = Math.Round(_caseSoldProceedsUsd + gained, 2);
+        CaseLastPullSubline = $"Sold all {count} items for +${gained:N2} → Wallet: ${_walletBalanceUsd:N2}";
+        RefreshCaseKpis();
+        RebuildFilteredInventory();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void RefillWallet()
+    {
+        _walletBalanceUsd = Math.Round(_walletBalanceUsd + 100.0, 2);
+        CaseLastPullSubline = $"Added +$100.00 free bankroll refill → Wallet: ${_walletBalanceUsd:N2}";
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void SetCoinFlipWagerPreset(string? preset)
+    {
+        if (string.IsNullOrWhiteSpace(preset)) return;
+        CoinFlipWagerText = preset switch
+        {
+            "Half" => Math.Max(1, Math.Floor(_walletBalanceUsd / 2.0)).ToString("0"),
+            "AllIn" => Math.Max(1, Math.Floor(_walletBalanceUsd)).ToString("0"),
+            _ => preset
+        };
+    }
+
+    [RelayCommand]
+    private void PlayCoinFlip(string? callSide)
+    {
+        if (string.IsNullOrWhiteSpace(callSide)) return;
+        if (!double.TryParse(CoinFlipWagerText, out double wager) || wager <= 0)
+        {
+            CoinFlipResultHeadline = "Enter a valid wager amount above $0.";
+            CoinFlipResultColorHex = "#EB4B4B";
+            return;
+        }
+
+        wager = Math.Round(wager, 2);
+        if (_walletBalanceUsd + 0.001 < wager)
+        {
+            CoinFlipResultHeadline = $"Not enough in Wallet (Need ${wager:N2}, Have ${_walletBalanceUsd:N2}).";
+            CoinFlipResultColorHex = "#EB4B4B";
+            return;
+        }
+
+        string landed = _caseRng.Next(2) == 0 ? "Heads" : "Tails";
+        bool won = landed.Equals(callSide, StringComparison.OrdinalIgnoreCase);
+
+        if (won)
+        {
+            _walletBalanceUsd = Math.Round(_walletBalanceUsd + wager, 2);
+            _coinFlipStreak = _coinFlipStreak >= 0 ? _coinFlipStreak + 1 : 1;
+            CoinFlipResultHeadline = $"WIN! Landed {landed} ({(landed == "Heads" ? "Divine" : "Chaos")}) — Won +${wager:N2}!";
+            CoinFlipResultColorHex = "#4ADE80";
+        }
+        else
+        {
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - wager), 2);
+            _coinFlipStreak = _coinFlipStreak <= 0 ? _coinFlipStreak - 1 : -1;
+            CoinFlipResultHeadline = $"BUST! Landed {landed} ({(landed == "Heads" ? "Divine" : "Chaos")}) — Lost -${wager:N2}.";
+            CoinFlipResultColorHex = "#F87171";
+        }
+
+        CoinFlipStreakText = _coinFlipStreak > 0 ? $"Win Streak: {_coinFlipStreak} 🔥" : $"Loss Streak: {Math.Abs(_coinFlipStreak)}";
         RefreshCaseKpis();
         SaveCaseSimState();
     }
@@ -348,27 +541,30 @@ public sealed partial class MainViewModel
         _caseGoldsHitCount = 0;
         _caseTotalSpentUsd = 0;
         _caseSoldProceedsUsd = 0;
+        _walletBalanceUsd = CaseSimulatorService.DefaultStartingWalletUsd;
         CaseInventory.Clear();
-        CaseLastPullHeadline = "Stats & inventory reset. Ready to spin!";
+        CaseLastPullHeadline = "Wallet reset to $500.00 & inventory cleared. Ready to spin!";
         CaseLastPullSubline = "Authentic CS:GO odds: 79.92% Blue · 15.98% Purple · 3.20% Pink · 0.64% Red · 0.26% Gold ★";
         CaseLastPullColorHex = "#4B69FF";
         CaseLastPullImageUrl = null;
         HasCaseLastPullImage = false;
         RefreshCaseKpis();
+        RebuildFilteredInventory();
         SaveCaseSimState();
     }
 
     private void RefreshCaseKpis()
     {
         double invVal = CaseInventory.Sum(i => i.ValueUsd);
-        double totalAssets = invVal + _caseSoldProceedsUsd;
-        double net = totalAssets - _caseTotalSpentUsd;
+        double net = (invVal + _walletBalanceUsd) - CaseSimulatorService.DefaultStartingWalletUsd;
 
+        WalletBalanceDisplay = $"${_walletBalanceUsd:N2}";
         CaseOpenedKpi = $"Opened: {_casesOpenedCount:N0}";
         CaseSpentKpi = $"Spent: ${_caseTotalSpentUsd:N2}";
-        CaseValueKpi = $"Value: ${totalAssets:N2}";
+        CaseValueKpi = $"Inventory: ${invVal:N2}";
         CaseProfitKpi = net >= 0 ? $"Net: +${net:N2}" : $"Net: -${Math.Abs(net):N2}";
         CaseGoldsKpi = $"★ Golds: {_caseGoldsHitCount}";
+        InventoryCountBadge = $"Inventory ({CaseInventory.Count:N0})";
     }
 
     private void SaveCaseSimState()
@@ -379,7 +575,8 @@ public sealed partial class MainViewModel
             _caseTotalSpentUsd,
             _caseSoldProceedsUsd,
             SelectedCase?.Id,
-            CaseInventory.Take(150).ToList());
+            CaseInventory.Take(MaxStoredInventoryItems).ToList(),
+            _walletBalanceUsd);
         CaseSimulatorService.SavePersistentState(state);
     }
 }

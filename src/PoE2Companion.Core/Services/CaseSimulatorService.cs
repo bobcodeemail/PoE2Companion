@@ -36,6 +36,8 @@ public sealed class CaseSimulatorService
         return Path.Combine(dir, "case_sim_state.json");
     }
 
+    public const double DefaultStartingWalletUsd = 500.0;
+
     public static CaseSimPersistentState LoadPersistentState(string? filePath = null)
     {
         var path = filePath ?? GetDefaultStateFilePath();
@@ -46,7 +48,13 @@ public sealed class CaseSimulatorService
                 var json = File.ReadAllText(path);
                 var loaded = JsonSerializer.Deserialize<CaseSimPersistentState>(json, StateJsonOptions);
                 if (loaded is not null)
-                    return loaded with { Inventory = loaded.Inventory ?? [] };
+                {
+                    return loaded with
+                    {
+                        Inventory = loaded.Inventory ?? [],
+                        WalletBalanceUsd = loaded.WalletBalanceUsd ?? DefaultStartingWalletUsd
+                    };
+                }
             }
         }
         catch
@@ -54,7 +62,7 @@ public sealed class CaseSimulatorService
             // Fall back to fresh state if corrupted
         }
 
-        return new CaseSimPersistentState(0, 0, 0, 0, null, []);
+        return new CaseSimPersistentState(0, 0, 0, 0, null, [], DefaultStartingWalletUsd);
     }
 
     public static void SavePersistentState(CaseSimPersistentState state, string? filePath = null)
@@ -288,23 +296,33 @@ public sealed class CaseSimulatorService
             new("MAC-10", "Indigo", CaseItemRarity.MilSpec, 28, 0.06, 0.80, false)
         ]),
 
-        new("poe2_reliquary", "PoE 2 Mirror Reliquary (Bonus)", "Mirror of Kalandra · Temporalis · Headhunter · Astramentis", 2.49, true,
+        new("poe2_reliquary", "PoE Mirror Reliquary (PoE 1 & 2)", "Mirror of Kalandra · Mageblood · Original Sin · Headhunter · Temporalis · Progenesis", 4.99, true,
         [
-            new("★ Reliquary", "Mirror of Kalandra (Foil)", CaseItemRarity.ExceedinglyRare, 1400, 0.00, 0.05),
+            new("★ Reliquary", "Mirror of Kalandra (Foil)", CaseItemRarity.ExceedinglyRare, 1650, 0.00, 0.05),
+            new("★ Reliquary", "Mageblood (Foil)", CaseItemRarity.ExceedinglyRare, 1280, 0.00, 0.08),
+            new("★ Reliquary", "Original Sin (Foil)", CaseItemRarity.ExceedinglyRare, 1140, 0.00, 0.08),
             new("★ Reliquary", "Temporalis Silk Robe (Foil)", CaseItemRarity.ExceedinglyRare, 950, 0.00, 0.10),
             new("★ Reliquary", "Astramentis Stellar Amulet", CaseItemRarity.ExceedinglyRare, 620, 0.00, 0.15),
-            new("Unique Belt", "Headhunter", CaseItemRarity.Covert, 145, 0.00, 0.35),
+            new("Unique Belt", "Headhunter", CaseItemRarity.Covert, 165, 0.00, 0.35),
+            new("Unique Ring", "Kalandra's Touch", CaseItemRarity.Covert, 140, 0.00, 0.20),
+            new("Unique Flask", "Progenesis", CaseItemRarity.Covert, 118, 0.00, 0.30),
             new("Unique Belt", "Ingenuity (80% Roll)", CaseItemRarity.Covert, 95, 0.00, 0.35),
-            new("Unique Jewel", "Against the Darkness (Extra Lightning)", CaseItemRarity.Classified, 28, 0.00, 0.50),
-            new("Currency", "Hinekora's Lock", CaseItemRarity.Classified, 34, 0.00, 0.30),
-            new("Currency", "Perfect Exalted Orb", CaseItemRarity.Restricted, 4.20),
-            new("Currency", "Divine Orb", CaseItemRarity.Restricted, 2.80),
-            new("Currency", "Omen of Whittling", CaseItemRarity.Restricted, 6.50),
-            new("Currency", "Exalted Orb", CaseItemRarity.MilSpec, 0.18),
-            new("Currency", "Chaos Orb", CaseItemRarity.MilSpec, 0.32),
-            new("Currency", "Vaal Orb", CaseItemRarity.MilSpec, 0.14),
-            new("Currency", "Orb of Annulment", CaseItemRarity.MilSpec, 0.45),
-            new("Currency", "Regal Orb", CaseItemRarity.MilSpec, 0.09)
+            new("Unique Ring", "Nimis", CaseItemRarity.Classified, 48, 0.00, 0.35),
+            new("Unique Shield", "The Squire", CaseItemRarity.Classified, 36, 0.00, 0.45),
+            new("Currency", "Hinekora's Lock", CaseItemRarity.Classified, 42, 0.00, 0.30),
+            new("Currency", "Mirror Shard", CaseItemRarity.Classified, 54, 0.00, 0.25),
+            new("Unique Jewel", "Against the Darkness (Extra Lightning)", CaseItemRarity.Classified, 32, 0.00, 0.50),
+            new("Currency", "Fracturing Orb", CaseItemRarity.Restricted, 14.50, 0.00, 0.50),
+            new("Currency", "Sacred Orb", CaseItemRarity.Restricted, 9.80, 0.00, 0.50),
+            new("Currency", "Awakener's Orb", CaseItemRarity.Restricted, 8.20, 0.00, 0.50),
+            new("Currency", "Omen of Whittling", CaseItemRarity.Restricted, 7.50, 0.00, 0.50),
+            new("Currency", "Perfect Exalted Orb", CaseItemRarity.Restricted, 5.40, 0.00, 0.50),
+            new("Currency", "Divine Orb", CaseItemRarity.Restricted, 3.20, 0.00, 0.50),
+            new("Currency", "Exalted Orb", CaseItemRarity.MilSpec, 0.22),
+            new("Currency", "Chaos Orb", CaseItemRarity.MilSpec, 0.38),
+            new("Currency", "Vaal Orb", CaseItemRarity.MilSpec, 0.18),
+            new("Currency", "Orb of Annulment", CaseItemRarity.MilSpec, 0.55),
+            new("Currency", "Regal Orb", CaseItemRarity.MilSpec, 0.14)
         ])
     ];
 }

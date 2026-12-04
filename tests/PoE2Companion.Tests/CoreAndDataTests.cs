@@ -893,12 +893,13 @@ public sealed class CoreAndDataTests
         var tmpFile = Path.Combine(Path.GetTempPath(), $"poe2c_casesim_test_{Guid.NewGuid():N}.json");
         try
         {
-            var savedState = new CaseSimPersistentState(12, 1, 143.88, 22.50, "breakout", [rolled]);
+            var savedState = new CaseSimPersistentState(12, 1, 143.88, 22.50, "breakout", [rolled], 742.15);
             CaseSimulatorService.SavePersistentState(savedState, tmpFile);
             var loaded = CaseSimulatorService.LoadPersistentState(tmpFile);
             Assert.Equal(12, loaded.CasesOpenedCount);
             Assert.Equal(1, loaded.GoldsHitCount);
             Assert.Equal(143.88, loaded.TotalSpentUsd, 2);
+            Assert.Equal(742.15, loaded.WalletBalanceUsd!.Value, 2);
             Assert.Equal("breakout", loaded.LastSelectedCaseId);
             Assert.Single(loaded.Inventory);
             Assert.Equal(rolled.DisplayTitle, loaded.Inventory[0].DisplayTitle);
