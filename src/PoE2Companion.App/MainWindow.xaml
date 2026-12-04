@@ -362,6 +362,19 @@
 
                     <!-- Right: Controls + Window Chrome -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="#1822C55E"
+                                BorderBrush="#554ADE80"
+                                BorderThickness="1"
+                                CornerRadius="7"
+                                Padding="9,3"
+                                Margin="0,0,7,0"
+                                VerticalAlignment="Center"
+                                ToolTip="Your current Minigames &amp; Case Simulator Wallet Balance">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="WALLET" FontSize="9.5" FontWeight="Bold" Foreground="#86EFAC" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock Text="{Binding WalletBalanceDisplay}" FontSize="11.5" FontWeight="Bold" Foreground="#4ADE80" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
                         <Button Content="{Binding SnowToggleLabel}"
                                 Command="{Binding ToggleSnowAnimationCommand}"
                                 Padding="8,3" FontSize="10.5" Margin="0,0,6,0"
