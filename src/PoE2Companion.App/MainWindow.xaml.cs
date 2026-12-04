@@ -1,9 +1,12 @@
+using System.Media;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using PoE2Companion.App.Overlays;
@@ -24,6 +27,22 @@ public partial class MainWindow : Window
     private readonly List<SnowFlake> _snowFlakes = [];
     private readonly Random _snowRng = new();
     private double _snowTick;
+
+    // Gold Drop Celebration Particle Burst state
+    private readonly DispatcherTimer _goldBurstTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
+    private readonly List<GoldSpark> _goldSparks = [];
+    private DateTime _goldCelebrationShownUtc;
+
+    private sealed class GoldSpark
+    {
+        public required Shape Visual { get; init; }
+        public double X { get; set; }
+        public double Y { get; set; }
+        public double Vx { get; set; }
+        public double Vy { get; set; }
+        public double Life { get; set; }
+        public double MaxLife { get; init; }
+    }
 
     private sealed class SnowFlake
     {
@@ -62,14 +81,25 @@ public partial class MainWindow : Window
         _vm.ShowRitualOverlayRequested += (_, args) => ShowRitualOverlay(args);
         _vm.ClearRitualOverlayRequested += (_, _) => CloseRitualOverlay();
         _vm.SnowAnimationStateChanged += (_, active) => UpdateSnowAnimation(active);
+        _vm.GoldItemUnboxedRequested += (_, item) => PlayGoldCelebration(item);
 
         _snowTimer.Tick += OnSnowTick;
-        Loaded += (_, _) => UpdateSnowAnimation(_vm.IsSnowAnimationEnabled);
-        SizeChanged += (_, _) => ReflowSnowFlakesIfNeeded();
+        _goldBurstTimer.Tick += OnGoldBurstTick;
+        Loaded += (_, _) =>
+        {
+            UpdateSnowAnimation(_vm.IsSnowAnimationEnabled);
+            _vm.UpdateCaseWindowMetrics(ActualHeight);
+        };
+        SizeChanged += (_, _) =>
+        {
+            ReflowSnowFlakesIfNeeded();
+            _vm.UpdateCaseWindowMetrics(ActualHeight);
+        };
 
         Closed += (_, _) =>
         {
             _snowTimer.Stop();
+            _goldBurstTimer.Stop();
             _priceOverlay?.Close();
             _wellOfSoulsOverlay?.Close();
             _ritualOverlay?.Close();
@@ -260,6 +290,156 @@ public partial class MainWindow : Window
     {
         if (e.NewSize.Width > 100)
             _vm.CaseReelViewportHalfWidth = e.NewSize.Width / 2.0;
+    }
+
+    private void PlayGoldCelebration(CaseRolledItem item)
+    {
+        if (GoldCelebrationOverlay is null)
+            return;
+
+        _goldCelebrationShownUtc = DateTime.UtcNow;
+        GoldCelebrateTitle.Text = item.DisplayTitle;
+        GoldCelebrateMeta.Text = $"{item.RarityLabel}  ·  {item.WearName} (Float {item.FloatValue:0.0000})  ·  {item.CaseName}";
+        GoldCelebrateValue.Text = item.ValueDisplay;
+
+        if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+        {
+            try
+            {
+                GoldCelebrateImage.Source = new BitmapImage(new Uri(item.ImageUrl, UriKind.Absolute));
+                GoldCelebrateImage.Visibility = Visibility.Visible;
+            }
+            catch
+            {
+                GoldCelebrateImage.Visibility = Visibility.Collapsed;
+            }
+        }
+        else
+        {
+            GoldCelebrateImage.Visibility = Visibility.Collapsed;
+        }
+
+        GoldCelebrationOverlay.Visibility = Visibility.Visible;
+
+        // Smooth fade-in on backdrop
+        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240));
+        GoldCelebrationOverlay.BeginAnimation(OpacityProperty, fadeIn);
+
+        // Impactful spring pop-in on the central gold card
+        var popEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.55 };
+        var scaleAnim = new DoubleAnimation(0.35, 1.0, TimeSpan.FromMilliseconds(460)) { EasingFunction = popEase };
+        GoldCardScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleAnim);
+        GoldCardScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
+
+        // Continuous radiant golden halo rotation
+        var spinAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(10)) { RepeatBehavior = RepeatBehavior.Forever };
+        GoldHaloRotate.BeginAnimation(RotateTransform.AngleProperty, spinAnim);
+
+        // Spawn radial golden particle burst
+        SpawnGoldSparkBurst();
+        if (!_goldBurstTimer.IsEnabled)
+            _goldBurstTimer.Start();
+
+        try { SystemSounds.Exclamation.Play(); } catch { }
+    }
+
+    private void SpawnGoldSparkBurst()
+    {
+        GoldSparkCanvas.Children.Clear();
+        _goldSparks.Clear();
+
+        double cx = Math.Max(ActualWidth, 1000) / 2.0;
+        double cy = Math.Max(ActualHeight, 650) / 2.0;
+
+        Color[] palette =
+        [
+            Color.FromRgb(255, 215, 0),
+            Color.FromRgb(255, 236, 130),
+            Color.FromRgb(255, 180, 40),
+            Color.FromRgb(255, 250, 210)
+        ];
+
+        for (int i = 0; i < 88; i++)
+        {
+            double angle = _snowRng.NextDouble() * Math.PI * 2.0;
+            double speed = 2.8 + _snowRng.NextDouble() * 11.5;
+            double size = 3.0 + _snowRng.NextDouble() * 5.5;
+            var brush = new SolidColorBrush(palette[_snowRng.Next(palette.Length)]);
+            brush.Freeze();
+
+            Shape shape = (i % 3 == 0)
+                ? new Rectangle { Width = size, Height = size, Fill = brush, RenderTransform = new RotateTransform(45), IsHitTestVisible = false }
+                : new Ellipse { Width = size, Height = size, Fill = brush, IsHitTestVisible = false };
+
+            var spark = new GoldSpark
+            {
+                Visual = shape,
+                X = cx + (_snowRng.NextDouble() - 0.5) * 40,
+                Y = cy + (_snowRng.NextDouble() - 0.5) * 30,
+                Vx = Math.Cos(angle) * speed,
+                Vy = Math.Sin(angle) * speed - 2.4,
+                Life = 0,
+                MaxLife = 65 + _snowRng.Next(75)
+            };
+
+            Canvas.SetLeft(shape, spark.X);
+            Canvas.SetTop(shape, spark.Y);
+            GoldSparkCanvas.Children.Add(shape);
+            _goldSparks.Add(spark);
+        }
+    }
+
+    private void OnGoldBurstTick(object? sender, EventArgs e)
+    {
+        if (GoldCelebrationOverlay.Visibility != Visibility.Visible)
+        {
+            _goldBurstTimer.Stop();
+            return;
+        }
+
+        int alive = 0;
+        foreach (var s in _goldSparks)
+        {
+            s.Life += 1.0;
+            if (s.Life >= s.MaxLife)
+            {
+                s.Visual.Opacity = 0;
+                continue;
+            }
+
+            alive++;
+            s.X += s.Vx;
+            s.Y += s.Vy;
+            s.Vx *= 0.975;
+            s.Vy = s.Vy * 0.975 + 0.14; // gentle gravity
+
+            double progress = s.Life / s.MaxLife;
+            s.Visual.Opacity = Math.Max(0, 1.0 - progress * progress);
+            Canvas.SetLeft(s.Visual, s.X);
+            Canvas.SetTop(s.Visual, s.Y);
+        }
+
+        if (alive == 0)
+            _goldBurstTimer.Stop();
+    }
+
+    private void DismissGoldCelebration_Click(object sender, RoutedEventArgs e)
+    {
+        CloseGoldCelebrationOverlay();
+    }
+
+    private void GoldCelebrationBackdrop_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if ((DateTime.UtcNow - _goldCelebrationShownUtc).TotalMilliseconds > 550)
+            CloseGoldCelebrationOverlay();
+    }
+
+    private void CloseGoldCelebrationOverlay()
+    {
+        _goldBurstTimer.Stop();
+        GoldSparkCanvas.Children.Clear();
+        _goldSparks.Clear();
+        GoldCelebrationOverlay.Visibility = Visibility.Collapsed;
     }
 
     private void CloseApp_Click(object sender, RoutedEventArgs e) => Close();

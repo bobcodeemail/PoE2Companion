@@ -55,6 +55,11 @@ public sealed partial class MainViewModel
     private double _walletBalanceUsd = CaseSimulatorService.DefaultStartingWalletUsd;
 
     public double CaseReelViewportHalfWidth { get; set; } = 420.0;
+    public double CaseWindowHeight { get; set; } = 780.0;
+
+    public event EventHandler<CaseRolledItem>? GoldItemUnboxedRequested;
+
+    public IReadOnlyList<int> AvailableSpinCounts { get; } = [1, 2, 3, 4, 5, 6, 8, 10];
 
     public ObservableCollection<CaseDefinition> AvailableCases { get; } = [];
     public ObservableCollection<CaseReelTrackVm> CaseReelTracks { get; } = [];
@@ -91,10 +96,14 @@ public sealed partial class MainViewModel
 
     // Case Sim State
     [ObservableProperty] private CaseDefinition? _selectedCase;
+    [ObservableProperty] private int _selectedSpinCount = 1;
     [ObservableProperty] private bool _isCaseSpinning;
     [ObservableProperty] private bool _caseQuickSpin;
-    [ObservableProperty] private string _caseOpenButtonLabel = "Open Case ($3.34)";
-    [ObservableProperty] private string _caseMultiSpinButtonLabel = "Multi-Spin 5× ($16.70)";
+    [ObservableProperty] private double _caseTrackHeight = 128.0;
+    [ObservableProperty] private double _caseCardHeight = 112.0;
+    [ObservableProperty] private double _caseCardImageHeight = 62.0;
+    [ObservableProperty] private double _caseCardTopOffset = 7.0;
+    [ObservableProperty] private string _caseOpenButtonLabel = "Spin 1× ($3.34)";
     [ObservableProperty] private string _caseLastPullHeadline = "Pick a case and click Open Case or Multi-Spin 5×!";
     [ObservableProperty] private string _caseLastPullSubline = "Authentic CS:GO odds: 79.92% Blue · 15.98% Purple · 3.20% Pink · 0.64% Red · 0.26% Gold ★";
     [ObservableProperty] private string _caseLastPullColorHex = "#4B69FF";
@@ -204,8 +213,7 @@ public sealed partial class MainViewModel
     partial void OnSelectedCaseChanged(CaseDefinition? value)
     {
         if (value is null) return;
-        CaseOpenButtonLabel = $"Open Case (${value.OpenCostUsd:0.00})";
-        CaseMultiSpinButtonLabel = $"Multi-Spin 5× (${value.OpenCostUsd * 5.0:0.00})";
+        UpdateCaseSpinButtonLabel();
         RebuildSelectedCaseContents(value);
 
         if (!IsCaseSpinning)
@@ -223,9 +231,50 @@ public sealed partial class MainViewModel
 
             CaseReelTracks.Clear();
             CaseReelTracks.Add(track);
+            RecalculateTrackScale();
         }
 
         SaveCaseSimState();
+    }
+
+    partial void OnSelectedSpinCountChanged(int value)
+    {
+        UpdateCaseSpinButtonLabel();
+    }
+
+    private void UpdateCaseSpinButtonLabel()
+    {
+        if (SelectedCase is null) return;
+        int count = Math.Clamp(SelectedSpinCount, 1, 10);
+        double total = SelectedCase.OpenCostUsd * count;
+        CaseOpenButtonLabel = count == 1
+            ? $"Spin 1× (${total:N2})"
+            : $"Spin {count}× (${total:N2})";
+    }
+
+    public void UpdateCaseWindowMetrics(double windowHeight)
+    {
+        if (windowHeight > 200)
+        {
+            CaseWindowHeight = windowHeight;
+            RecalculateTrackScale();
+        }
+    }
+
+    private void RecalculateTrackScale()
+    {
+        int count = Math.Max(1, CaseReelTracks.Count);
+        double availableHeight = Math.Max(220.0, CaseWindowHeight - 365.0);
+        double headerAndMargin = count >= 6 ? 21.0 : 27.0;
+        double trackH = Math.Clamp((availableHeight / count) - headerAndMargin, 50.0, 128.0);
+        double cardH = Math.Max(42.0, trackH - 10.0);
+        double imgH = Math.Max(18.0, cardH - 36.0);
+        double topOff = Math.Max(2.0, (trackH - cardH) / 2.0);
+
+        CaseTrackHeight = Math.Round(trackH, 1);
+        CaseCardHeight = Math.Round(cardH, 1);
+        CaseCardImageHeight = Math.Round(imgH, 1);
+        CaseCardTopOffset = Math.Round(topOff, 1);
     }
 
     private void RebuildSelectedCaseContents(CaseDefinition caseDef)
@@ -252,10 +301,28 @@ public sealed partial class MainViewModel
     }
 
     [RelayCommand]
-    private void OpenCase() => StartMultiTrackSpin(1);
+    private void OpenCase() => StartMultiTrackSpin(Math.Clamp(SelectedSpinCount, 1, 10));
 
     [RelayCommand]
-    private void OpenFiveCasesMultiSpin() => StartMultiTrackSpin(5);
+    private void PreviewGoldDropAnimation()
+    {
+        var poeCase = AvailableCases.FirstOrDefault(c => c.Id == "poe2_reliquary") ?? AvailableCases.FirstOrDefault();
+        var goldDef = poeCase?.Items.FirstOrDefault(i => i.Rarity == CaseItemRarity.ExceedinglyRare)
+            ?? new CaseItemDefinition("★ Reliquary", "Mirror of Kalandra (Foil)", CaseItemRarity.ExceedinglyRare, 1650, 0.00, 0.05);
+
+        var previewItem = new CaseRolledItem(
+            goldDef,
+            poeCase?.Name ?? "PoE 2 Mirror Reliquary",
+            IsStatTrak: true,
+            FloatValue: 0.0042,
+            WearName: "Factory New",
+            WearShort: "FN",
+            ValueUsd: Math.Round(goldDef.BaseFieldTestedValueUsd * 2.35 * 1.85, 2),
+            RolledAtUtc: DateTimeOffset.UtcNow,
+            ImageUrl: CaseSkinImageCatalog.ResolveImageUrl(goldDef.Weapon, goldDef.SkinName));
+
+        GoldItemUnboxedRequested?.Invoke(this, previewItem);
+    }
 
     private void StartMultiTrackSpin(int trackCount)
     {
@@ -307,6 +374,7 @@ public sealed partial class MainViewModel
             CaseReelTracks.Add(track);
         }
 
+        RecalculateTrackScale();
         IsCaseSpinning = true;
         CaseLastPullHeadline = trackCount > 1
             ? $"Multi-Spinning {trackCount}× {SelectedCase.Name}..."
@@ -367,12 +435,20 @@ public sealed partial class MainViewModel
                 var best = _currentSpinWinners.OrderByDescending(w => w.ValueUsd).First();
                 double batchTotal = _currentSpinWinners.Sum(w => w.ValueUsd);
                 string goldTag = _currentSpinWinners.Any(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare) ? "★ GOLD HIT! " : string.Empty;
-                CaseLastPullHeadline = $"{goldTag}5× Best Pull: {best.DisplayTitle} ({best.ValueDisplay})";
-                CaseLastPullSubline = $"5-Case Total: ${batchTotal:N2} · Best: {best.RarityLabel} · {best.WearName} ({best.FloatValue:0.0000})";
+                CaseLastPullHeadline = $"{goldTag}{_currentSpinWinners.Count}× Best Pull: {best.DisplayTitle} ({best.ValueDisplay})";
+                CaseLastPullSubline = $"{_currentSpinWinners.Count}-Case Total: ${batchTotal:N2} · Best: {best.RarityLabel} · {best.WearName} ({best.FloatValue:0.0000})";
                 CaseLastPullColorHex = best.RarityColorHex;
                 CaseLastPullImageUrl = best.ImageUrl;
                 HasCaseLastPullImage = best.HasImage;
             }
+
+            // Trigger cinematic Gold Drop celebration if any track hit a Rare Special (★ Gold)!
+            var topGold = _currentSpinWinners
+                .Where(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare)
+                .OrderByDescending(w => w.ValueUsd)
+                .FirstOrDefault();
+            if (topGold is not null)
+                GoldItemUnboxedRequested?.Invoke(this, topGold);
 
             RebuildFilteredInventory();
             SaveCaseSimState();
