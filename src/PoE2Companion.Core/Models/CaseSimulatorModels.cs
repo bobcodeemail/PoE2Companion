@@ -85,3 +85,11 @@ public sealed record CaseSpinResult(
     IReadOnlyList<CaseReelCard> ReelCards,
     int WinnerIndex,
     double SubCardOffsetFraction);
+
+public sealed record CaseSimPersistentState(
+    int CasesOpenedCount,
+    int GoldsHitCount,
+    double TotalSpentUsd,
+    double SoldProceedsUsd,
+    string? LastSelectedCaseId,
+    List<CaseRolledItem> Inventory);

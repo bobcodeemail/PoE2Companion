@@ -886,5 +886,26 @@ public sealed class CoreAndDataTests
 
         Assert.InRange(blues, 7600, 8400); // ~79.92%
         Assert.InRange(golds, 8, 60);      // ~0.26% (expected ~26)
+
+        // Verify Operation Breakout case exists and state persists across restarts/updates
+        var breakout = CaseSimulatorService.AllCases.Single(c => c.Id == "breakout");
+        var rolled = svc.RollSingleItem(breakout, rng);
+        var tmpFile = Path.Combine(Path.GetTempPath(), $"poe2c_casesim_test_{Guid.NewGuid():N}.json");
+        try
+        {
+            var savedState = new CaseSimPersistentState(12, 1, 143.88, 22.50, "breakout", [rolled]);
+            CaseSimulatorService.SavePersistentState(savedState, tmpFile);
+            var loaded = CaseSimulatorService.LoadPersistentState(tmpFile);
+            Assert.Equal(12, loaded.CasesOpenedCount);
+            Assert.Equal(1, loaded.GoldsHitCount);
+            Assert.Equal(143.88, loaded.TotalSpentUsd, 2);
+            Assert.Equal("breakout", loaded.LastSelectedCaseId);
+            Assert.Single(loaded.Inventory);
+            Assert.Equal(rolled.DisplayTitle, loaded.Inventory[0].DisplayTitle);
+        }
+        finally
+        {
+            if (File.Exists(tmpFile)) File.Delete(tmpFile);
+        }
     }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using PoE2Companion.Core.Models;
 
 namespace PoE2Companion.Core.Services;
@@ -19,6 +20,61 @@ public sealed class CaseSimulatorService
     // Remaining 79.92% = Mil-Spec
 
     public static IReadOnlyList<CaseDefinition> AllCases { get; } = BuildCases();
+
+    private static readonly JsonSerializerOptions StateJsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true
+    };
+
+    public static string GetDefaultStateFilePath()
+    {
+        var dir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "PoE2Companion");
+        Directory.CreateDirectory(dir);
+        return Path.Combine(dir, "case_sim_state.json");
+    }
+
+    public static CaseSimPersistentState LoadPersistentState(string? filePath = null)
+    {
+        var path = filePath ?? GetDefaultStateFilePath();
+        try
+        {
+            if (File.Exists(path))
+            {
+                var json = File.ReadAllText(path);
+                var loaded = JsonSerializer.Deserialize<CaseSimPersistentState>(json, StateJsonOptions);
+                if (loaded is not null)
+                    return loaded with { Inventory = loaded.Inventory ?? [] };
+            }
+        }
+        catch
+        {
+            // Fall back to fresh state if corrupted
+        }
+
+        return new CaseSimPersistentState(0, 0, 0, 0, null, []);
+    }
+
+    public static void SavePersistentState(CaseSimPersistentState state, string? filePath = null)
+    {
+        var path = filePath ?? GetDefaultStateFilePath();
+        try
+        {
+            var dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrWhiteSpace(dir))
+                Directory.CreateDirectory(dir);
+
+            var tmpPath = path + ".tmp";
+            File.WriteAllText(tmpPath, JsonSerializer.Serialize(state, StateJsonOptions));
+            File.Move(tmpPath, path, overwrite: true);
+        }
+        catch
+        {
+            // Non-fatal persistence error
+        }
+    }
 
     public CaseItemRarity RollRarity(Random rng)
     {
@@ -170,6 +226,29 @@ public sealed class CaseSimulatorService
             new("Negev", "Man-o'-war", CaseItemRarity.MilSpec, 0.18),
             new("P250", "Valence", CaseItemRarity.MilSpec, 0.26),
             new("Sawed-Off", "Origami", CaseItemRarity.MilSpec, 0.20)
+        ]),
+
+        new("breakout", "Operation Breakout Weapon Case", "Butterfly Knives · M4A1-S Cyrex · P90 Asiimov · Glock Water Elemental", 11.99, true,
+        [
+            new("★ Butterfly Knife", "Fade", CaseItemRarity.ExceedinglyRare, 3150, 0.00, 0.08),
+            new("★ Butterfly Knife", "Slaughter", CaseItemRarity.ExceedinglyRare, 1780, 0.01, 0.26),
+            new("★ Butterfly Knife", "Crimson Web", CaseItemRarity.ExceedinglyRare, 1120, 0.06, 0.80),
+            new("★ Butterfly Knife", "Case Hardened", CaseItemRarity.ExceedinglyRare, 1080, 0.00, 0.99),
+            new("★ Butterfly Knife", "Vanilla", CaseItemRarity.ExceedinglyRare, 1490, 0.06, 0.38),
+            new("M4A1-S", "Cyrex", CaseItemRarity.Covert, 28, 0.00, 0.50),
+            new("P90", "Asiimov", CaseItemRarity.Covert, 12.5, 0.00, 0.92),
+            new("Desert Eagle", "Conspiracy", CaseItemRarity.Classified, 7.2, 0.00, 0.30),
+            new("Five-SeveN", "Fowl Play", CaseItemRarity.Classified, 4.8, 0.00, 1.00),
+            new("Glock-18", "Water Elemental", CaseItemRarity.Classified, 6.4, 0.00, 0.70),
+            new("Nova", "Koi", CaseItemRarity.Restricted, 1.35, 0.00, 0.30),
+            new("P250", "Supernova", CaseItemRarity.Restricted, 1.45, 0.00, 0.40),
+            new("PP-Bizon", "Osiris", CaseItemRarity.Restricted, 1.20, 0.00, 0.50),
+            new("CZ75-Auto", "Tigris", CaseItemRarity.Restricted, 1.15, 0.00, 1.00),
+            new("MP7", "Urban Hazard", CaseItemRarity.MilSpec, 0.42),
+            new("Negev", "Desert-Strike", CaseItemRarity.MilSpec, 0.35),
+            new("P2000", "Ivory", CaseItemRarity.MilSpec, 0.38),
+            new("SSG 08", "Abyss", CaseItemRarity.MilSpec, 0.55),
+            new("UMP-45", "Labyrinth", CaseItemRarity.MilSpec, 0.34)
         ]),
 
         new("bravo", "Operation Bravo Case", "AK-47 Fire Serpent · Karambit Fade · AWP Graphite", 54.49, true,
