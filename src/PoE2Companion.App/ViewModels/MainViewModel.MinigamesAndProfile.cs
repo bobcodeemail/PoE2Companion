@@ -24,6 +24,65 @@ public sealed partial class PlinkoBucketVm : ObservableObject
     [ObservableProperty] private bool _isHit;
 }
 
+public sealed partial class MemoryCardVm : ObservableObject
+{
+    public int Index { get; init; }
+    public string Symbol { get; init; } = string.Empty;
+    public string AccentHex { get; init; } = "#38BDF8";
+
+    [ObservableProperty] private bool _isFlipped;
+    [ObservableProperty] private bool _isMatched;
+
+    public string DisplayFace => (IsFlipped || IsMatched) ? Symbol : "?";
+    public string CardBgHex => IsMatched ? "#163024" : (IsFlipped ? "#252B40" : "#141824");
+    public string CardBorderHex => IsMatched ? "#4ADE80" : (IsFlipped ? AccentHex : "#334155");
+
+    partial void OnIsFlippedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(DisplayFace));
+        OnPropertyChanged(nameof(CardBgHex));
+        OnPropertyChanged(nameof(CardBorderHex));
+    }
+
+    partial void OnIsMatchedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(DisplayFace));
+        OnPropertyChanged(nameof(CardBgHex));
+        OnPropertyChanged(nameof(CardBorderHex));
+    }
+}
+
+public sealed partial class UpgraderCardVm : ObservableObject
+{
+    public required CaseRolledItem Item { get; init; }
+    [ObservableProperty] private bool _isSelected;
+
+    public string BorderHex => IsSelected ? "#FFD700" : Item.VariantAccentHex;
+    public string BackgroundHex => IsSelected ? "#2C240E" : "#181C28";
+    public string SelectedCheck => IsSelected ? "✓ STAKED" : "";
+
+    partial void OnIsSelectedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(BorderHex));
+        OnPropertyChanged(nameof(BackgroundHex));
+        OnPropertyChanged(nameof(SelectedCheck));
+    }
+}
+
+public sealed record LeaderboardRowVm(
+    string RankDisplay,
+    string DisplayName,
+    string EquippedTitle,
+    string EquippedTitleColorHex,
+    string AvatarBadge,
+    string AvatarAccentHex,
+    string FriendCode,
+    bool IsSelf,
+    string NetWorthDisplay,
+    string WalletDisplay,
+    string CasesOpenedText,
+    string GoldsHitText);
+
 public sealed record ProfileTitleItemVm(
     ProfileTitleDefinition Def,
     bool IsOwned,
@@ -44,6 +103,125 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _isBlackjackViewActive;
     [ObservableProperty] private bool _isSlotsViewActive;
     [ObservableProperty] private bool _isUpgraderViewActive;
+    [ObservableProperty] private bool _isMemoryViewActive;
+
+    // ==================== MEMORY GAME + LUCK BOOST ====================
+    public ObservableCollection<MemoryCardVm> MemoryCards { get; } = [];
+    [ObservableProperty] private int _memoryMoves;
+    [ObservableProperty] private int _memoryPairsMatched;
+    [ObservableProperty] private string _memoryStatusText = "Match all 8 pairs to earn a Cash Bonus + 3-Minute Rare & Variant Luck Boost!";
+    [ObservableProperty] private string _memoryStatusColorHex = "#38BDF8";
+    [ObservableProperty] private bool _isLuckBoostActive;
+    [ObservableProperty] private string _luckBoostBadgeText = string.Empty;
+
+    private double _activeLuckMultiplier = 1.0;
+    private DateTimeOffset _luckBoostExpiresUtc = DateTimeOffset.MinValue;
+    private readonly DispatcherTimer _luckBoostTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private MemoryCardVm? _memoryFirstPick;
+    private bool _memoryInputLocked;
+
+    public double GetActiveLuckMultiplier() =>
+        DateTimeOffset.UtcNow < _luckBoostExpiresUtc ? _activeLuckMultiplier : 1.0;
+
+    private void RefreshLuckBoostTicker()
+    {
+        var rem = _luckBoostExpiresUtc - DateTimeOffset.UtcNow;
+        if (rem.TotalSeconds <= 0)
+        {
+            _activeLuckMultiplier = 1.0;
+            IsLuckBoostActive = false;
+            LuckBoostBadgeText = string.Empty;
+            _luckBoostTimer.Stop();
+            return;
+        }
+
+        IsLuckBoostActive = true;
+        LuckBoostBadgeText = $"🍀 LUCK BOOST {_activeLuckMultiplier:0.0}× ({rem.Minutes:00}:{rem.Seconds:00})";
+    }
+
+    [RelayCommand]
+    private void StartNewMemoryGame()
+    {
+        _memoryFirstPick = null;
+        _memoryInputLocked = false;
+        MemoryMoves = 0;
+        MemoryPairsMatched = 0;
+        MemoryStatusText = "Flip 2 cards at a time — finish in ≤14 moves for 2.5× Luck Boost!";
+        MemoryStatusColorHex = "#38BDF8";
+
+        var pairs = new (string Symbol, string Color)[]
+        {
+            ("🪞", "#FFD700"), ("💎", "#38BDF8"), ("⚔", "#F97316"), ("🏎", "#EF4444"),
+            ("👑", "#FACC15"), ("⚡", "#FF1E56"), ("🔥", "#FB923C"), ("🍀", "#4ADE80")
+        };
+
+        var deck = pairs.Concat(pairs).OrderBy(_ => _caseRng.Next()).ToList();
+        MemoryCards.Clear();
+        for (int i = 0; i < deck.Count; i++)
+        {
+            MemoryCards.Add(new MemoryCardVm
+            {
+                Index = i,
+                Symbol = deck[i].Symbol,
+                AccentHex = deck[i].Color
+            });
+        }
+    }
+
+    [RelayCommand]
+    private async Task FlipMemoryCardAsync(MemoryCardVm? card)
+    {
+        if (card is null || _memoryInputLocked || card.IsFlipped || card.IsMatched)
+            return;
+
+        card.IsFlipped = true;
+        _caseAudio.PlayReelTick();
+
+        if (_memoryFirstPick is null)
+        {
+            _memoryFirstPick = card;
+            return;
+        }
+
+        MemoryMoves++;
+        var first = _memoryFirstPick;
+        _memoryFirstPick = null;
+
+        if (first.Symbol == card.Symbol)
+        {
+            first.IsMatched = true;
+            card.IsMatched = true;
+            MemoryPairsMatched++;
+            _caseAudio.PlayPlinkoPeg();
+
+            if (MemoryPairsMatched >= 8)
+            {
+                double mult = MemoryMoves <= 14 ? 2.5 : (MemoryMoves <= 18 ? 2.0 : 1.6);
+                double bonusCash = MemoryMoves <= 14 ? 150.0 : (MemoryMoves <= 18 ? 95.0 : 55.0);
+                _activeLuckMultiplier = mult;
+                _luckBoostExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(3);
+                RefreshLuckBoostTicker();
+                _luckBoostTimer.Start();
+
+                if (!IsDevInfiniteMoneyActive)
+                    _walletBalanceUsd = Math.Round(_walletBalanceUsd + bonusCash, 2);
+
+                MemoryStatusText = $"CLEARED in {MemoryMoves} moves! +${bonusCash:N2} Wallet & {mult:0.0}× LUCK BOOST active for 3 minutes!";
+                MemoryStatusColorHex = "#4ADE80";
+                _caseAudio.PlaySlotWin();
+                RefreshCaseKpis();
+                SaveCaseSimState();
+            }
+        }
+        else
+        {
+            _memoryInputLocked = true;
+            await Task.Delay(580);
+            first.IsFlipped = false;
+            card.IsFlipped = false;
+            _memoryInputLocked = false;
+        }
+    }
 
     // ==================== PLINKO (SYMMETRICAL 8-ROW PYRAMID + VSYNC BOUNCE PHYSICS) ====================
     public IReadOnlyList<string> PlinkoRiskModes { get; } = ["Low", "Medium", "High"];
@@ -256,6 +434,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _dealerScoreText = "Dealer: —";
     [ObservableProperty] private string _playerScoreText = "You: —";
     [ObservableProperty] private bool _isBlackjackRoundActive;
+    [ObservableProperty] private bool _isBlackjackAnimating;
     [ObservableProperty] private string _blackjackStatusText = "Set your wager and click Deal to play Blackjack (3:2 Blackjack payout)!";
     [ObservableProperty] private string _blackjackStatusColorHex = "#64748B";
 
@@ -287,10 +466,15 @@ public sealed partial class MainViewModel
 
     private void RefreshBlackjackDisplays(bool hideDealerHole)
     {
-        PlayerCardsDisplay = string.Join("   ", _bjPlayer.Select(c => c.Label));
-        PlayerScoreText = $"You: {ComputeBlackjackScore(_bjPlayer)}";
+        PlayerCardsDisplay = _bjPlayer.Count == 0 ? "—" : string.Join("   ", _bjPlayer.Select(c => c.Label));
+        PlayerScoreText = _bjPlayer.Count == 0 ? "You: —" : $"You: {ComputeBlackjackScore(_bjPlayer)}";
 
-        if (hideDealerHole && _bjDealer.Count >= 2)
+        if (_bjDealer.Count == 0)
+        {
+            DealerCardsDisplay = "—";
+            DealerScoreText = "Dealer: —";
+        }
+        else if (hideDealerHole && _bjDealer.Count >= 2)
         {
             DealerCardsDisplay = $"{_bjDealer[0].Label}   🂠";
             DealerScoreText = $"Dealer: {_bjDealer[0].Value} + ?";
@@ -303,9 +487,9 @@ public sealed partial class MainViewModel
     }
 
     [RelayCommand]
-    private void DealBlackjack()
+    private async Task DealBlackjackAsync()
     {
-        if (IsBlackjackRoundActive) return;
+        if (IsBlackjackRoundActive || IsBlackjackAnimating) return;
         if (!TryChargeWallet(BlackjackWagerText, out double wager, out string err))
         {
             BlackjackStatusText = err;
@@ -313,19 +497,42 @@ public sealed partial class MainViewModel
             return;
         }
 
+        IsBlackjackAnimating = true;
         _bjCurrentWager = wager;
         _bjPlayer.Clear();
         _bjDealer.Clear();
-        _bjPlayer.Add(DrawBlackjackCard());
-        _bjDealer.Add(DrawBlackjackCard());
-        _bjPlayer.Add(DrawBlackjackCard());
-        _bjDealer.Add(DrawBlackjackCard());
-
+        RefreshBlackjackDisplays(hideDealerHole: true);
+        BlackjackStatusText = $"Dealing ${_bjCurrentWager:N2} hand...";
+        BlackjackStatusColorHex = "#94A3B8";
         _caseAudio.PlayUnlock();
+
+        // Sequential anticipation deal animation (Player -> Dealer -> Player -> Dealer Hole)
+        await Task.Delay(170);
+        _bjPlayer.Add(DrawBlackjackCard());
+        _caseAudio.PlayReelTick();
+        RefreshBlackjackDisplays(hideDealerHole: true);
+
+        await Task.Delay(180);
+        _bjDealer.Add(DrawBlackjackCard());
+        _caseAudio.PlayReelTick();
+        RefreshBlackjackDisplays(hideDealerHole: true);
+
+        await Task.Delay(180);
+        _bjPlayer.Add(DrawBlackjackCard());
+        _caseAudio.PlayReelTick();
+        RefreshBlackjackDisplays(hideDealerHole: true);
+
+        await Task.Delay(190);
+        _bjDealer.Add(DrawBlackjackCard());
+        _caseAudio.PlayReelTick();
+        RefreshBlackjackDisplays(hideDealerHole: true);
+
+        IsBlackjackAnimating = false;
 
         int pScore = ComputeBlackjackScore(_bjPlayer);
         if (pScore == 21)
         {
+            await Task.Delay(220);
             RefreshBlackjackDisplays(hideDealerHole: false);
             double payout = Math.Round(_bjCurrentWager * 2.5, 2);
             if (!IsDevInfiniteMoneyActive) _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
@@ -338,38 +545,42 @@ public sealed partial class MainViewModel
         }
 
         IsBlackjackRoundActive = true;
-        RefreshBlackjackDisplays(hideDealerHole: true);
         BlackjackStatusText = $"Wager: ${_bjCurrentWager:N2} — Hit, Stand, or Double Down.";
         BlackjackStatusColorHex = "#60A5FA";
     }
 
     [RelayCommand]
-    private void HitBlackjack()
+    private async Task HitBlackjackAsync()
     {
-        if (!IsBlackjackRoundActive) return;
+        if (!IsBlackjackRoundActive || IsBlackjackAnimating) return;
+        IsBlackjackAnimating = true;
+        await Task.Delay(150);
         _bjPlayer.Add(DrawBlackjackCard());
         _caseAudio.PlayReelTick();
         int pScore = ComputeBlackjackScore(_bjPlayer);
         RefreshBlackjackDisplays(hideDealerHole: true);
+        IsBlackjackAnimating = false;
 
         if (pScore > 21)
         {
             IsBlackjackRoundActive = false;
+            await Task.Delay(200);
             RefreshBlackjackDisplays(hideDealerHole: false);
             BlackjackStatusText = $"BUST ({pScore})! Lost ${_bjCurrentWager:N2}.";
             BlackjackStatusColorHex = "#F87171";
+            _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
             SaveCaseSimState();
         }
         else if (pScore == 21)
         {
-            StandBlackjack();
+            await StandBlackjackAsync();
         }
     }
 
     [RelayCommand]
-    private void DoubleDownBlackjack()
+    private async Task DoubleDownBlackjackAsync()
     {
-        if (!IsBlackjackRoundActive) return;
+        if (!IsBlackjackRoundActive || IsBlackjackAnimating) return;
         if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < _bjCurrentWager)
         {
             BlackjackStatusText = "Not enough in wallet to Double Down.";
@@ -384,29 +595,50 @@ public sealed partial class MainViewModel
         _bjCurrentWager = Math.Round(_bjCurrentWager * 2.0, 2);
         RefreshCaseKpis();
 
+        IsBlackjackAnimating = true;
+        BlackjackStatusText = $"Doubling down for ${_bjCurrentWager:N2}...";
+        await Task.Delay(240);
         _bjPlayer.Add(DrawBlackjackCard());
+        _caseAudio.PlayReelTick();
+        RefreshBlackjackDisplays(hideDealerHole: true);
+        IsBlackjackAnimating = false;
+
         if (ComputeBlackjackScore(_bjPlayer) > 21)
         {
             IsBlackjackRoundActive = false;
+            await Task.Delay(220);
             RefreshBlackjackDisplays(hideDealerHole: false);
             BlackjackStatusText = $"DOUBLE BUST ({ComputeBlackjackScore(_bjPlayer)})! Lost ${_bjCurrentWager:N2}.";
             BlackjackStatusColorHex = "#F87171";
+            _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
             SaveCaseSimState();
             return;
         }
-        StandBlackjack();
+        await StandBlackjackAsync();
     }
 
     [RelayCommand]
-    private void StandBlackjack()
+    private async Task StandBlackjackAsync()
     {
-        if (!IsBlackjackRoundActive) return;
+        if (!IsBlackjackRoundActive || IsBlackjackAnimating) return;
         IsBlackjackRoundActive = false;
+        IsBlackjackAnimating = true;
+
+        BlackjackStatusText = "Dealer revealing hole card...";
+        BlackjackStatusColorHex = "#FACC15";
+        await Task.Delay(280);
+        RefreshBlackjackDisplays(hideDealerHole: false);
+        _caseAudio.PlayReelTick();
 
         while (ComputeBlackjackScore(_bjDealer) < 17)
+        {
+            await Task.Delay(340);
             _bjDealer.Add(DrawBlackjackCard());
+            _caseAudio.PlayReelTick();
+            RefreshBlackjackDisplays(hideDealerHole: false);
+        }
 
-        RefreshBlackjackDisplays(hideDealerHole: false);
+        IsBlackjackAnimating = false;
         int pScore = ComputeBlackjackScore(_bjPlayer);
         int dScore = ComputeBlackjackScore(_bjDealer);
 
@@ -428,23 +660,27 @@ public sealed partial class MainViewModel
         {
             BlackjackStatusText = $"DEALER WINS ({dScore} vs {pScore}) — Lost ${_bjCurrentWager:N2}.";
             BlackjackStatusColorHex = "#F87171";
+            _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
         }
 
         RefreshCaseKpis();
         SaveCaseSimState();
     }
 
-    // ==================== SLOTS ====================
+    // ==================== SLOTS (STAGGERED ANTICIPATION REEL LOCKS) ====================
     private static readonly string[] SlotSymbols = ["🍒", "🍀", "🔔", "💎", "🪞", "7️⃣"];
     [ObservableProperty] private string _slotsWagerText = "20";
     [ObservableProperty] private string _slotReel1 = "7️⃣";
     [ObservableProperty] private string _slotReel2 = "🪞";
     [ObservableProperty] private string _slotReel3 = "💎";
+    [ObservableProperty] private string _slotReel1BorderHex = "#334155";
+    [ObservableProperty] private string _slotReel2BorderHex = "#334155";
+    [ObservableProperty] private string _slotReel3BorderHex = "#334155";
     [ObservableProperty] private bool _isSlotsSpinning;
-    [ObservableProperty] private string _slotsStatusText = "Triple 7️⃣ = 50× · Triple 🪞 = 25× · Triple 💎 = 15× · Any Pair = 2×!";
+    [ObservableProperty] private string _slotsStatusText = "Triple 7️⃣ = 50× · Triple 🪞 = 25× · Triple 💎 = 15× · Any Pair = 1.8×!";
     [ObservableProperty] private string _slotsStatusColorHex = "#64748B";
 
-    private readonly DispatcherTimer _slotsTimer = new() { Interval = TimeSpan.FromMilliseconds(65) };
+    private readonly DispatcherTimer _slotsTimer = new() { Interval = TimeSpan.FromMilliseconds(58) };
     private int _slotsTicks;
     private double _slotsCurrentWager;
 
@@ -462,21 +698,53 @@ public sealed partial class MainViewModel
         _slotsCurrentWager = wager;
         _slotsTicks = 0;
         IsSlotsSpinning = true;
+        SlotReel1BorderHex = "#38BDF8";
+        SlotReel2BorderHex = "#38BDF8";
+        SlotReel3BorderHex = "#38BDF8";
         SlotsStatusText = $"Spinning (${wager:N2})...";
         SlotsStatusColorHex = "#94A3B8";
         _caseAudio.PlayUnlock();
+        _slotsTimer.Interval = TimeSpan.FromMilliseconds(55);
         _slotsTimer.Start();
     }
 
     private void OnSlotsTick(object? sender, EventArgs e)
     {
         _slotsTicks++;
-        if (_slotsTicks < 14) SlotReel1 = SlotSymbols[_caseRng.Next(SlotSymbols.Length)];
-        if (_slotsTicks < 20) SlotReel2 = SlotSymbols[_caseRng.Next(SlotSymbols.Length)];
-        if (_slotsTicks < 26) SlotReel3 = SlotSymbols[_caseRng.Next(SlotSymbols.Length)];
-        _caseAudio.PlayReelTick();
+        if (_slotsTicks <= 12)
+        {
+            SlotReel1 = SlotSymbols[_caseRng.Next(SlotSymbols.Length)];
+            if (_slotsTicks == 12)
+            {
+                SlotReel1BorderHex = "#FFD700";
+                _caseAudio.PlayPlinkoPeg();
+            }
+        }
+        if (_slotsTicks <= 21)
+        {
+            SlotReel2 = SlotSymbols[_caseRng.Next(SlotSymbols.Length)];
+            if (_slotsTicks == 21)
+            {
+                SlotReel2BorderHex = "#FFD700";
+                _caseAudio.PlayPlinkoPeg();
+                // Extra nail-biting slowdown on Reel 3 if Reels 1 & 2 already match!
+                _slotsTimer.Interval = TimeSpan.FromMilliseconds(SlotReel1 == SlotReel2 ? 125 : 85);
+            }
+        }
+        if (_slotsTicks <= 30)
+        {
+            SlotReel3 = SlotSymbols[_caseRng.Next(SlotSymbols.Length)];
+            if (_slotsTicks == 30)
+            {
+                SlotReel3BorderHex = "#FFD700";
+                _caseAudio.PlayPlinkoPeg();
+            }
+        }
 
-        if (_slotsTicks < 26) return;
+        if (_slotsTicks != 12 && _slotsTicks != 21 && _slotsTicks != 30)
+            _caseAudio.PlayReelTick();
+
+        if (_slotsTicks < 30) return;
 
         _slotsTimer.Stop();
         IsSlotsSpinning = false;
@@ -503,6 +771,7 @@ public sealed partial class MainViewModel
         if (payout > 0)
         {
             if (!IsDevInfiniteMoneyActive) _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
+            SlotReel1BorderHex = SlotReel2BorderHex = SlotReel3BorderHex = mult >= 15 ? "#FFD700" : "#4ADE80";
             SlotsStatusText = mult >= 15
                 ? $"JACKPOT {mult:0.#}×!! {SlotReel1} {SlotReel2} {SlotReel3} — Won ${payout:N2}!"
                 : $"WIN {mult:0.#}×! {SlotReel1} {SlotReel2} {SlotReel3} — Won ${payout:N2}!";
@@ -511,6 +780,7 @@ public sealed partial class MainViewModel
         }
         else
         {
+            SlotReel1BorderHex = SlotReel2BorderHex = SlotReel3BorderHex = "#475569";
             SlotsStatusText = $"No match ({SlotReel1} {SlotReel2} {SlotReel3}). Better luck next spin!";
             SlotsStatusColorHex = "#F87171";
         }
@@ -519,32 +789,62 @@ public sealed partial class MainViewModel
         SaveCaseSimState();
     }
 
-    // ==================== ITEM UPGRADER (VISUAL ICON GRID WITH GAME & RARITY SORT) ====================
-    public IReadOnlyList<string> UpgraderMultipliers { get; } = ["1.5× (62% Win)", "2× (47% Win)", "5× (19% Win)", "10× (9.5% Win)"];
+    // ==================== MULTI-ITEM RARITY-SCALED ANIMATED UPGRADER ====================
+    public IReadOnlyList<string> UpgraderMultipliers { get; } = ["1.5× Base (62%)", "2× Base (46%)", "3× Base (30%)", "5× Base (18%)", "10× Base (9%)"];
     public IReadOnlyList<string> UpgraderGameFilters { get; } = ["All Games", "CS:GO / CS2", "Path of Exile 2", "Minecraft", "Luxury Cars"];
     public IReadOnlyList<string> UpgraderSortModes { get; } = ["Highest Rarity", "Highest Value", "Lowest Value", "Newest First"];
 
-    public ObservableCollection<CaseRolledItem> FilteredUpgraderItems { get; } = [];
+    public ObservableCollection<UpgraderCardVm> FilteredUpgraderItems { get; } = [];
+    private readonly List<CaseRolledItem> _selectedUpgraderItems = [];
 
-    [ObservableProperty] private CaseRolledItem? _selectedUpgraderItem;
-    [ObservableProperty] private string _selectedUpgraderMultiplier = "2× (47% Win)";
+    [ObservableProperty] private string _selectedUpgraderMultiplier = "2× Base (46%)";
     [ObservableProperty] private string _selectedUpgraderGameFilter = "All Games";
     [ObservableProperty] private string _selectedUpgraderSortMode = "Highest Rarity";
-    [ObservableProperty] private string _upgraderTargetSummary = "Click any item card below to stake it for an upgrade!";
+    [ObservableProperty] private string _upgraderTargetSummary = "Click 1 or more item cards below to stake them together!";
     [ObservableProperty] private double _upgraderRollMeter;
-    [ObservableProperty] private string _upgraderResultHeadline = "Pick an item and multiplier — WIN to upgrade into a rarer item, LOSE and the item is consumed!";
+    [ObservableProperty] private double _upgraderWinZonePercent = 46.0;
+    [ObservableProperty] private bool _isUpgraderRolling;
+    [ObservableProperty] private string _upgraderResultHeadline = "Select 1 or multiple items (e.g. 5 items at once) — higher rarity items have tougher odds!";
     [ObservableProperty] private string _upgraderResultColorHex = "#64748B";
 
-    partial void OnSelectedUpgraderItemChanged(CaseRolledItem? value) => RefreshUpgraderSummary();
+    private readonly Stopwatch _upgraderStopwatch = new();
+    private bool _isUpgraderRenderHooked;
+    private double _upgraderPendingRollPercent;
+    private double _upgraderPendingChancePercent;
+    private double _upgraderPendingTargetValue;
+    private int _upgraderPendingItemCount;
+    private int _upgraderLastTickStep = -1;
+
     partial void OnSelectedUpgraderMultiplierChanged(string value) => RefreshUpgraderSummary();
     partial void OnSelectedUpgraderGameFilterChanged(string value) => RebuildFilteredUpgraderItems();
     partial void OnSelectedUpgraderSortModeChanged(string value) => RebuildFilteredUpgraderItems();
 
     [RelayCommand]
-    private void SelectUpgraderItem(CaseRolledItem? item)
+    private void ToggleUpgraderItemSelection(UpgraderCardVm? card)
     {
-        if (item is not null)
-            SelectedUpgraderItem = item;
+        if (card is null || IsUpgraderRolling) return;
+        if (card.IsSelected)
+        {
+            card.IsSelected = false;
+            _selectedUpgraderItems.Remove(card.Item);
+        }
+        else
+        {
+            card.IsSelected = true;
+            if (!_selectedUpgraderItems.Contains(card.Item))
+                _selectedUpgraderItems.Add(card.Item);
+        }
+        RefreshUpgraderSummary();
+    }
+
+    [RelayCommand]
+    private void ClearUpgraderSelection()
+    {
+        if (IsUpgraderRolling) return;
+        _selectedUpgraderItems.Clear();
+        foreach (var c in FilteredUpgraderItems)
+            c.IsSelected = false;
+        RefreshUpgraderSummary();
     }
 
     private static string ClassifyItemGame(CaseRolledItem item)
@@ -564,6 +864,9 @@ public sealed partial class MainViewModel
         if (!IsUpgraderViewActive)
             return;
 
+        // Prune any selected items no longer in inventory
+        _selectedUpgraderItems.RemoveAll(i => !CaseInventory.Contains(i));
+
         IEnumerable<CaseRolledItem> q = CaseInventory;
 
         if (!string.IsNullOrWhiteSpace(SelectedUpgraderGameFilter) && SelectedUpgraderGameFilter != "All Games")
@@ -579,74 +882,169 @@ public sealed partial class MainViewModel
 
         FilteredUpgraderItems.Clear();
         foreach (var it in q.Take(48))
-            FilteredUpgraderItems.Add(it);
+        {
+            FilteredUpgraderItems.Add(new UpgraderCardVm
+            {
+                Item = it,
+                IsSelected = _selectedUpgraderItems.Contains(it)
+            });
+        }
 
-        if (SelectedUpgraderItem is null || !CaseInventory.Contains(SelectedUpgraderItem))
-            SelectedUpgraderItem = FilteredUpgraderItems.FirstOrDefault();
+        RefreshUpgraderSummary();
     }
 
-    private (double Mult, double WinChance) ParseUpgraderMode() => SelectedUpgraderMultiplier switch
+    private (double Mult, double BaseChance) ParseUpgraderMode() => SelectedUpgraderMultiplier switch
     {
-        "1.5× (62% Win)" => (1.5, 0.62),
-        "5× (19% Win)" => (5.0, 0.19),
-        "10× (9.5% Win)" => (10.0, 0.095),
-        _ => (2.0, 0.47)
+        "1.5× Base (62%)" => (1.5, 0.62),
+        "3× Base (30%)" => (3.0, 0.30),
+        "5× Base (18%)" => (5.0, 0.18),
+        "10× Base (9%)" => (10.0, 0.09),
+        _ => (2.0, 0.46)
     };
+
+    private (double Mult, double EffectiveChance, double RarityPenalty) ComputeEffectiveUpgraderOdds()
+    {
+        var (mult, baseChance) = ParseUpgraderMode();
+        if (_selectedUpgraderItems.Count == 0)
+            return (mult, baseChance, 0.0);
+
+        // Higher rarity & special variants progressively reduce upgrade odds!
+        var highestRarity = _selectedUpgraderItems.Max(i => i.Item.Rarity);
+        double rarityPenalty = highestRarity switch
+        {
+            CaseItemRarity.ExceedinglyRare => 0.22,
+            CaseItemRarity.Covert => 0.15,
+            CaseItemRarity.Classified => 0.09,
+            CaseItemRarity.Restricted => 0.04,
+            _ => 0.0
+        };
+
+        int maxVariants = _selectedUpgraderItems.Max(i => i.AllVariants.Count);
+        bool hasMeta = _selectedUpgraderItems.Any(i => i.IsMetaBreak);
+        double variantPenalty = hasMeta ? 0.15 : (maxVariants * 0.06);
+
+        double totalPenalty = rarityPenalty + variantPenalty;
+        double effective = Math.Clamp(baseChance - totalPenalty, 0.03, 0.85);
+        return (mult, effective, totalPenalty);
+    }
 
     private void RefreshUpgraderSummary()
     {
-        if (SelectedUpgraderItem is null)
+        var (mult, effective, penalty) = ComputeEffectiveUpgraderOdds();
+        UpgraderWinZonePercent = Math.Round(effective * 100.0, 1);
+
+        if (_selectedUpgraderItems.Count == 0)
         {
-            UpgraderTargetSummary = "No item selected. Unbox items in Case Simulator first!";
+            UpgraderTargetSummary = "Click 1 or more item cards below to stake them together (higher rarity = tougher odds)!";
             return;
         }
-        var (mult, chance) = ParseUpgraderMode();
-        double targetVal = Math.Round(SelectedUpgraderItem.ValueUsd * mult, 2);
-        UpgraderTargetSummary = $"Gambling: {SelectedUpgraderItem.DisplayTitle} ({SelectedUpgraderItem.ValueDisplay})  →  Target Value: ~${targetVal:N2}  ({chance * 100:0.#}% Chance)";
+
+        double totalStake = Math.Round(_selectedUpgraderItems.Sum(i => i.ValueUsd), 2);
+        double targetVal = Math.Round(totalStake * mult, 2);
+        string penText = penalty > 0 ? $" (Rarity Penalty -{penalty * 100:0.#}%)" : "";
+        UpgraderTargetSummary = $"Staking {_selectedUpgraderItems.Count} item(s) (${totalStake:N2}) → Target ~${targetVal:N2}  |  Win Chance: {effective * 100:0.#}%{penText}";
     }
 
     [RelayCommand]
     private void RollItemUpgrade()
     {
-        if (SelectedUpgraderItem is null || IsCaseSpinning) return;
-        var source = SelectedUpgraderItem;
-        if (!CaseInventory.Remove(source)) return;
+        if (IsUpgraderRolling || IsCaseSpinning || _selectedUpgraderItems.Count == 0) return;
 
-        var (mult, chance) = ParseUpgraderMode();
-        double roll = _caseRng.NextDouble();
-        UpgraderRollMeter = Math.Round(roll * 100.0, 1);
+        var staked = _selectedUpgraderItems.Where(i => CaseInventory.Contains(i)).ToList();
+        if (staked.Count == 0) return;
 
-        if (roll < chance)
+        var (mult, effectiveChance, _) = ComputeEffectiveUpgraderOdds();
+        double totalStake = staked.Sum(i => i.ValueUsd);
+
+        foreach (var item in staked)
+            CaseInventory.Remove(item);
+        _selectedUpgraderItems.Clear();
+
+        _upgraderPendingTargetValue = Math.Round(totalStake * mult, 2);
+        _upgraderPendingItemCount = staked.Count;
+        _upgraderPendingChancePercent = Math.Round(effectiveChance * 100.0, 1);
+        _upgraderPendingRollPercent = Math.Round(_caseRng.NextDouble() * 100.0, 1);
+        _upgraderLastTickStep = -1;
+
+        IsUpgraderRolling = true;
+        UpgraderRollMeter = 0;
+        UpgraderResultHeadline = $"Rolling upgrade for {staked.Count} item(s) (${totalStake:N2} → ~${_upgraderPendingTargetValue:N2}) — Need < {_upgraderPendingChancePercent:0.#}%...";
+        UpgraderResultColorHex = "#94A3B8";
+        _caseAudio.PlayUnlock();
+
+        _upgraderStopwatch.Restart();
+        if (!_isUpgraderRenderHooked)
         {
-            double targetVal = Math.Round(source.ValueUsd * mult, 2);
-            var upgraded = _caseSimService.RollUpgradedReward(targetVal, _caseRng);
-            CaseInventory.Insert(0, upgraded);
-            SelectedUpgraderItem = upgraded;
-            UpgraderResultHeadline = $"UPGRADE SUCCESS! Rolled {UpgraderRollMeter:0.0}% (< {chance * 100:0.#}%) → {upgraded.DisplayTitle} ({upgraded.ValueDisplay})!";
-            UpgraderResultColorHex = upgraded.VariantAccentHex;
+            CompositionTarget.Rendering += OnUpgraderRenderFrame;
+            _isUpgraderRenderHooked = true;
+        }
+    }
 
-            if (upgraded.Item.Rarity == CaseItemRarity.ExceedinglyRare || upgraded.HasSpecialVariant)
+    private void OnUpgraderRenderFrame(object? sender, EventArgs e)
+    {
+        const double duration = 1.75;
+        double elapsed = _upgraderStopwatch.Elapsed.TotalSeconds;
+        double t = Math.Clamp(elapsed / duration, 0.0, 1.0);
+        double eased = 1.0 - Math.Pow(1.0 - t, 3.6);
+
+        // Sweep across 200% (wraps smoothly around 0..100%) before locking onto the exact rolled percent
+        double totalTravel = 200.0 + _upgraderPendingRollPercent;
+        double pos = (eased * totalTravel) % 100.0;
+        if (t >= 1.0) pos = _upgraderPendingRollPercent;
+        UpgraderRollMeter = Math.Round(pos, 1);
+
+        int tickStep = (int)Math.Floor((eased * totalTravel) / 7.5);
+        if (tickStep != _upgraderLastTickStep && t < 0.98)
+        {
+            _upgraderLastTickStep = tickStep;
+            _caseAudio.PlayReelTick();
+        }
+
+        if (t >= 1.0)
+        {
+            StopUpgraderRenderLoop();
+            IsUpgraderRolling = false;
+
+            if (_upgraderPendingRollPercent < _upgraderPendingChancePercent)
             {
-                _caseAudio.PlayReveal(upgraded.Item.Rarity, upgraded.Variant);
-                if (EnableCelebrationAnimations && CaseShowPopups)
-                    GoldItemUnboxedRequested?.Invoke(this, upgraded);
+                var upgraded = _caseSimService.RollUpgradedReward(_upgraderPendingTargetValue, _caseRng);
+                CaseInventory.Insert(0, upgraded);
+                UpgraderResultHeadline = $"UPGRADE SUCCESS! Rolled {_upgraderPendingRollPercent:0.0}% (< {_upgraderPendingChancePercent:0.#}%) → {upgraded.DisplayTitle} ({upgraded.ValueDisplay})!";
+                UpgraderResultColorHex = upgraded.VariantAccentHex;
+
+                if (upgraded.Item.Rarity == CaseItemRarity.ExceedinglyRare || upgraded.HasSpecialVariant)
+                {
+                    _caseAudio.PlayReveal(upgraded.Item.Rarity, upgraded.Variant);
+                    if (EnableCelebrationAnimations && CaseShowPopups)
+                        GoldItemUnboxedRequested?.Invoke(this, upgraded);
+                }
+                else
+                {
+                    _caseAudio.PlaySlotWin();
+                }
             }
             else
             {
-                _caseAudio.PlaySlotWin();
+                UpgraderResultHeadline = $"UPGRADE FAILED! Rolled {_upgraderPendingRollPercent:0.0}% (needed < {_upgraderPendingChancePercent:0.#}%). {_upgraderPendingItemCount} staked item(s) destroyed.";
+                UpgraderResultColorHex = "#F87171";
+                _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
             }
-        }
-        else
-        {
-            SelectedUpgraderItem = CaseInventory.FirstOrDefault();
-            UpgraderResultHeadline = $"UPGRADE FAILED! Rolled {UpgraderRollMeter:0.0}% (needed < {chance * 100:0.#}%). {source.DisplayTitle} was destroyed.";
-            UpgraderResultColorHex = "#F87171";
-            _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
-        }
 
-        RefreshCaseKpis();
-        RebuildFilteredInventory();
-        SaveCaseSimState();
+            RefreshCaseKpis();
+            RebuildFilteredInventory();
+            RebuildFilteredUpgraderItems();
+            SaveCaseSimState();
+        }
+    }
+
+    private void StopUpgraderRenderLoop()
+    {
+        if (_isUpgraderRenderHooked)
+        {
+            CompositionTarget.Rendering -= OnUpgraderRenderFrame;
+            _isUpgraderRenderHooked = false;
+        }
+        _upgraderStopwatch.Stop();
     }
 
     // ==================== PROFILE & PRESTIGE TITLE SHOP ====================
@@ -668,14 +1066,28 @@ public sealed partial class MainViewModel
 
     private string _equippedTitleId = "exile";
     private readonly HashSet<string> _ownedTitleIds = new(StringComparer.OrdinalIgnoreCase) { "exile" };
+    private string _myFriendCode = string.Empty;
+    private readonly List<FriendProfileEntry> _friends = [];
+
+    [ObservableProperty] private string _myFriendCodeDisplay = string.Empty;
+    [ObservableProperty] private string _addFriendCodeInput = string.Empty;
+    [ObservableProperty] private string _friendsStatusText = "Copy your Share Code to send to friends, or paste theirs to compare on the Leaderboard!";
+    [ObservableProperty] private string _selectedLeaderboardSort = "Net Worth";
+
+    public IReadOnlyList<string> LeaderboardSortOptions { get; } = ["Net Worth", "Wallet", "Cases Opened", "★ Golds"];
 
     public ObservableCollection<CaseRolledItem> ProfileTopTrophies { get; } = [];
     public ObservableCollection<ProfileTitleItemVm> PrestigeTitleShopItems { get; } = [];
+    public ObservableCollection<LeaderboardRowVm> FriendsLeaderboard { get; } = [];
+
+    partial void OnSelectedLeaderboardSortChanged(string value) => RefreshFriendsLeaderboard();
 
     private void InitializeProfileAndExtraMinigames(UserProfileState? savedProfile)
     {
         _slotsTimer.Tick += OnSlotsTick;
+        _luckBoostTimer.Tick += (_, _) => RefreshLuckBoostTicker();
         BuildPlinkoBoard();
+        StartNewMemoryGame();
         RebuildFilteredUpgraderItems();
 
         var prof = savedProfile ?? UserProfileState.Default();
@@ -685,6 +1097,15 @@ public sealed partial class MainViewModel
         ProfileAvatarAccentHex = string.IsNullOrWhiteSpace(prof.AvatarAccentHex) ? "#F59E0B" : prof.AvatarAccentHex;
         _equippedTitleId = string.IsNullOrWhiteSpace(prof.EquippedTitleId) ? "exile" : prof.EquippedTitleId;
         LoadProfileAvatarFromPath(prof.CustomAvatarPath);
+
+        _myFriendCode = string.IsNullOrWhiteSpace(prof.FriendCode)
+            ? CaseSimulatorService.GenerateFriendCode(_caseRng)
+            : prof.FriendCode;
+        MyFriendCodeDisplay = _myFriendCode;
+
+        _friends.Clear();
+        if (prof.Friends is not null)
+            _friends.AddRange(prof.Friends);
 
         _ownedTitleIds.Clear();
         _ownedTitleIds.Add("exile");
@@ -696,6 +1117,7 @@ public sealed partial class MainViewModel
 
         RefreshTitleShop();
         RefreshProfileTrophies();
+        RefreshFriendsLeaderboard();
     }
 
     private UserProfileState BuildCurrentProfileState() => new(
@@ -705,7 +1127,134 @@ public sealed partial class MainViewModel
         ProfileAvatarAccentHex,
         _equippedTitleId,
         _ownedTitleIds.ToList(),
-        ProfileCustomAvatarPath);
+        ProfileCustomAvatarPath,
+        _myFriendCode,
+        _friends.ToList());
+
+    private FriendProfileEntry BuildSelfFriendEntry()
+    {
+        double invVal = Math.Round(CaseInventory.Sum(i => i.ValueUsd), 2);
+        double netWorth = Math.Round(_walletBalanceUsd + invVal, 2);
+        return new FriendProfileEntry(
+            _myFriendCode,
+            string.IsNullOrWhiteSpace(ProfileDisplayName) ? "Exile" : ProfileDisplayName.Trim(),
+            EquippedTitleDisplay,
+            EquippedTitleColorHex,
+            ProfileAvatarBadge,
+            ProfileAvatarAccentHex,
+            Math.Round(_walletBalanceUsd, 2),
+            invVal,
+            netWorth,
+            _casesOpenedCount,
+            _caseGoldsHitCount,
+            DateTimeOffset.UtcNow);
+    }
+
+    private void RefreshFriendsLeaderboard()
+    {
+        FriendsLeaderboard.Clear();
+        var self = BuildSelfFriendEntry();
+        var entries = new List<(FriendProfileEntry Entry, bool IsSelf)> { (self, true) };
+        foreach (var f in _friends)
+        {
+            if (!f.FriendCode.Equals(_myFriendCode, StringComparison.OrdinalIgnoreCase))
+                entries.Add((f, false));
+        }
+
+        var ordered = SelectedLeaderboardSort switch
+        {
+            "Wallet" => entries.OrderByDescending(x => x.Entry.WalletBalanceUsd),
+            "Cases Opened" => entries.OrderByDescending(x => x.Entry.CasesOpenedCount),
+            "★ Golds" => entries.OrderByDescending(x => x.Entry.GoldsHitCount).ThenByDescending(x => x.Entry.NetWorthUsd),
+            _ => entries.OrderByDescending(x => x.Entry.NetWorthUsd)
+        };
+
+        int rank = 1;
+        foreach (var (e, isSelf) in ordered)
+        {
+            string rankStr = rank switch
+            {
+                1 => "#1 🥇",
+                2 => "#2 🥈",
+                3 => "#3 🥉",
+                _ => $"#{rank}"
+            };
+            FriendsLeaderboard.Add(new LeaderboardRowVm(
+                rankStr,
+                isSelf ? $"{e.DisplayName} (You)" : e.DisplayName,
+                e.EquippedTitle,
+                e.EquippedTitleColorHex,
+                e.AvatarBadge,
+                e.AvatarAccentHex,
+                e.FriendCode,
+                isSelf,
+                $"${e.NetWorthUsd:N2}",
+                $"${e.WalletBalanceUsd:N2}",
+                $"{e.CasesOpenedCount:N0} cases",
+                $"★ {e.GoldsHitCount}"));
+            rank++;
+        }
+    }
+
+    [RelayCommand]
+    private void CopyMyFriendShareCode()
+    {
+        try
+        {
+            var code = CaseSimulatorService.EncodeFriendShareCode(BuildSelfFriendEntry());
+            System.Windows.Clipboard.SetText(code);
+            FriendsStatusText = $"Copied your live Friend Share Code ({_myFriendCode})! Send it to friends so they can add/update you on their Leaderboard.";
+        }
+        catch (Exception ex)
+        {
+            FriendsStatusText = $"Could not copy share code: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void AddOrUpdateFriend()
+    {
+        if (!CaseSimulatorService.TryDecodeFriendShareCode(AddFriendCodeInput, out var friend) || friend is null)
+        {
+            FriendsStatusText = "Invalid Friend Share Code. Ask your friend to click 'Copy Share Code' in their Profile tab (starts with POE2F1:).";
+            return;
+        }
+
+        if (friend.FriendCode.Equals(_myFriendCode, StringComparison.OrdinalIgnoreCase))
+        {
+            FriendsStatusText = "That's your own Friend Code — you're already on your Leaderboard!";
+            return;
+        }
+
+        int existingIdx = _friends.FindIndex(f => f.FriendCode.Equals(friend.FriendCode, StringComparison.OrdinalIgnoreCase));
+        if (existingIdx >= 0)
+        {
+            _friends[existingIdx] = friend;
+            FriendsStatusText = $"Updated friend '{friend.DisplayName}' ({friend.FriendCode}) on your Leaderboard!";
+        }
+        else
+        {
+            _friends.Add(friend);
+            FriendsStatusText = $"Added friend '{friend.DisplayName}' ({friend.FriendCode}) to your Leaderboard!";
+        }
+
+        AddFriendCodeInput = string.Empty;
+        RefreshFriendsLeaderboard();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void RemoveFriend(LeaderboardRowVm? row)
+    {
+        if (row is null || row.IsSelf) return;
+        int removed = _friends.RemoveAll(f => f.FriendCode.Equals(row.FriendCode, StringComparison.OrdinalIgnoreCase));
+        if (removed > 0)
+        {
+            FriendsStatusText = $"Removed '{row.DisplayName}' from your Friends list.";
+            RefreshFriendsLeaderboard();
+            SaveCaseSimState();
+        }
+    }
 
     private void LoadProfileAvatarFromPath(string? path)
     {

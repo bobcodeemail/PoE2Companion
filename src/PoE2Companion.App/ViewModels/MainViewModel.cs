@@ -183,6 +183,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _wellOfSoulsHotkey = "Alt+U";
     [ObservableProperty] private string _ritualScanHotkey = "Alt+R";
     [ObservableProperty] private string _overlayToggleHotkey = "Shift+Space";
+    [ObservableProperty] private int _selectedMainTabIndex;
+
+    partial void OnSelectedMainTabIndexChanged(int value)
+    {
+        // Stop Case Sim Auto-Spin immediately if the user switches away from the Minigames tab!
+        // Tab order: 0=Economy, 1=Price Check, 2=Crafting, 3=Atziri Temple, 4=Well of Souls, 5=Ritual, 6=Regex, 7=Speedrun, 8=Minigames, 9=Profile, 10=Settings
+        if (value != 8)
+            StopAutoSpin();
+    }
+
     [ObservableProperty] private double _overlayOpacity = 1.0;
     [ObservableProperty] private bool _alwaysOnTopOverlay = true;
     [ObservableProperty] private bool _closeToTray = true;

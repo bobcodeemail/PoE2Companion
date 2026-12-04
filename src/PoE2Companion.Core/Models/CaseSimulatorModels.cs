@@ -54,18 +54,41 @@ public sealed record CaseRolledItem(
     double ValueUsd,
     DateTimeOffset RolledAtUtc,
     string? ImageUrl = null,
-    CaseItemVariant Variant = CaseItemVariant.Normal)
+    CaseItemVariant Variant = CaseItemVariant.Normal,
+    IReadOnlyList<CaseItemVariant>? ExtraVariants = null)
 {
     public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
-    public bool IsGlitter => Variant == CaseItemVariant.Glitter;
-    public bool IsShiny => Variant == CaseItemVariant.Shiny;
-    public bool IsFoil => Variant == CaseItemVariant.Foil;
-    public bool IsPearlescent => Variant == CaseItemVariant.Pearlescent;
-    public bool IsHolographic => Variant == CaseItemVariant.Holographic;
-    public bool IsMetaBreak => Variant == CaseItemVariant.MetaBreak;
-    public bool HasSpecialVariant => Variant != CaseItemVariant.Normal;
 
-    public string VariantBadge => Variant switch
+    public IReadOnlyList<CaseItemVariant> AllVariants
+    {
+        get
+        {
+            if (Variant == CaseItemVariant.Normal && (ExtraVariants is null || ExtraVariants.Count == 0))
+                return [];
+            var list = new List<CaseItemVariant>(4);
+            if (Variant != CaseItemVariant.Normal) list.Add(Variant);
+            if (ExtraVariants is not null)
+            {
+                foreach (var ev in ExtraVariants)
+                {
+                    if (ev != CaseItemVariant.Normal && !list.Contains(ev))
+                        list.Add(ev);
+                }
+            }
+            return list;
+        }
+    }
+
+    public bool IsMultiVariant => AllVariants.Count >= 2;
+    public bool IsGlitter => AllVariants.Contains(CaseItemVariant.Glitter);
+    public bool IsShiny => AllVariants.Contains(CaseItemVariant.Shiny);
+    public bool IsFoil => AllVariants.Contains(CaseItemVariant.Foil);
+    public bool IsPearlescent => AllVariants.Contains(CaseItemVariant.Pearlescent);
+    public bool IsHolographic => AllVariants.Contains(CaseItemVariant.Holographic);
+    public bool IsMetaBreak => AllVariants.Contains(CaseItemVariant.MetaBreak);
+    public bool HasSpecialVariant => AllVariants.Count > 0;
+
+    private static string GetSingleVariantBadge(CaseItemVariant v) => v switch
     {
         CaseItemVariant.MetaBreak => "⚡ METABREAK",
         CaseItemVariant.Holographic => "🌈 HOLO",
@@ -75,6 +98,21 @@ public sealed record CaseRolledItem(
         CaseItemVariant.Glitter => "✦ GLITTER",
         _ => string.Empty
     };
+
+    private static string GetShortVariantTag(CaseItemVariant v) => v switch
+    {
+        CaseItemVariant.MetaBreak => "⚡ METABREAK",
+        CaseItemVariant.Holographic => "HOLO",
+        CaseItemVariant.Pearlescent => "PEARL",
+        CaseItemVariant.Foil => "FOIL",
+        CaseItemVariant.Shiny => "SHINY",
+        CaseItemVariant.Glitter => "GLITTER",
+        _ => string.Empty
+    };
+
+    public string VariantBadge => AllVariants.Count == 0
+        ? string.Empty
+        : string.Join(" + ", AllVariants.Select(GetSingleVariantBadge));
 
     public string VariantAccentHex => Variant switch
     {
@@ -110,21 +148,15 @@ public sealed record CaseRolledItem(
         get
         {
             var st = IsStatTrak ? "StatTrak™ " : string.Empty;
-            var v = Variant switch
-            {
-                CaseItemVariant.MetaBreak => "[⚡ METABREAK] ",
-                CaseItemVariant.Holographic => "[HOLO] ",
-                CaseItemVariant.Pearlescent => "[PEARL] ",
-                CaseItemVariant.Foil => "[FOIL] ",
-                CaseItemVariant.Shiny => "[SHINY] ",
-                CaseItemVariant.Glitter => "[GLITTER] ",
-                _ => string.Empty
-            };
+            var vars = AllVariants;
+            var v = vars.Count == 0
+                ? string.Empty
+                : $"[{string.Join(" + ", vars.Select(GetShortVariantTag))}] ";
             return $"{v}{st}{Item.FullName}";
         }
     }
 
-    public int RarityRankScore => ((int)Variant * 100) + ((int)Item.Rarity * 15);
+    public int RarityRankScore => AllVariants.Sum(v => (int)v * 100) + (IsMultiVariant ? 180 : 0) + ((int)Item.Rarity * 15);
     public string FloatDisplay => $"{WearShort} · {FloatValue:0.0000}";
     public string ValueDisplay => $"${ValueUsd:N2}";
 }
@@ -138,12 +170,13 @@ public sealed record CaseReelCard(
     bool IsStatTrak,
     bool IsWinner,
     string? ImageUrl = null,
-    CaseItemVariant Variant = CaseItemVariant.Normal)
+    CaseItemVariant Variant = CaseItemVariant.Normal,
+    IReadOnlyList<CaseItemVariant>? ExtraVariants = null)
 {
     public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
-    public bool HasSpecialVariant => Variant != CaseItemVariant.Normal;
+    public bool HasSpecialVariant => Variant != CaseItemVariant.Normal || (ExtraVariants is { Count: > 0 });
 
-    public string VariantBadge => Variant switch
+    private static string ShortBadge(CaseItemVariant v) => v switch
     {
         CaseItemVariant.MetaBreak => "METABREAK",
         CaseItemVariant.Holographic => "HOLO",
@@ -153,6 +186,17 @@ public sealed record CaseReelCard(
         CaseItemVariant.Glitter => "GLITTER",
         _ => string.Empty
     };
+
+    public string VariantBadge
+    {
+        get
+        {
+            if (Variant == CaseItemVariant.Normal) return string.Empty;
+            if (ExtraVariants is null || ExtraVariants.Count == 0)
+                return ShortBadge(Variant);
+            return $"{ShortBadge(Variant)}+{string.Join("+", ExtraVariants.Select(ShortBadge))}";
+        }
+    }
 
     public string CardBorderHex => Variant switch
     {
@@ -193,6 +237,20 @@ public sealed record ProfileTitleDefinition(
     public string PriceDisplay => PriceUsd <= 0 ? "FREE" : $"${PriceUsd:N0}";
 }
 
+public sealed record FriendProfileEntry(
+    string FriendCode,
+    string DisplayName,
+    string EquippedTitle,
+    string EquippedTitleColorHex,
+    string AvatarBadge,
+    string AvatarAccentHex,
+    double WalletBalanceUsd,
+    double InventoryValueUsd,
+    double NetWorthUsd,
+    int CasesOpenedCount,
+    int GoldsHitCount,
+    DateTimeOffset UpdatedAtUtc);
+
 public sealed record UserProfileState(
     string DisplayName,
     string Tagline,
@@ -200,7 +258,9 @@ public sealed record UserProfileState(
     string AvatarAccentHex,
     string EquippedTitleId,
     List<string> OwnedTitleIds,
-    string? CustomAvatarPath = null)
+    string? CustomAvatarPath = null,
+    string? FriendCode = null,
+    List<FriendProfileEntry>? Friends = null)
 {
     public static UserProfileState Default() => new(
         "Exile",
@@ -209,7 +269,9 @@ public sealed record UserProfileState(
         "#F59E0B",
         "exile",
         ["exile"],
-        null);
+        null,
+        null,
+        []);
 }
 
 public sealed record CaseSimPersistentState(
@@ -220,4 +282,5 @@ public sealed record CaseSimPersistentState(
     string? LastSelectedCaseId,
     List<CaseRolledItem> Inventory,
     double? WalletBalanceUsd = null,
-    UserProfileState? Profile = null);
+    UserProfileState? Profile = null,
+    int EconomyResetVersion = 0);

@@ -480,8 +480,11 @@ public partial class MainWindow : Window
 
     private void HideToGame_Click(object sender, RoutedEventArgs e) => HideOverlayToGame();
 
-    private void MinimizeApp_Click(object sender, RoutedEventArgs e) =>
+    private void MinimizeApp_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.StopAutoSpin();
         WindowState = WindowState.Minimized;
+    }
 
     private void ToggleMaximize_Click(object sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
@@ -507,9 +510,17 @@ public partial class MainWindow : Window
         Color accentColor;
         Color[] sparkPalette;
         int sparkCount = 110;
-        bool useHeavyImpactFrames = item.Item.Rarity == CaseItemRarity.ExceedinglyRare || item.IsMetaBreak || item.IsHolographic;
+        bool useHeavyImpactFrames = item.Item.Rarity == CaseItemRarity.ExceedinglyRare || item.IsMetaBreak || item.IsHolographic || item.IsMultiVariant;
 
-        if (item.IsMetaBreak)
+        if (item.IsMultiVariant && !item.IsMetaBreak)
+        {
+            GoldCelebrateBannerText.Text = $"⚡  MULTI-VARIANT UNBOXED:  {item.VariantBadge}  ⚡";
+            accentColor = item.IsHolographic ? Color.FromRgb(244, 114, 182) : Color.FromRgb(56, 189, 248);
+            sparkPalette = [Color.FromRgb(255, 215, 0), Color.FromRgb(56, 189, 248), Color.FromRgb(244, 114, 182), Color.FromRgb(255, 255, 255), Color.FromRgb(168, 85, 247)];
+            sparkCount = 160;
+            _shakeMagnitude = 16.0;
+        }
+        else if (item.IsMetaBreak)
         {
             GoldCelebrateBannerText.Text = "⚡  M E T A B R E A K   R E A L I T Y   S H A T T E R  (15×)  ⚡";
             accentColor = Color.FromRgb(255, 30, 86);
@@ -822,6 +833,7 @@ public partial class MainWindow : Window
 
     private void CloseApp_Click(object sender, RoutedEventArgs e)
     {
+        _vm.StopAutoSpin();
         if (_vm.CloseToTray)
         {
             Hide();
@@ -843,6 +855,7 @@ public partial class MainWindow : Window
 
     private void HideOverlayToGame()
     {
+        _vm.StopAutoSpin();
         Hide();
         _vm.ReturnFocusToPoE2();
     }

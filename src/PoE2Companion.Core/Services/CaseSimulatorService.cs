@@ -11,13 +11,14 @@ public sealed class CaseSimulatorService
 {
     public const int ReelLength = 56;
     public const int WinnerReelIndex = 45;
+    public const int CurrentEconomyResetVersion = 2;
 
-    // Authentic Valve CS:GO / CS2 published case drop probabilities
-    public const double ProbGold = 0.0026;       // 0.26%  (1 in 385)
-    public const double ProbCovert = 0.0064;     // 0.64%  (1 in 156)
-    public const double ProbClassified = 0.0320; // 3.20%  (1 in 31)
-    public const double ProbRestricted = 0.1598; // 15.98% (1 in 6.2)
-    // Remaining 79.92% = Mil-Spec
+    // Tightened drop probabilities (rare items are rarer, boosted by Memory Game Luck Boost)
+    public const double ProbGold = 0.0018;       // 0.18%  (1 in 555)
+    public const double ProbCovert = 0.0048;     // 0.48%  (1 in 208)
+    public const double ProbClassified = 0.0240; // 2.40%  (1 in 42)
+    public const double ProbRestricted = 0.1350; // 13.50% (1 in 7.4)
+    // Remaining 83.44% = Mil-Spec
 
     public static IReadOnlyList<CaseDefinition> AllCases { get; } = BuildCases();
 
@@ -62,7 +63,7 @@ public sealed class CaseSimulatorService
             // Fall back to fresh state if corrupted
         }
 
-        return new CaseSimPersistentState(0, 0, 0, 0, null, [], DefaultStartingWalletUsd);
+        return new CaseSimPersistentState(0, 0, 0, 0, null, [], DefaultStartingWalletUsd, null, CurrentEconomyResetVersion);
     }
 
     public static void SavePersistentState(CaseSimPersistentState state, string? filePath = null)
@@ -84,23 +85,29 @@ public sealed class CaseSimulatorService
         }
     }
 
-    public CaseItemRarity RollRarity(Random rng)
+    public CaseItemRarity RollRarity(Random rng, double luckMultiplier = 1.0)
     {
+        double mult = Math.Clamp(luckMultiplier, 1.0, 4.0);
         double r = rng.NextDouble();
-        if (r < ProbGold) return CaseItemRarity.ExceedinglyRare;
-        if (r < ProbGold + ProbCovert) return CaseItemRarity.Covert;
-        if (r < ProbGold + ProbCovert + ProbClassified) return CaseItemRarity.Classified;
-        if (r < ProbGold + ProbCovert + ProbClassified + ProbRestricted) return CaseItemRarity.Restricted;
+        double pGold = ProbGold * mult;
+        double pCovert = ProbCovert * mult;
+        double pClass = ProbClassified * Math.Min(mult, 2.2);
+        double pRest = ProbRestricted * Math.Min(mult, 1.4);
+
+        if (r < pGold) return CaseItemRarity.ExceedinglyRare;
+        if (r < pGold + pCovert) return CaseItemRarity.Covert;
+        if (r < pGold + pCovert + pClass) return CaseItemRarity.Classified;
+        if (r < pGold + pCovert + pClass + pRest) return CaseItemRarity.Restricted;
         return CaseItemRarity.MilSpec;
     }
 
-    // Rare Variant probabilities
-    public const double ProbMetaBreak = 0.0012;   // 0.12% (1 in 833) — 15.0x value
-    public const double ProbHolographic = 0.0050; // 0.50% (1 in 200) — 6.0x value
-    public const double ProbPearlescent = 0.0090; // 0.90% (1 in 111) — 4.2x value
-    public const double ProbFoil = 0.0140;        // 1.40% (1 in 71)  — 3.2x value
-    public const double ProbShiny = 0.0220;       // 2.20% (1 in 45)  — 2.4x value
-    public const double ProbGlitter = 0.0350;     // 3.50% (1 in 28)  — 1.8x value
+    // Rare Variant probabilities (tightened; multi-variant stacking possible!)
+    public const double ProbMetaBreak = 0.0009;   // 0.09% (1 in 1,111) — 15.0x value
+    public const double ProbHolographic = 0.0038; // 0.38% (1 in 263)   — 6.0x value
+    public const double ProbPearlescent = 0.0070; // 0.70% (1 in 143)   — 4.2x value
+    public const double ProbFoil = 0.0115;        // 1.15% (1 in 87)    — 3.2x value
+    public const double ProbShiny = 0.0185;       // 1.85% (1 in 54)    — 2.4x value
+    public const double ProbGlitter = 0.0290;     // 2.90% (1 in 34)    — 1.8x value
 
     public static IReadOnlyList<ProfileTitleDefinition> AllPrestigeTitles { get; } =
     [
@@ -126,22 +133,125 @@ public sealed class CaseSimulatorService
         _ => 1.0
     };
 
-    public CaseItemVariant RollVariant(Random rng)
+    public CaseItemVariant RollVariant(Random rng, double luckMultiplier = 1.0)
     {
+        double mult = Math.Clamp(luckMultiplier, 1.0, 4.0);
         double r = rng.NextDouble();
-        double acc = ProbMetaBreak;
+        double acc = ProbMetaBreak * mult;
         if (r < acc) return CaseItemVariant.MetaBreak;
-        acc += ProbHolographic;
+        acc += ProbHolographic * mult;
         if (r < acc) return CaseItemVariant.Holographic;
-        acc += ProbPearlescent;
+        acc += ProbPearlescent * mult;
         if (r < acc) return CaseItemVariant.Pearlescent;
-        acc += ProbFoil;
+        acc += ProbFoil * mult;
         if (r < acc) return CaseItemVariant.Foil;
-        acc += ProbShiny;
+        acc += ProbShiny * mult;
         if (r < acc) return CaseItemVariant.Shiny;
-        acc += ProbGlitter;
+        acc += ProbGlitter * mult;
         if (r < acc) return CaseItemVariant.Glitter;
         return CaseItemVariant.Normal;
+    }
+
+    /// <summary>
+    /// Rolls a primary variant and, if one hits, has an extra-rare chance to stack 2nd or 3rd distinct variants
+    /// (e.g. Shiny + Foil Bone at the same time!).
+    /// </summary>
+    public (CaseItemVariant Primary, List<CaseItemVariant>? Extras) RollVariants(Random rng, double luckMultiplier = 1.0)
+    {
+        var first = RollVariant(rng, luckMultiplier);
+        if (first == CaseItemVariant.Normal)
+            return (CaseItemVariant.Normal, null);
+
+        var rolled = new List<CaseItemVariant> { first };
+        double stackLuck = Math.Sqrt(Math.Clamp(luckMultiplier, 1.0, 4.0));
+
+        // 14% chance (scaled slightly by luck) to stack a 2nd distinct variant
+        if (rng.NextDouble() < 0.14 * stackLuck)
+        {
+            var second = RollDistinctBonusVariant(rng, rolled);
+            if (second != CaseItemVariant.Normal)
+            {
+                rolled.Add(second);
+                // 10% chance on top of a double to hit an ultra-rare TRIPLE variant!
+                if (rng.NextDouble() < 0.10 * stackLuck)
+                {
+                    var third = RollDistinctBonusVariant(rng, rolled);
+                    if (third != CaseItemVariant.Normal)
+                        rolled.Add(third);
+                }
+            }
+        }
+
+        // Sort highest-tier variant first so accent color & celebration match the rarest variant
+        rolled.Sort((a, b) => b.CompareTo(a));
+        return (rolled[0], rolled.Count > 1 ? rolled.Skip(1).ToList() : null);
+    }
+
+    private static CaseItemVariant RollDistinctBonusVariant(Random rng, List<CaseItemVariant> exclude)
+    {
+        var pool = new[]
+        {
+            (CaseItemVariant.Glitter, 35.0),
+            (CaseItemVariant.Shiny, 26.0),
+            (CaseItemVariant.Foil, 18.0),
+            (CaseItemVariant.Pearlescent, 11.0),
+            (CaseItemVariant.Holographic, 7.5),
+            (CaseItemVariant.MetaBreak, 2.5)
+        }.Where(x => !exclude.Contains(x.Item1)).ToList();
+
+        if (pool.Count == 0) return CaseItemVariant.Normal;
+        double total = pool.Sum(x => x.Item2);
+        double pick = rng.NextDouble() * total;
+        double acc = 0;
+        foreach (var (v, w) in pool)
+        {
+            acc += w;
+            if (pick <= acc) return v;
+        }
+        return pool[^1].Item1;
+    }
+
+    public static string GenerateFriendCode(Random? rng = null)
+    {
+        rng ??= Random.Shared;
+        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        string Part(int len) => new(Enumerable.Range(0, len).Select(_ => chars[rng.Next(chars.Length)]).ToArray());
+        return $"EXILE-{Part(4)}-{Part(4)}";
+    }
+
+    public static string EncodeFriendShareCode(FriendProfileEntry entry)
+    {
+        var json = JsonSerializer.Serialize(entry, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        var b64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        return $"POE2F1:{b64}";
+    }
+
+    public static bool TryDecodeFriendShareCode(string? raw, out FriendProfileEntry? entry)
+    {
+        entry = null;
+        if (string.IsNullOrWhiteSpace(raw)) return false;
+        var trimmed = raw.Trim();
+        if (!trimmed.StartsWith("POE2F1:", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        try
+        {
+            var payload = trimmed[7..].Replace('-', '+').Replace('_', '/');
+            int pad = payload.Length % 4;
+            if (pad == 2) payload += "==";
+            else if (pad == 3) payload += "=";
+            var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(payload));
+            var decoded = JsonSerializer.Deserialize<FriendProfileEntry>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (decoded is null || string.IsNullOrWhiteSpace(decoded.FriendCode) || string.IsNullOrWhiteSpace(decoded.DisplayName))
+                return false;
+            entry = decoded;
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public CaseRolledItem RollUpgradedReward(double targetValueUsd, Random rng)
@@ -180,16 +290,16 @@ public sealed class CaseSimulatorService
             variant);
     }
 
-    public CaseRolledItem RollSingleItem(CaseDefinition caseDef, Random rng)
+    public CaseRolledItem RollSingleItem(CaseDefinition caseDef, Random rng, double luckMultiplier = 1.0)
     {
-        var rarity = RollRarity(rng);
+        var rarity = RollRarity(rng, luckMultiplier);
         var pool = caseDef.Items.Where(i => i.Rarity == rarity).ToList();
         if (pool.Count == 0)
             pool = caseDef.Items.ToList();
 
         var item = pool[rng.Next(pool.Count)];
         bool isStatTrak = caseDef.HasStatTrak && item.CanBeStatTrak && rng.NextDouble() < 0.10;
-        var variant = RollVariant(rng);
+        var (variant, extraVariants) = RollVariants(rng, luckMultiplier);
 
         double u = (rng.NextDouble() + rng.NextDouble() * 0.5) / 1.5;
         double floatVal = Math.Clamp(item.MinFloat + u * (item.MaxFloat - item.MinFloat), 0.0001, 0.9999);
@@ -197,6 +307,11 @@ public sealed class CaseSimulatorService
 
         double statMult = isStatTrak ? 1.85 : 1.0;
         double variantMult = GetVariantMultiplier(variant);
+        if (extraVariants is not null)
+        {
+            foreach (var ev in extraVariants)
+                variantMult *= GetVariantMultiplier(ev);
+        }
         double lowFloatBonus = floatVal < 0.01 ? 1.35 : (floatVal < 0.03 ? 1.15 : 1.0);
         double value = Math.Round(Math.Max(0.05, item.BaseFieldTestedValueUsd * wearMult * statMult * variantMult * lowFloatBonus), 2);
         if (caseDef.MaxItemValueUsd is double cap)
@@ -212,14 +327,15 @@ public sealed class CaseSimulatorService
             value,
             DateTimeOffset.UtcNow,
             CaseSkinImageCatalog.ResolveImageUrl(item.Weapon, item.SkinName),
-            variant);
+            variant,
+            extraVariants);
     }
 
-    public CaseSpinResult GenerateSpin(CaseDefinition caseDef, Random rng, int reelLength = ReelLength, int winnerIndex = WinnerReelIndex)
+    public CaseSpinResult GenerateSpin(CaseDefinition caseDef, Random rng, int reelLength = ReelLength, int winnerIndex = WinnerReelIndex, double luckMultiplier = 1.0)
     {
         int len = Math.Max(16, reelLength);
         int winIdx = Math.Clamp(winnerIndex, 8, len - 4);
-        var winner = RollSingleItem(caseDef, rng);
+        var winner = RollSingleItem(caseDef, rng, luckMultiplier);
         var cards = new List<CaseReelCard>(len);
 
         for (int i = 0; i < len; i++)
@@ -236,11 +352,12 @@ public sealed class CaseSimulatorService
                     winner.IsStatTrak,
                     IsWinner: true,
                     ImageUrl: gold ? null : winner.ImageUrl,
-                    Variant: winner.Variant));
+                    Variant: winner.Variant,
+                    ExtraVariants: winner.ExtraVariants));
             }
             else
             {
-                var filler = RollSingleItem(caseDef, rng);
+                var filler = RollSingleItem(caseDef, rng, luckMultiplier);
                 bool gold = filler.Item.Rarity == CaseItemRarity.ExceedinglyRare;
                 cards.Add(new CaseReelCard(
                     gold ? "★ RARE SPECIAL" : filler.Item.Weapon,
@@ -251,7 +368,8 @@ public sealed class CaseSimulatorService
                     filler.IsStatTrak,
                     IsWinner: false,
                     ImageUrl: gold ? null : filler.ImageUrl,
-                    Variant: filler.Variant));
+                    Variant: filler.Variant,
+                    ExtraVariants: filler.ExtraVariants));
             }
         }
 
