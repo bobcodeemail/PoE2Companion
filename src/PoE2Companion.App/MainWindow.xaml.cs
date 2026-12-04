@@ -41,6 +41,7 @@ public partial class MainWindow : Window
     private sealed class GoldSpark
     {
         public required Shape Visual { get; init; }
+        public required TranslateTransform Transform { get; init; }
         public double X { get; set; }
         public double Y { get; set; }
         public double Vx { get; set; }
@@ -52,6 +53,7 @@ public partial class MainWindow : Window
     private sealed class SnowFlake
     {
         public required Ellipse Visual { get; init; }
+        public required TranslateTransform Transform { get; init; }
         public double X { get; set; }
         public double Y { get; set; }
         public double Size { get; init; }
@@ -243,20 +245,25 @@ public partial class MainWindow : Window
             var brush = new SolidColorBrush(c);
             brush.Freeze();
 
+            double initX = _snowRng.NextDouble() * w;
+            double initY = _snowRng.NextDouble() * h;
+            var xform = new TranslateTransform(initX, initY);
             var dot = new Ellipse
             {
                 Width = size,
                 Height = size,
                 Fill = brush,
                 Opacity = opacity,
-                IsHitTestVisible = false
+                IsHitTestVisible = false,
+                RenderTransform = xform
             };
 
             var flake = new SnowFlake
             {
                 Visual = dot,
-                X = _snowRng.NextDouble() * w,
-                Y = _snowRng.NextDouble() * h,
+                Transform = xform,
+                X = initX,
+                Y = initY,
                 Size = size,
                 SpeedY = 0.45 + _snowRng.NextDouble() * 1.15,
                 DriftAmp = 0.15 + _snowRng.NextDouble() * 0.45,
@@ -264,8 +271,6 @@ public partial class MainWindow : Window
                 Phase = _snowRng.NextDouble() * Math.PI * 2
             };
 
-            Canvas.SetLeft(dot, flake.X);
-            Canvas.SetTop(dot, flake.Y);
             SnowCanvas.Children.Add(dot);
             _snowFlakes.Add(flake);
         }
@@ -318,8 +323,8 @@ public partial class MainWindow : Window
                 f.X = -2;
             }
 
-            Canvas.SetLeft(f.Visual, f.X);
-            Canvas.SetTop(f.Visual, f.Y);
+            f.Transform.X = f.X;
+            f.Transform.Y = f.Y;
         }
     }
 
@@ -506,12 +511,13 @@ public partial class MainWindow : Window
 
         if (!string.IsNullOrWhiteSpace(item.ImageUrl))
         {
-            try
+            var img = Services.CaseImageCache.Get(item.ImageUrl);
+            if (img is not null)
             {
-                GoldCelebrateImage.Source = new BitmapImage(new Uri(item.ImageUrl, UriKind.Absolute));
+                GoldCelebrateImage.Source = img;
                 GoldCelebrateImage.Visibility = Visibility.Visible;
             }
-            catch
+            else
             {
                 GoldCelebrateImage.Visibility = Visibility.Collapsed;
             }
@@ -602,6 +608,9 @@ public partial class MainWindow : Window
         double cx = Math.Max(ActualWidth, 1000) / 2.0;
         double cy = Math.Max(ActualHeight, 650) / 2.0;
 
+        var diamondRotate = new RotateTransform(45);
+        diamondRotate.Freeze();
+
         for (int i = 0; i < count; i++)
         {
             double angle = _snowRng.NextDouble() * Math.PI * 2.0;
@@ -610,23 +619,26 @@ public partial class MainWindow : Window
             var brush = new SolidColorBrush(palette[_snowRng.Next(palette.Length)]);
             brush.Freeze();
 
+            double sx = cx + (_snowRng.NextDouble() - 0.5) * 40;
+            double sy = cy + (_snowRng.NextDouble() - 0.5) * 30;
+            var xform = new TranslateTransform(sx, sy);
+
             Shape shape = (i % 3 == 0)
-                ? new Rectangle { Width = size, Height = size, Fill = brush, RenderTransform = new RotateTransform(45), IsHitTestVisible = false }
-                : new Ellipse { Width = size, Height = size, Fill = brush, IsHitTestVisible = false };
+                ? new Rectangle { Width = size, Height = size, Fill = brush, LayoutTransform = diamondRotate, RenderTransform = xform, IsHitTestVisible = false }
+                : new Ellipse { Width = size, Height = size, Fill = brush, RenderTransform = xform, IsHitTestVisible = false };
 
             var spark = new GoldSpark
             {
                 Visual = shape,
-                X = cx + (_snowRng.NextDouble() - 0.5) * 40,
-                Y = cy + (_snowRng.NextDouble() - 0.5) * 30,
+                Transform = xform,
+                X = sx,
+                Y = sy,
                 Vx = Math.Cos(angle) * speed,
                 Vy = Math.Sin(angle) * speed - 2.8,
                 Life = 0,
                 MaxLife = 70 + _snowRng.Next(85)
             };
 
-            Canvas.SetLeft(shape, spark.X);
-            Canvas.SetTop(shape, spark.Y);
             GoldSparkCanvas.Children.Add(shape);
             _goldSparks.Add(spark);
         }
@@ -677,8 +689,8 @@ public partial class MainWindow : Window
 
             double progress = s.Life / s.MaxLife;
             s.Visual.Opacity = Math.Max(0, 1.0 - progress * progress);
-            Canvas.SetLeft(s.Visual, s.X);
-            Canvas.SetTop(s.Visual, s.Y);
+            s.Transform.X = s.X;
+            s.Transform.Y = s.Y;
         }
 
         if (alive == 0 && _shakeMagnitude <= 0.35)

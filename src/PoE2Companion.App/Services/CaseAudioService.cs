@@ -20,8 +20,8 @@ public sealed class CaseAudioService : IDisposable
     private static extern bool PlaySound(IntPtr pszSound, IntPtr hmod, uint fdwSound);
 
     private readonly Dictionary<string, float[]> _clips = new();
-    private GCHandle _activeHandle;
-    private byte[]? _activeBuffer;
+    private readonly Dictionary<string, (byte[] Data, GCHandle Handle)> _bakedWavs = new();
+    private double _bakedVolume = -1.0;
     private DateTime _lastTickUtc = DateTime.MinValue;
 
     public bool IsEnabled { get; set; } = true;
@@ -79,18 +79,41 @@ public sealed class CaseAudioService : IDisposable
 
     private void PlayClip(string key)
     {
-        if (!IsEnabled || Volume <= 0.005 || !_clips.TryGetValue(key, out var pcm))
+        double vol = Math.Clamp(Volume, 0.0, 1.0);
+        if (!IsEnabled || vol <= 0.005 || !_clips.ContainsKey(key))
             return;
         try
         {
-            var wav = WrapWavScaled(pcm, Math.Clamp(Volume, 0.0, 1.0));
-            if (_activeHandle.IsAllocated)
-                _activeHandle.Free();
-            _activeBuffer = wav;
-            _activeHandle = GCHandle.Alloc(_activeBuffer, GCHandleType.Pinned);
-            PlaySound(_activeHandle.AddrOfPinnedObject(), IntPtr.Zero, SndMemory | SndAsync | SndNoDefault);
+            // Only re-bake pinned WAV buffers when Volume actually changes (zero GC allocations during spins!)
+            if (Math.Abs(_bakedVolume - vol) > 0.01 || !_bakedWavs.ContainsKey(key))
+                RebuildBakedWavs(vol);
+
+            if (_bakedWavs.TryGetValue(key, out var clip))
+                PlaySound(clip.Handle.AddrOfPinnedObject(), IntPtr.Zero, SndMemory | SndAsync | SndNoDefault);
         }
         catch { }
+    }
+
+    private void RebuildBakedWavs(double volume)
+    {
+        FreeBakedWavs();
+        foreach (var kv in _clips)
+        {
+            var wav = WrapWavScaled(kv.Value, volume);
+            var handle = GCHandle.Alloc(wav, GCHandleType.Pinned);
+            _bakedWavs[kv.Key] = (wav, handle);
+        }
+        _bakedVolume = volume;
+    }
+
+    private void FreeBakedWavs()
+    {
+        foreach (var clip in _bakedWavs.Values)
+        {
+            if (clip.Handle.IsAllocated)
+                clip.Handle.Free();
+        }
+        _bakedWavs.Clear();
     }
 
     private static float[] SynthesizeUnlockClack()
@@ -348,8 +371,6 @@ public sealed class CaseAudioService : IDisposable
 
     public void Dispose()
     {
-        if (_activeHandle.IsAllocated)
-            _activeHandle.Free();
-        _activeBuffer = null;
+        FreeBakedWavs();
     }
 }

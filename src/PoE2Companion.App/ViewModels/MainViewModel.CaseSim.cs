@@ -65,6 +65,7 @@ public sealed partial class MainViewModel
     public ObservableCollection<CaseDefinition> AvailableCases { get; } = [];
     public ObservableCollection<CaseReelTrackVm> CaseReelTracks { get; } = [];
     public ObservableCollection<CaseRolledItem> CaseInventory { get; } = [];
+    public ObservableCollection<CaseRolledItem> RecentCasePulls { get; } = [];
     public ObservableCollection<CaseRolledItem> FilteredCaseInventory { get; } = [];
     public ObservableCollection<CasePreviewSkinVm> SelectedCaseContents { get; } = [];
 
@@ -160,7 +161,7 @@ public sealed partial class MainViewModel
         }
 
         RefreshCaseKpis();
-        RebuildFilteredInventory();
+        RebuildRecentPulls();
         InitializeProfileAndExtraMinigames(saved.Profile);
 
         var restoredCase = !string.IsNullOrWhiteSpace(saved.LastSelectedCaseId)
@@ -181,10 +182,30 @@ public sealed partial class MainViewModel
         IsBlackjackViewActive = viewName.Equals("Blackjack", StringComparison.OrdinalIgnoreCase);
         IsSlotsViewActive = viewName.Equals("Slots", StringComparison.OrdinalIgnoreCase);
         IsUpgraderViewActive = viewName.Equals("Upgrader", StringComparison.OrdinalIgnoreCase);
+
+        // Lazy-load heavy item grids ONLY when their view is active, and clear hidden ones to keep RAM tiny!
         if (IsInventoryViewActive)
             RebuildFilteredInventory();
-        if (IsUpgraderViewActive && SelectedUpgraderItem is null && CaseInventory.Count > 0)
-            SelectedUpgraderItem = CaseInventory[0];
+        else
+            FilteredCaseInventory.Clear();
+
+        if (IsUpgraderViewActive)
+        {
+            RebuildFilteredUpgraderItems();
+            if (SelectedUpgraderItem is null && FilteredUpgraderItems.Count > 0)
+                SelectedUpgraderItem = FilteredUpgraderItems[0];
+        }
+        else
+        {
+            FilteredUpgraderItems.Clear();
+        }
+    }
+
+    private void RebuildRecentPulls()
+    {
+        RecentCasePulls.Clear();
+        foreach (var item in CaseInventory.Take(15))
+            RecentCasePulls.Add(item);
     }
 
     partial void OnInventorySearchTextChanged(string value) => RebuildFilteredInventory();
@@ -193,6 +214,14 @@ public sealed partial class MainViewModel
 
     private void RebuildFilteredInventory()
     {
+        RebuildRecentPulls();
+
+        if (!IsInventoryViewActive)
+        {
+            if (IsUpgraderViewActive) RebuildFilteredUpgraderItems();
+            return;
+        }
+
         IEnumerable<CaseRolledItem> query = CaseInventory;
 
         if (!string.IsNullOrWhiteSpace(InventorySearchText))
@@ -213,16 +242,20 @@ public sealed partial class MainViewModel
         {
             "Highest Value" => query.OrderByDescending(i => i.ValueUsd),
             "Lowest Float" => query.OrderBy(i => i.FloatValue),
-            _ => query // Newest First (already inserted at 0)
+            _ => query
         };
 
+        var list = query.ToList();
+        double totalMatchVal = list.Sum(i => i.ValueUsd);
+
+        // Cap rendered WPF cards to 60 at a time so large inventories stay instant and low-RAM
         FilteredCaseInventory.Clear();
-        foreach (var item in query)
+        foreach (var item in list.Take(60))
             FilteredCaseInventory.Add(item);
 
-        double filteredVal = FilteredCaseInventory.Sum(i => i.ValueUsd);
-        InventorySummaryText = $"Showing {FilteredCaseInventory.Count:N0} of {CaseInventory.Count:N0} items · Value: ${filteredVal:N2}";
-        RebuildFilteredUpgraderItems();
+        InventorySummaryText = list.Count > 60
+            ? $"Showing top 60 of {list.Count:N0} matching items (use Search/Filter to narrow) · Total Value: ${totalMatchVal:N2}"
+            : $"Showing {list.Count:N0} of {CaseInventory.Count:N0} items · Value: ${totalMatchVal:N2}";
     }
 
     partial void OnSelectedCaseChanged(CaseDefinition? value)

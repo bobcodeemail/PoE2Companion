@@ -561,6 +561,9 @@ public sealed partial class MainViewModel
 
     private void RebuildFilteredUpgraderItems()
     {
+        if (!IsUpgraderViewActive)
+            return;
+
         IEnumerable<CaseRolledItem> q = CaseInventory;
 
         if (!string.IsNullOrWhiteSpace(SelectedUpgraderGameFilter) && SelectedUpgraderGameFilter != "All Games")
@@ -575,7 +578,7 @@ public sealed partial class MainViewModel
         };
 
         FilteredUpgraderItems.Clear();
-        foreach (var it in q.Take(120))
+        foreach (var it in q.Take(48))
             FilteredUpgraderItems.Add(it);
 
         if (SelectedUpgraderItem is null || !CaseInventory.Contains(SelectedUpgraderItem))

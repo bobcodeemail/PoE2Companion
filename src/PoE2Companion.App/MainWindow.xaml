@@ -2173,8 +2173,11 @@
                                                         <Grid>
                                                             <Canvas ClipToBounds="True">
                                                                 <ItemsControl ItemsSource="{Binding Cards}"
-                                                                              Canvas.Left="{Binding OffsetX}"
+                                                                              Canvas.Left="0"
                                                                               Canvas.Top="{Binding DataContext.CaseCardTopOffset, RelativeSource={RelativeSource AncestorType=Window}}">
+                                                                    <ItemsControl.RenderTransform>
+                                                                        <TranslateTransform X="{Binding OffsetX}"/>
+                                                                    </ItemsControl.RenderTransform>
                                                                     <ItemsControl.ItemsPanel>
                                                                         <ItemsPanelTemplate>
                                                                             <StackPanel Orientation="Horizontal"/>
@@ -2198,39 +2201,19 @@
                                                                                             <RowDefinition Height="Auto"/>
                                                                                         </Grid.RowDefinitions>
 
+                                                                                        <!-- Variant glow halo (zero-clock GPU visual, no Storyboard leak!) -->
+                                                                                        <Ellipse Grid.Row="0" Width="56" Height="56" Fill="{Binding CardBorderHex}" Opacity="0.24"
+                                                                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                                                 Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}"/>
+
                                                                                         <Image Grid.Row="0"
-                                                                                               Source="{Binding ImageUrl}"
+                                                                                               Source="{Binding ImageUrl, Converter={StaticResource CachedImg}}"
                                                                                                MaxHeight="{Binding DataContext.CaseCardImageHeight, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                                                Stretch="Uniform"
-                                                                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                                                                               RenderOptions.BitmapScalingMode="Linear"
                                                                                                HorizontalAlignment="Center"
                                                                                                VerticalAlignment="Center"
-                                                                                               RenderTransformOrigin="0.5,0.5"
-                                                                                               Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}">
-                                                                                            <Image.RenderTransform>
-                                                                                                <ScaleTransform ScaleX="1" ScaleY="1"/>
-                                                                                            </Image.RenderTransform>
-                                                                                            <Image.Style>
-                                                                                                <Style TargetType="Image">
-                                                                                                    <Style.Triggers>
-                                                                                                        <DataTrigger Binding="{Binding HasSpecialVariant}" Value="True">
-                                                                                                            <DataTrigger.EnterActions>
-                                                                                                                <BeginStoryboard>
-                                                                                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                                                                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.96" To="1.12" Duration="0:0:0.75">
-                                                                                                                            <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
-                                                                                                                        </DoubleAnimation>
-                                                                                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.96" To="1.12" Duration="0:0:0.75">
-                                                                                                                            <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
-                                                                                                                        </DoubleAnimation>
-                                                                                                                    </Storyboard>
-                                                                                                                </BeginStoryboard>
-                                                                                                            </DataTrigger.EnterActions>
-                                                                                                        </DataTrigger>
-                                                                                                    </Style.Triggers>
-                                                                                                </Style>
-                                                                                            </Image.Style>
-                                                                                        </Image>
+                                                                                               Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"/>
 
                                                                                         <TextBlock Grid.Row="0"
                                                                                                    Text="★"
@@ -2282,10 +2265,10 @@
                                             Margin="0,4,0,0">
                                         <DockPanel>
                                             <Image DockPanel.Dock="Left"
-                                                   Source="{Binding CaseLastPullImageUrl}"
+                                                   Source="{Binding CaseLastPullImageUrl, Converter={StaticResource CachedImg}}"
                                                    Width="86" Height="58"
                                                    Stretch="Uniform"
-                                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                                   RenderOptions.BitmapScalingMode="Linear"
                                                    Margin="0,0,12,0"
                                                    Visibility="{Binding HasCaseLastPullImage, Converter={StaticResource BoolToVis}}"/>
                                             <StackPanel VerticalAlignment="Center">
@@ -2314,7 +2297,7 @@
                                             </StackPanel>
                                             <TextBlock Text="Recent Pulls" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
                                         </DockPanel>
-                                        <ItemsControl ItemsSource="{Binding CaseInventory}">
+                                        <ItemsControl ItemsSource="{Binding RecentCasePulls}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding RarityColorHex}" BorderThickness="3,1,1,1" CornerRadius="5" Padding="9,6" Margin="0,0,0,5">
@@ -2325,10 +2308,10 @@
                                                                     CommandParameter="{Binding}"
                                                                     Padding="8,3" FontSize="10.5" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                                             <Image DockPanel.Dock="Left"
-                                                                   Source="{Binding ImageUrl}"
+                                                                   Source="{Binding ImageUrl, Converter={StaticResource CachedImg}}"
                                                                    Width="54" Height="38"
                                                                    Stretch="Uniform"
-                                                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                                                   RenderOptions.BitmapScalingMode="Linear"
                                                                    Margin="0,0,9,0"
                                                                    Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"/>
                                                             <StackPanel Margin="0,0,8,0" VerticalAlignment="Center">
@@ -2362,10 +2345,10 @@
                                                             <TextBlock DockPanel.Dock="Right" Text="{Binding BasePriceDisplay}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                                                             <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
                                                                 <Border Width="4" Height="32" CornerRadius="2" Background="{Binding RarityColorHex}" Margin="0,0,8,0"/>
-                                                                <Image Source="{Binding ImageUrl}"
+                                                                <Image Source="{Binding ImageUrl, Converter={StaticResource CachedImg}}"
                                                                        Width="48" Height="34"
                                                                        Stretch="Uniform"
-                                                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                                                       RenderOptions.BitmapScalingMode="Linear"
                                                                        Margin="0,0,8,0"
                                                                        Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"/>
                                                                 <StackPanel VerticalAlignment="Center">
@@ -2436,10 +2419,10 @@
                                                             CommandParameter="{Binding}"
                                                             Padding="12,4" FontSize="11" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                                     <Image DockPanel.Dock="Left"
-                                                           Source="{Binding ImageUrl}"
+                                                           Source="{Binding ImageUrl, Converter={StaticResource CachedImg}}"
                                                            Width="66" Height="44"
                                                            Stretch="Uniform"
-                                                           RenderOptions.BitmapScalingMode="HighQuality"
+                                                           RenderOptions.BitmapScalingMode="Linear"
                                                            Margin="0,0,12,0"
                                                            Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"/>
                                                     <StackPanel VerticalAlignment="Center">
@@ -2676,7 +2659,7 @@
                                             <ColumnDefinition Width="165"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <Image Grid.Column="0" Source="{Binding SelectedUpgraderItem.ImageUrl}" Width="66" Height="46" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,0"/>
+                                        <Image Grid.Column="0" Source="{Binding SelectedUpgraderItem.ImageUrl, Converter={StaticResource CachedImg}}" Width="66" Height="46" Stretch="Uniform" RenderOptions.BitmapScalingMode="Linear" Margin="0,0,12,0"/>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
                                             <TextBlock Text="{Binding SelectedUpgraderItem.DisplayTitle, FallbackValue='Select an item below'}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Text="{Binding UpgraderTargetSummary}" FontSize="11" Foreground="{DynamicResource AccentLavender}" TextWrapping="Wrap" Margin="0,2,0,0"/>
@@ -2732,7 +2715,7 @@
                                                                     <RowDefinition Height="54"/>
                                                                     <RowDefinition Height="*"/>
                                                                 </Grid.RowDefinitions>
-                                                                <Image Grid.Row="0" Source="{Binding ImageUrl}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                <Image Grid.Row="0" Source="{Binding ImageUrl, Converter={StaticResource CachedImg}}" Stretch="Uniform" RenderOptions.BitmapScalingMode="Linear" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                        Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"/>
                                                                 <Border Grid.Row="0" Background="{Binding VariantAccentHex}" CornerRadius="3" Padding="4,0.5" HorizontalAlignment="Left" VerticalAlignment="Top"
                                                                         Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}">
@@ -2835,7 +2818,7 @@
                                                             Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}">
                                                         <TextBlock Text="{Binding VariantBadge}" FontSize="9" FontWeight="Bold" Foreground="#0B0D13"/>
                                                     </Border>
-                                                    <Image Source="{Binding ImageUrl}" Height="68" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,0,6"
+                                                    <Image Source="{Binding ImageUrl, Converter={StaticResource CachedImg}}" Height="68" Stretch="Uniform" RenderOptions.BitmapScalingMode="Linear" Margin="0,0,0,6"
                                                            Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"/>
                                                     <TextBlock Text="{Binding DisplayTitle}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
                                                     <TextBlock Text="{Binding FloatDisplay}" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
