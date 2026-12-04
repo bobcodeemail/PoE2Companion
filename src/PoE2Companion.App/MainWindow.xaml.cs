@@ -59,6 +59,9 @@ public partial class MainWindow : Window
 
     private void HideToGame_Click(object sender, RoutedEventArgs e) => HideOverlayToGame();
 
+    private void ToggleMaximize_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
     private void CloseApp_Click(object sender, RoutedEventArgs e) => Close();
 
     private void ToggleMainOverlay()

@@ -302,8 +302,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _simActiveTagsSummary = "Active Item Tags: none (select any Prefix or Suffix below to enable Homogenising tag matching)";
     [ObservableProperty] private string _simActionLog = "Click '+' on any Prefix or Suffix below to add it to your item, or click Exalt / Chaos / Desecrate to simulate step-by-step.";
     [ObservableProperty] private string _simWarning = string.Empty;
-    [ObservableProperty] private string _simDataSourceStatus = "Loading poe2db.tw simulator pool...";
+    [ObservableProperty] private string _simDataSourceStatus = "Loading poe2db.tw crafting data...";
     [ObservableProperty] private bool _hasPendingDesecrateOffer;
+    [ObservableProperty] private string _simSlotsKpi = "0P / 0S";
+    [ObservableProperty] private string _simWeightKpi = "—";
+    [ObservableProperty] private string _simPoolsKpi = "0 Pools";
+    [ObservableProperty] private string _simFilterHitKpi = string.Empty;
+    [ObservableProperty] private bool _hasSimFilterHit;
 
     // OCR sandbox state
     [ObservableProperty] private string _ocrOutputText = "Press 'Scan Around Cursor' or Alt+W in-game to test offline Windows WinRT OCR.";
@@ -1641,6 +1646,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             : $"  |  Filtered Remaining Hit (Base 1-Roll): {report.FilterMatchRemainingBaseChance * 100:0.00}%";
 
         SimSlotSummary = $"{report.SlotStatusSummary}  ·  Remaining Base Weight: {report.RemainingBaseWeight:N0} (P:{report.RemainingBasePrefixWeight:N0} / S:{report.RemainingBaseSuffixWeight:N0}){filterSuffix}";
+        SimSlotsKpi = $"{report.PrefixCount}/{report.MaxPrefixes} P · {report.SuffixCount}/{report.MaxSuffixes} S";
+        SimWeightKpi = $"{report.RemainingBaseWeight:N0}";
+        SimPoolsKpi = $"{report.RemainingSections.Count} Pools";
+        HasSimFilterHit = !string.IsNullOrWhiteSpace(SimSearchFilter) && report.RemainingBaseWeight > 0;
+        SimFilterHitKpi = HasSimFilterHit ? $"Filter Hit: {report.FilterMatchRemainingBaseChance * 100:0.00}%" : string.Empty;
         SimActiveTagsSummary = report.ActiveItemTags.Count == 0
             ? "Active Item Tags: none (add a Prefix or Suffix to enable Homogenising tag matching)"
             : $"Active Item Tags ({report.ActiveItemTags.Count}): {string.Join(", ", report.ActiveItemTags.OrderBy(t => t))}";
@@ -1897,6 +1907,32 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private async Task RefreshSimDatasetAsync()
+    {
+        if (SelectedSimCategory is not null)
+            await LoadSimDatasetAsync(SelectedSimCategory, forceRefresh: true);
+    }
+
+    [RelayCommand]
+    private void OpenSelectedSimPoe2DbPage()
+    {
+        var url = SelectedSimBaseType is { RequiredLevel: > 0 } b ? b.Url : (SelectedSimCategory?.Url ?? "https://poe2db.tw/us/Modifiers");
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
+
+    [RelayCommand]
+    private async Task UsePriceCheckItemInSimAsync()
+    {
+        if (ParsedItem is null)
+        {
+            SimActionLog = "No item parsed in Price Check yet — paste an item or press Ctrl+D in-game first.";
+            return;
+        }
+
+        await ApplyParsedItemToSimAsync(ParsedItem);
+    }
+
+    [RelayCommand]
     private async Task PasteItemToSimulatorAsync()
     {
         try
@@ -1914,50 +1950,55 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            var cat = Poe2DbModifiersClient.SuggestCategoryForItem(parsed, CraftingCategories);
-            if (parsed.ItemLevel is { } ilvl)
-                SimItemLevel = ilvl;
-
-            _selectedSimCategory = cat;
-            OnPropertyChanged(nameof(SelectedSimCategory));
-            IsSimPickerExpanded = false;
-            SimPickerToggleLabel = $"▼ Change Base ({cat.DisplayName})";
-
-            var dataset = await _poe2DbClient.GetItemClassModifiersAsync(cat, forceRefresh: false);
-            _activeSimDataset = dataset;
-            PopulateBaseTypesList(SimBaseTypes, dataset, parsed.BaseType, out var matchedBase);
-            SelectedSimBaseType = matchedBase;
-
-            ClearSimModsInternal(resetLog: false);
-            var (families, _) = Poe2DbModifiersClient.DetectExistingModFamiliesAndTags(parsed, dataset);
-
-            foreach (var fam in families)
-            {
-                var best = dataset.Modifiers
-                    .Where(m => m.Pool is Poe2DbModPool.Base or Poe2DbModPool.Desecrated)
-                    .Where(m => m.ModFamily.Equals(fam, StringComparison.OrdinalIgnoreCase))
-                    .Where(m => m.RequiredLevel <= SimItemLevel)
-                    .OrderBy(m => m.Tier)
-                    .FirstOrDefault();
-
-                if (best is null)
-                    continue;
-
-                var simMod = CraftingOutcomePreviewService.CreateSimulatedMod(best, "Imported");
-                if (best.AffixKind.Equals("Prefix", StringComparison.OrdinalIgnoreCase) && SimSelectedPrefixes.Count < 3)
-                    SimSelectedPrefixes.Add(simMod);
-                else if (best.AffixKind.Equals("Suffix", StringComparison.OrdinalIgnoreCase) && SimSelectedSuffixes.Count < 3)
-                    SimSelectedSuffixes.Add(simMod);
-            }
-
-            SimDataSourceStatus = $"poe2db.tw ({dataset.DisplayName} · {dataset.Modifiers.Count} total mods)";
-            SimActionLog = $"Imported '{parsed.DisplayTitle}' (iLvl {SimItemLevel}) with {SimSelectedPrefixes.Count}P / {SimSelectedSuffixes.Count}S matched.";
-            RecomputeCraftingSimulator();
+            await ApplyParsedItemToSimAsync(parsed);
         }
         catch (Exception ex)
         {
             SimActionLog = $"Import failed: {ex.Message}";
         }
+    }
+
+    private async Task ApplyParsedItemToSimAsync(ParsedItem parsed)
+    {
+        var cat = Poe2DbModifiersClient.SuggestCategoryForItem(parsed, CraftingCategories);
+        if (parsed.ItemLevel is { } ilvl)
+            SimItemLevel = ilvl;
+
+        _selectedSimCategory = cat;
+        OnPropertyChanged(nameof(SelectedSimCategory));
+        IsSimPickerExpanded = false;
+        SimPickerToggleLabel = $"▼ Change Class ({cat.DisplayName})";
+
+        var dataset = await _poe2DbClient.GetItemClassModifiersAsync(cat, forceRefresh: false);
+        _activeSimDataset = dataset;
+        PopulateBaseTypesList(SimBaseTypes, dataset, parsed.BaseType, out var matchedBase);
+        SelectedSimBaseType = matchedBase;
+
+        ClearSimModsInternal(resetLog: false);
+        var (families, _) = Poe2DbModifiersClient.DetectExistingModFamiliesAndTags(parsed, dataset);
+
+        foreach (var fam in families)
+        {
+            var best = dataset.Modifiers
+                .Where(m => m.Pool is Poe2DbModPool.Base or Poe2DbModPool.Desecrated)
+                .Where(m => m.ModFamily.Equals(fam, StringComparison.OrdinalIgnoreCase))
+                .Where(m => m.RequiredLevel <= SimItemLevel)
+                .OrderBy(m => m.Tier)
+                .FirstOrDefault();
+
+            if (best is null)
+                continue;
+
+            var simMod = CraftingOutcomePreviewService.CreateSimulatedMod(best, "Imported");
+            if (best.AffixKind.Equals("Prefix", StringComparison.OrdinalIgnoreCase) && SimSelectedPrefixes.Count < 3)
+                SimSelectedPrefixes.Add(simMod);
+            else if (best.AffixKind.Equals("Suffix", StringComparison.OrdinalIgnoreCase) && SimSelectedSuffixes.Count < 3)
+                SimSelectedSuffixes.Add(simMod);
+        }
+
+        SimDataSourceStatus = $"poe2db.tw ({dataset.DisplayName} · {dataset.Modifiers.Count} mods · {dataset.BaseItems?.Count ?? 0} bases)";
+        SimActionLog = $"Imported '{parsed.DisplayTitle}' (iLvl {SimItemLevel}) with {SimSelectedPrefixes.Count}P / {SimSelectedSuffixes.Count}S matched.";
+        RecomputeCraftingSimulator();
     }
 
     // --- Regex Builder ---

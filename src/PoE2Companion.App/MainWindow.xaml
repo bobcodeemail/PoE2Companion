@@ -20,17 +20,17 @@
             ClipToBounds="True">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="38"/>
+                <RowDefinition Height="44"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- Custom Frameless Draggable Overlay Header Bar -->
+            <!-- Custom Frameless Draggable Title Bar -->
             <Border Grid.Row="0"
                     Background="{DynamicResource CraftHeaderBg}"
                     BorderBrush="{DynamicResource BorderSubtle}"
                     BorderThickness="0,0,0,1"
                     CornerRadius="11,11,0,0"
-                    Padding="12,0"
+                    Padding="14,0"
                     MouseLeftButtonDown="OverlayHeader_MouseLeftButtonDown">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -38,67 +38,87 @@
                                 Command="{Binding DownloadAndInstallUpdateCommand}"
                                 Style="{StaticResource PrimaryButton}"
                                 Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVis}}"
-                                Padding="10,3" FontSize="11" Margin="0,0,8,0"
+                                Padding="10,4" FontSize="11" Margin="0,0,10,0"
                                 ToolTip="{Binding UpdateStatusText}"/>
-                        <TextBlock Text="Opacity" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                        <TextBlock Text="Opacity" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                         <Slider Minimum="0.55" Maximum="1.0" Value="{Binding OverlayOpacity, Mode=TwoWay}"
-                                Width="78" VerticalAlignment="Center" Margin="0,0,4,0"
+                                Width="76" VerticalAlignment="Center" Margin="0,0,5,0"
                                 ToolTip="Adjust overlay translucency so you can see Path of Exile 2 behind it"/>
-                        <TextBlock Text="{Binding OverlayOpacityPercentText}" FontSize="10.5" Foreground="{DynamicResource AccentLavender}" Width="30" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="{Binding OverlayOpacityPercentText}" FontSize="10.5" Foreground="{DynamicResource AccentLavender}" Width="32" VerticalAlignment="Center" Margin="0,0,10,0"/>
                         <CheckBox Content="On Top" IsChecked="{Binding AlwaysOnTopOverlay}" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"
                                   ToolTip="Keep overlay floating above Path of Exile 2 (use Borderless Windowed mode in PoE 2)"/>
-                        <Button Content="Back to Game" Click="HideToGame_Click" Style="{StaticResource PrimaryButton}" Padding="10,3" FontSize="11" Margin="0,0,6,0"
+                        <Button Content="Back to Game" Click="HideToGame_Click" Style="{StaticResource PrimaryButton}" Padding="11,4" FontSize="11" Margin="0,0,6,0"
                                 ToolTip="Hide overlay and return focus to Path of Exile 2 (press Shift+Space to reopen)"/>
-                        <Button Content="✕" Click="CloseApp_Click" Padding="9,3" FontSize="11" ToolTip="Exit PoE2 Companion"/>
+                        <Button Content="□" Click="ToggleMaximize_Click" Padding="9,4" FontSize="11" Margin="0,0,4,0" ToolTip="Maximize / Restore Window"/>
+                        <Button Content="✕" Click="CloseApp_Click" Padding="9,4" FontSize="11" ToolTip="Exit PoE2 Companion"/>
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="PoE2 Companion" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
-                        <Border Background="{DynamicResource CraftActiveBadgeBg}" CornerRadius="4" Padding="6,1" Margin="8,0,8,0" VerticalAlignment="Center">
-                            <TextBlock Text="IN-GAME OVERLAY" FontSize="9.5" FontWeight="Bold" Foreground="#FFFFFF"/>
+                        <Image Source="Assets/app.ico" Width="22" Height="22" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="PoE2 Companion" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                        <Border Background="{DynamicResource CraftActiveBadgeBg}" CornerRadius="5" Padding="7,2" Margin="9,0,10,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CurrentVersionDisplay}" FontSize="10" FontWeight="SemiBold" Foreground="#FFFFFF"/>
                         </Border>
-                        <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center">
-                            <Run Text="Toggle: "/>
-                            <Run Text="{Binding OverlayToggleHotkey, Mode=OneWay}" Foreground="{DynamicResource AccentLavender}" FontWeight="SemiBold"/>
-                            <Run Text=" · Esc to return to game · Drag here to move"/>
-                        </TextBlock>
+                        <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="5" Padding="8,2" VerticalAlignment="Center">
+                            <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center">
+                                <Run Text="Overlay "/>
+                                <Run Text="{Binding OverlayToggleHotkey, Mode=OneWay}" Foreground="{DynamicResource AccentGold}" FontWeight="SemiBold"/>
+                                <Run Text="  ·  Esc to return"/>
+                            </TextBlock>
+                        </Border>
                     </StackPanel>
                 </DockPanel>
             </Border>
 
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="235"/>
+                    <ColumnDefinition Width="242"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
         <!-- Sidebar -->
-        <Border Grid.Column="0" Background="{DynamicResource SidebarGradientBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0" Padding="16">
+        <Border Grid.Column="0" Background="{DynamicResource SidebarGradientBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0" Padding="15,14">
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Top">
-                    <TextBlock Text="PoE2 Companion" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
-                    <TextBlock Text="Clean-Room Local Overlay" FontSize="12" Foreground="{DynamicResource AccentLavender}" Margin="0,2,0,14"/>
-
-                    <Border Background="{DynamicResource SidebarCardBg}" BorderBrush="{DynamicResource SidebarCardBorder}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,12">
+                    <!-- Live Connection Status Card -->
+                    <Border Background="{DynamicResource SidebarCardBg}" BorderBrush="{DynamicResource SidebarCardBorder}" BorderThickness="1" CornerRadius="8" Padding="11,9" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="Privacy Guarantee" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource SuccessGreen}"/>
-                            <TextBlock Text="No Discord · No Telemetry&#x0a;No Device Fingerprinting&#x0a;Direct Public APIs Only" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,3,0,0"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,7,0">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{DynamicResource TextMuted}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsGameFocused}" Value="True">
+                                                    <Setter Property="Fill" Value="{DynamicResource SuccessGreen}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="GAME STATUS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding GameStatusText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding CurrentZone, StringFormat='Zone: {0}'}" FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                         </StackPanel>
                     </Border>
 
-                    <TextBlock Text="ACTIVE LEAGUE" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
-                    <ComboBox ItemsSource="{Binding AvailableLeagues}" SelectedItem="{Binding League}" IsEditable="True" Margin="0,0,0,10"/>
+                    <TextBlock Text="ENVIRONMENT" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,5"/>
+                    <TextBlock Text="Active League" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,3"/>
+                    <ComboBox ItemsSource="{Binding AvailableLeagues}" SelectedItem="{Binding League}" IsEditable="True" Margin="0,0,0,12"/>
 
-                    <TextBlock Text="THEME" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+                    <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="APPEARANCE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,5"/>
+                    <TextBlock Text="Theme" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,3"/>
                     <ComboBox ItemsSource="{Binding AvailableThemes}" SelectedItem="{Binding SelectedTheme}" Margin="0,0,0,12"/>
 
-                    <TextBlock Text="STATUS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
-                    <TextBlock Text="{Binding GameStatusText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"/>
-                    <TextBlock Text="{Binding CurrentZone, StringFormat='Zone: {0}'}" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,0,0,12"/>
 
-                    <Button Content="Hide to Game" Click="HideToGame_Click" Style="{StaticResource PrimaryButton}" Margin="0,2,0,8"/>
-                    <Button Content="Refresh Economy" Command="{Binding RefreshEconomyCommand}" Margin="0,0,0,8"/>
-                    <Button Content="Clear Ritual Overlay" Command="{Binding ClearRitualOverlayCommand}" Margin="0,0,0,8"/>
+                    <TextBlock Text="ACTIONS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,7"/>
+                    <Button Content="Hide to Game" Click="HideToGame_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,0,7"/>
+                    <Button Content="Refresh Economy" Command="{Binding RefreshEconomyCommand}" Margin="0,0,0,7"/>
+                    <Button Content="Clear Ritual Overlay" Command="{Binding ClearRitualOverlayCommand}" Margin="0,0,0,7"/>
                     <Button Content="Check for Updates" Command="{Binding CheckForUpdatesCommand}" Margin="0,0,0,6"/>
                     <Button Content="{Binding UpdateButtonLabel}"
                             Command="{Binding DownloadAndInstallUpdateCommand}"
@@ -112,29 +132,31 @@
                     <TextBlock Text="{Binding UpdateStatusText}" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
                 </StackPanel>
 
+                <!-- Compact Footer -->
                 <StackPanel DockPanel.Dock="Bottom">
-                    <TextBlock Text="{Binding CurrentVersionDisplay, StringFormat='Version: {0}'}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AccentLavender}" Margin="0,0,0,3"/>
-                    <TextBlock Text="{Binding OverlayToggleHotkey, StringFormat='Overlay: {0} · Ctrl+D Price'}" FontSize="10" Foreground="{DynamicResource AccentGold}" TextWrapping="Wrap" Margin="0,0,0,2"/>
-                    <TextBlock Text="Alt+U Well · Alt+R Ritual" FontSize="10" Foreground="{DynamicResource AccentLavender}" TextWrapping="Wrap" Margin="0,0,0,6"/>
-                    <TextBlock Text="Local SQLite:" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
-                    <TextBlock Text="{Binding DatabasePathDisplay}" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                    <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,8,0,8"/>
+                    <TextBlock Text="Local-First · Zero Telemetry" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessGreen}" Margin="0,0,0,3"/>
+                    <TextBlock Text="{Binding OverlayToggleHotkey, StringFormat='Overlay: {0}  ·  Ctrl+D Price'}" FontSize="10" Foreground="{DynamicResource AccentGold}" TextWrapping="Wrap" Margin="0,0,0,2"/>
+                    <TextBlock Text="Alt+U Well of Souls  ·  Alt+R Ritual" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
                 </StackPanel>
             </DockPanel>
         </Border>
 
         <!-- Main Workspace Tabs -->
-        <TabControl Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="14">
+        <TabControl Grid.Column="1" Background="Transparent" BorderThickness="0" Padding="14,12,14,10">
             <TabControl.Resources>
                 <Style TargetType="TabItem">
                     <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/>
                     <Setter Property="Background" Value="{DynamicResource TabInactiveBg}"/>
-                    <Setter Property="Padding" Value="13,8"/>
-                    <Setter Property="Margin" Value="0,0,5,0"/>
+                    <Setter Property="Padding" Value="14,8"/>
+                    <Setter Property="Margin" Value="0,0,6,0"/>
+                    <Setter Property="FontSize" Value="12.5"/>
+                    <Setter Property="Cursor" Value="Hand"/>
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="TabItem">
                                 <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
-                                    <ContentPresenter ContentSource="Header"/>
+                                    <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsSelected" Value="True">
@@ -580,11 +602,10 @@
                 </Grid>
             </TabItem>
 
-            <!-- 3. Crafting Outcome Preview (poe2db.tw/us/Modifiers) -->
-            <TabItem Header="Crafting (poe2db)">
+            <!-- 3. Unified Crafting Workbench & Simulator (poe2db.tw) -->
+            <TabItem Header="Crafting">
                 <TabItem.Resources>
-                    <!-- Clean dark link-pill button for the Item Base Selector Matrix -->
-                    <Style x:Key="CategoryPillButton" TargetType="Button">
+                    <Style x:Key="SimCategoryPillButton" TargetType="Button">
                         <Setter Property="Background" Value="{DynamicResource CraftPillBg}"/>
                         <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
                         <Setter Property="BorderBrush" Value="{DynamicResource CraftPillBorder}"/>
@@ -602,440 +623,6 @@
                                             BorderThickness="{TemplateBinding BorderThickness}"
                                             CornerRadius="5"
                                             Padding="{TemplateBinding Padding}">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="PillBd" Property="Background" Value="{DynamicResource CraftPillHoverBg}"/>
-                                            <Setter TargetName="PillBd" Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
-                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-
-                    <!-- Dark custom Expander for individual mod family rows (click to view all tiers & odds) -->
-                    <Style x:Key="ModFamilyExpanderStyle" TargetType="Expander">
-                        <Setter Property="Background" Value="Transparent"/>
-                        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-                        <Setter Property="BorderThickness" Value="0"/>
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="Expander">
-                                    <Border BorderBrush="{DynamicResource CraftRowDivider}" BorderThickness="0,0,0,1" Padding="0,2">
-                                        <StackPanel>
-                                            <ToggleButton IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                                                          Cursor="Hand" Focusable="False">
-                                                <ToggleButton.Template>
-                                                    <ControlTemplate TargetType="ToggleButton">
-                                                        <Border x:Name="RowHover" Background="Transparent" CornerRadius="4" Padding="6,4">
-                                                            <ContentPresenter Content="{TemplateBinding Content}"/>
-                                                        </Border>
-                                                        <ControlTemplate.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter TargetName="RowHover" Property="Background" Value="{DynamicResource CraftRowHoverBg}"/>
-                                                            </Trigger>
-                                                            <Trigger Property="IsChecked" Value="True">
-                                                                <Setter TargetName="RowHover" Property="Background" Value="{DynamicResource CraftRowExpandedBg}"/>
-                                                            </Trigger>
-                                                        </ControlTemplate.Triggers>
-                                                    </ControlTemplate>
-                                                </ToggleButton.Template>
-                                                <ContentPresenter ContentSource="Header"/>
-                                            </ToggleButton>
-                                            <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" Margin="6,2,6,6"/>
-                                        </StackPanel>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsExpanded" Value="True">
-                                            <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-
-                    <!-- Dark custom Expander for each Currency Prefix / Suffix Column Card (VerticalAlignment=Top prevents blank stretching!) -->
-                    <Style x:Key="CurrencyColumnExpanderStyle" TargetType="Expander">
-                        <Setter Property="IsExpanded" Value="True"/>
-                        <Setter Property="VerticalAlignment" Value="Top"/>
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="Expander">
-                                    <Border Background="{DynamicResource CraftCardBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" VerticalAlignment="Top">
-                                        <StackPanel>
-                                            <ToggleButton IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                                                          Cursor="Hand" Focusable="False">
-                                                <ToggleButton.Template>
-                                                    <ControlTemplate TargetType="ToggleButton">
-                                                        <Border x:Name="HdrBd" Background="{DynamicResource CraftHeaderBg}" CornerRadius="7" Padding="10,7"
-                                                                BorderBrush="{DynamicResource CraftHeaderDivider}" BorderThickness="0">
-                                                            <DockPanel>
-                                                                <Border DockPanel.Dock="Right" Width="20" Height="20" CornerRadius="10" Background="#22888888" VerticalAlignment="Center">
-                                                                    <Path x:Name="Chevron" Data="M 5,8 L 10,13 L 15,8" Stroke="{DynamicResource AccentLavender}" StrokeThickness="1.8"
-                                                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                                </Border>
-                                                                <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center"/>
-                                                            </DockPanel>
-                                                        </Border>
-                                                        <ControlTemplate.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter TargetName="HdrBd" Property="Background" Value="{DynamicResource CraftHeaderHoverBg}"/>
-                                                            </Trigger>
-                                                            <Trigger Property="IsChecked" Value="True">
-                                                                <Setter TargetName="HdrBd" Property="CornerRadius" Value="7,7,0,0"/>
-                                                                <Setter TargetName="HdrBd" Property="BorderThickness" Value="0,0,0,1"/>
-                                                                <Setter TargetName="Chevron" Property="Data" Value="M 5,12 L 10,7 L 15,12"/>
-                                                            </Trigger>
-                                                        </ControlTemplate.Triggers>
-                                                    </ControlTemplate>
-                                                </ToggleButton.Template>
-                                                <ContentPresenter ContentSource="Header"/>
-                                            </ToggleButton>
-                                            <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed"/>
-                                        </StackPanel>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsExpanded" Value="True">
-                                            <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-
-                    <!-- Reusable Template for one Prefix or Suffix Currency Card -->
-                    <DataTemplate x:Key="CraftingColumnCardTemplate">
-                        <Expander Style="{StaticResource CurrencyColumnExpanderStyle}"
-                                  VerticalAlignment="Top"
-                                  Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}">
-                            <Expander.Header>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding HeaderTitle}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}"/>
-                                    <TextBlock Text="{Binding FooterWeightText, StringFormat='  ·  {0}'}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Expander.Header>
-                            <StackPanel>
-                                <!-- Family Rows -->
-                                <ItemsControl ItemsSource="{Binding Families}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Expander Style="{StaticResource ModFamilyExpanderStyle}">
-                                                <Expander.Header>
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                        </Grid.ColumnDefinitions>
-
-                                                        <!-- Left: Modifier text + colored tag pills -->
-                                                        <WrapPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
-                                                            <TextBlock Text="{Binding TopDisplayText}" FontSize="12" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" Margin="0,0,6,0"/>
-                                                            <ItemsControl ItemsSource="{Binding TagBadges}" VerticalAlignment="Center">
-                                                                <ItemsControl.ItemsPanel>
-                                                                    <ItemsPanelTemplate>
-                                                                        <WrapPanel Orientation="Horizontal"/>
-                                                                    </ItemsPanelTemplate>
-                                                                </ItemsControl.ItemsPanel>
-                                                                <ItemsControl.ItemTemplate>
-                                                                    <DataTemplate>
-                                                                        <Border Background="{Binding BackgroundHex}" CornerRadius="3" Padding="5,1" Margin="0,1,4,1">
-                                                                            <TextBlock Text="{Binding Label}" FontSize="9.5" FontWeight="SemiBold" Foreground="{Binding ForegroundHex}"/>
-                                                                        </Border>
-                                                                    </DataTemplate>
-                                                                </ItemsControl.ItemTemplate>
-                                                            </ItemsControl>
-                                                        </WrapPanel>
-
-                                                        <!-- Right: Tiers / iLvl / Chance % badges -->
-                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                            <Border Background="{DynamicResource CraftTierPillBg}" CornerRadius="4" Padding="5,2" Margin="0,0,4,0" ToolTip="Eligible tiers in this family (click row to expand)">
-                                                                <TextBlock Text="{Binding TierCountBadge}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CraftTierPillFg}"/>
-                                                            </Border>
-                                                            <Border Background="{DynamicResource CraftLevelPillBg}" CornerRadius="4" Padding="5,2" Margin="0,0,4,0" ToolTip="Highest tier required Item Level">
-                                                                <TextBlock Text="{Binding LevelBadge}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource CraftLevelPillFg}"/>
-                                                            </Border>
-                                                            <Border Background="{DynamicResource CraftChancePillBg}" CornerRadius="4" Padding="6,2" MinWidth="46" ToolTip="{Binding WeightSummary}">
-                                                                <TextBlock Text="{Binding PrimaryChanceBadge}" FontSize="10.5" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
-                                                            </Border>
-                                                        </StackPanel>
-                                                    </Grid>
-                                                </Expander.Header>
-
-                                                <!-- Expanded Tier Breakdown -->
-                                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="5" Padding="6,4">
-                                                    <ItemsControl ItemsSource="{Binding Tiers}">
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate>
-                                                                <Grid Margin="0,2">
-                                                                    <Grid.ColumnDefinitions>
-                                                                        <ColumnDefinition Width="32"/>
-                                                                        <ColumnDefinition Width="*"/>
-                                                                        <ColumnDefinition Width="42"/>
-                                                                        <ColumnDefinition Width="64"/>
-                                                                        <ColumnDefinition Width="58"/>
-                                                                        <ColumnDefinition Width="62"/>
-                                                                    </Grid.ColumnDefinitions>
-                                                                    <TextBlock Grid.Column="0" Text="{Binding TierBadge}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
-                                                                    <StackPanel Grid.Column="1" Margin="0,0,6,0">
-                                                                        <TextBlock Text="{Binding Mod.DisplayText}" FontSize="11" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
-                                                                        <TextBlock Text="{Binding SourceDisplay}" FontSize="10" Foreground="{DynamicResource AccentLavender}"/>
-                                                                    </StackPanel>
-                                                                    <TextBlock Grid.Column="2" Text="{Binding Mod.RequiredLevel, StringFormat='i{0}'}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0"/>
-                                                                    <TextBlock Grid.Column="3" Text="{Binding WeightDisplay}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0"/>
-                                                                    <TextBlock Grid.Column="4" Text="{Binding SingleRollPercent}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessGreen}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0" ToolTip="Single roll chance"/>
-                                                                    <TextBlock Grid.Column="5" Text="{Binding ThreeChoicePercent}" FontSize="10.5" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center" HorizontalAlignment="Right" ToolTip="3-choice reveal chance"/>
-                                                                </Grid>
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
-                                                </Border>
-                                            </Expander>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-
-                                <!-- Footer Total Bar -->
-                                <Border Background="{DynamicResource CraftFooterBg}" BorderBrush="{DynamicResource CraftHeaderDivider}" BorderThickness="0,1,0,0" CornerRadius="0,0,7,7" Padding="8,5">
-                                    <DockPanel>
-                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                            <Border Background="{DynamicResource CraftLevelPillBg}" CornerRadius="4" Padding="6,1" Margin="0,0,4,0" ToolTip="Max Item Level in column">
-                                                <TextBlock Text="{Binding FooterLevelBadge}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CraftLevelPillFg}"/>
-                                            </Border>
-                                            <Border Background="{DynamicResource CraftCountPillBg}" CornerRadius="4" Padding="6,1" ToolTip="Total eligible modifiers in column">
-                                                <TextBlock Text="{Binding FooterCountBadge}" FontSize="10.5" FontWeight="Bold" Foreground="#FFFFFF"/>
-                                            </Border>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="Total" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
-                                            <TextBlock Text="{Binding FooterWeightText, StringFormat='  ·  {0}'}" FontSize="11" Foreground="{DynamicResource AccentLavender}"/>
-                                        </StackPanel>
-                                    </DockPanel>
-                                </Border>
-                            </StackPanel>
-                        </Expander>
-                    </DataTemplate>
-                </TabItem.Resources>
-
-                <Grid Margin="4,8,4,4">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-
-                    <!-- Top Bar: Active Item + Orb Tier + Omen + Search + Simulate -->
-                    <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,0,0,8">
-                        <StackPanel>
-                            <DockPanel Margin="0,0,0,6">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Crafting Preview" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
-                                    <Border Background="{DynamicResource CraftActiveBadgeBg}" BorderBrush="{DynamicResource AccentGold}" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="10,0,8,0">
-                                        <TextBlock Text="{Binding SelectedCraftingCategory.DisplayName}" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF"/>
-                                    </Border>
-                                    <Button Content="{Binding CraftingPickerToggleLabel}" Command="{Binding ToggleCraftingPickerCommand}" Padding="10,4"/>
-                                </StackPanel>
-
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button Content="Paste Item" Command="{Binding PasteItemToCraftingPreviewCommand}" Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0,0,5,0"/>
-                                    <Button Content="Use Price-Check Item" Command="{Binding UseParsedItemInCraftingPreviewCommand}" Padding="10,4" Margin="0,0,5,0"/>
-                                    <Button Content="Clear" Command="{Binding ClearCraftingImportedItemCommand}" Padding="8,4" Margin="0,0,5,0"/>
-                                    <Button Content="poe2db.tw" Command="{Binding OpenSelectedPoe2DbPageCommand}" Padding="9,4"/>
-                                </StackPanel>
-                            </DockPanel>
-
-                            <Grid Margin="0,0,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="1.35*"/>
-                                    <ColumnDefinition Width="62"/>
-                                    <ColumnDefinition Width="1.35*"/>
-                                    <ColumnDefinition Width="1.25*"/>
-                                    <ColumnDefinition Width="1.15*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" Margin="0,0,6,0">
-                                    <TextBlock Text="Base Type (e.g. Dualstring Bow)" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
-                                    <ComboBox ItemsSource="{Binding CraftingBaseTypes}" SelectedItem="{Binding SelectedCraftingBaseType}" Margin="0,2,0,0"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Margin="0,0,6,0">
-                                    <TextBlock Text="iLvl" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
-                                    <TextBox Text="{Binding CraftingItemLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,0"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" Margin="0,0,6,0">
-                                    <TextBlock Text="Orb Tier / Mod Lvl Floor" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
-                                    <ComboBox ItemsSource="{Binding CraftingMethods}" SelectedItem="{Binding SelectedCraftingMethod}" Margin="0,2,0,0"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="3" Margin="0,0,6,0">
-                                    <TextBlock Text="Omen / Affix Filter" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
-                                    <ComboBox ItemsSource="{Binding CraftingOmens}" SelectedItem="{Binding SelectedCraftingOmen}" Margin="0,2,0,0"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="4" Margin="0,0,8,0">
-                                    <TextBlock Text="Filter Mods / Tags" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
-                                    <TextBox Text="{Binding CraftingSearchFilter, UpdateSourceTrigger=PropertyChanged}"
-                                             ToolTip="Filter by mod text, tag, or Essence (e.g. physical, speed, life) to see filtered odds"
-                                             Margin="0,2,0,0"/>
-                                </StackPanel>
-                                <CheckBox Grid.Column="5" Content="Block Existing" IsChecked="{Binding CraftingExcludeExistingFamilies}" VerticalAlignment="Bottom" Margin="0,0,8,6"/>
-                                <Button Grid.Column="6" Content="Simulate Roll" Command="{Binding SimulateCraftCommand}" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom" Padding="10,6" Margin="0,0,5,0"/>
-                                <Button Grid.Column="7" Content="Refresh" Command="{Binding RefreshCraftingDatasetCommand}" VerticalAlignment="Bottom" Padding="9,6"/>
-                            </Grid>
-
-                            <!-- Selected Specific Base Type Stats & Implicit -->
-                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,0,0,6"
-                                    Visibility="{Binding HasCraftingBaseDetails, Converter={StaticResource BoolToVis}}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding CraftingBaseDetailsSummary}" FontSize="11" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
-                                    <TextBlock Text="{Binding CraftingBaseImplicitText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                </StackPanel>
-                            </Border>
-
-                            <DockPanel>
-                                <TextBlock Text="{Binding CraftingPoolSummary}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessGreen}" TextWrapping="Wrap"/>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding CraftingDataSourceStatus}" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="8,0,0,0"/>
-                            </DockPanel>
-                            <TextBlock Text="{Binding CraftingImportedItemSummary}" FontSize="10.5" Foreground="{DynamicResource AccentLavender}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                            <TextBlock Text="{Binding CraftingSimulationOutput}" FontSize="11" Foreground="{DynamicResource AccentGold}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                            <TextBlock Text="{Binding CraftingPoolWarning}" FontSize="11" Foreground="{DynamicResource WarnRed}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Collapsible Image-1 Style Item Base Selector Matrix (poe2db.tw/us/Modifiers) -->
-                    <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,0,0,8"
-                            Visibility="{Binding IsCraftingPickerExpanded, Converter={StaticResource BoolToVis}}">
-                        <DockPanel>
-                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                                <TextBlock Text="Choose Item Base to Preview Crafting Chances" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <TextBlock Text="Search Base:" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBox Text="{Binding CraftingBaseSearchText, UpdateSourceTrigger=PropertyChanged}" Width="210" Padding="7,3" FontSize="11.5" Margin="0,0,8,0"
-                                             ToolTip="Filter item bases or groups (e.g. bow, ring, dex_int, tablet, waystone, relic)"/>
-                                    <Button Content="Sync All Classes" Command="{Binding SyncCategoriesFromPoe2DbCommand}" Padding="8,3" FontSize="11"/>
-                                </StackPanel>
-                            </DockPanel>
-                            <ScrollViewer MaxHeight="265" VerticalScrollBarVisibility="Auto">
-                                <ItemsControl ItemsSource="{Binding FilteredCraftingCategoryGroups}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource CraftRowDivider}" BorderThickness="0,0,0,1" Padding="0,4">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="155"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock Grid.Column="0" Text="{Binding GroupName}" FontSize="11.5" FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Items}">
-                                                        <ItemsControl.ItemsPanel>
-                                                            <ItemsPanelTemplate>
-                                                                <WrapPanel Orientation="Horizontal"/>
-                                                            </ItemsPanelTemplate>
-                                                        </ItemsControl.ItemsPanel>
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate>
-                                                                <Button Content="{Binding DisplayName}"
-                                                                        Style="{StaticResource CategoryPillButton}"
-                                                                        Command="{Binding DataContext.SelectCraftingCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                        CommandParameter="{Binding}"/>
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                        </DockPanel>
-                    </Border>
-
-                    <!-- Image-2 Style Separated Currency Sections (Side-by-Side Prefix | Suffix Cards) -->
-                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
-                        <ItemsControl ItemsSource="{Binding CraftingCurrencySections}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="0,0,0,14">
-                                        <!-- Currency Section Divider / Subtitle -->
-                                        <StackPanel Orientation="Horizontal" Margin="2,0,0,5">
-                                            <TextBlock Text="{Binding SectionTitle}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
-                                            <TextBlock Text="{Binding Subtitle, StringFormat='  —  {0}'}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
-                                        </StackPanel>
-
-                                        <!-- Two-Column Prefix | Suffix Layout -->
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <ContentPresenter Grid.Column="0"
-                                                              VerticalAlignment="Top"
-                                                              Content="{Binding LeftColumn}"
-                                                              ContentTemplate="{StaticResource CraftingColumnCardTemplate}">
-                                                <ContentPresenter.Style>
-                                                    <Style TargetType="ContentPresenter">
-                                                        <Setter Property="Margin" Value="0,0,6,0"/>
-                                                        <Setter Property="Grid.ColumnSpan" Value="1"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding HasRightColumn}" Value="False">
-                                                                <Setter Property="Grid.ColumnSpan" Value="2"/>
-                                                                <Setter Property="Margin" Value="0"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </ContentPresenter.Style>
-                                            </ContentPresenter>
-
-                                            <ContentPresenter Grid.Column="1"
-                                                              VerticalAlignment="Top"
-                                                              Content="{Binding RightColumn}"
-                                                              ContentTemplate="{StaticResource CraftingColumnCardTemplate}"
-                                                              Visibility="{Binding HasRightColumn, Converter={StaticResource BoolToVis}}">
-                                                <ContentPresenter.Style>
-                                                    <Style TargetType="ContentPresenter">
-                                                        <Setter Property="Margin" Value="6,0,0,0"/>
-                                                        <Setter Property="Grid.Column" Value="1"/>
-                                                        <Setter Property="Grid.ColumnSpan" Value="1"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding HasLeftColumn}" Value="False">
-                                                                <Setter Property="Grid.Column" Value="0"/>
-                                                                <Setter Property="Grid.ColumnSpan" Value="2"/>
-                                                                <Setter Property="Margin" Value="0"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </ContentPresenter.Style>
-                                            </ContentPresenter>
-                                        </Grid>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </Grid>
-            </TabItem>
-
-            <!-- 4. Crafting Simulator (Pick Prefixes & Suffixes -> Live Remaining Currency Outcomes) -->
-            <TabItem Header="Crafting Simulator">
-                <TabItem.Resources>
-                    <Style x:Key="SimCategoryPillButton" TargetType="Button">
-                        <Setter Property="Background" Value="{DynamicResource CraftPillBg}"/>
-                        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-                        <Setter Property="BorderBrush" Value="{DynamicResource CraftPillBorder}"/>
-                        <Setter Property="BorderThickness" Value="1"/>
-                        <Setter Property="Padding" Value="8,3"/>
-                        <Setter Property="Margin" Value="0,2,5,2"/>
-                        <Setter Property="FontSize" Value="11.5"/>
-                        <Setter Property="Cursor" Value="Hand"/>
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="PillBd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="{TemplateBinding Padding}">
                                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <ControlTemplate.Triggers>
@@ -1101,7 +688,7 @@
                                             <ToggleButton IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Cursor="Hand" Focusable="False">
                                                 <ToggleButton.Template>
                                                     <ControlTemplate TargetType="ToggleButton">
-                                                        <Border x:Name="HdrBd" Background="{DynamicResource CraftHeaderBg}" CornerRadius="7" Padding="10,7" BorderBrush="{DynamicResource CraftHeaderDivider}" BorderThickness="0">
+                                                        <Border x:Name="HdrBd" Background="{DynamicResource CraftHeaderBg}" CornerRadius="7" Padding="11,8" BorderBrush="{DynamicResource CraftHeaderDivider}" BorderThickness="0">
                                                             <DockPanel>
                                                                 <Border DockPanel.Dock="Right" Width="20" Height="20" CornerRadius="10" Background="#22888888" VerticalAlignment="Center">
                                                                     <Path x:Name="Chevron" Data="M 5,8 L 10,13 L 15,8" Stroke="{DynamicResource AccentLavender}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -1136,7 +723,7 @@
                         </Setter>
                     </Style>
 
-                    <!-- Simulator Currency Column Card: every family & tier has a quick '+ Add' button -->
+                    <!-- Unified Currency Column Card: live odds + quick '+ Add' button on every family & tier -->
                     <DataTemplate x:Key="SimColumnCardTemplate">
                         <Expander Style="{StaticResource SimColumnExpanderStyle}"
                                   VerticalAlignment="Top"
@@ -1161,7 +748,7 @@
                                                         </Grid.ColumnDefinitions>
 
                                                         <!-- Quick + button to select this mod onto your virtual item -->
-                                                        <Button Grid.Column="0" Content="+" Padding="6,1" Margin="0,0,7,0" FontSize="12" FontWeight="Bold"
+                                                        <Button Grid.Column="0" Content="+" Padding="6,1" Margin="0,0,8,0" FontSize="12" FontWeight="Bold"
                                                                 VerticalAlignment="Center"
                                                                 ToolTip="Add top tier of this modifier onto your virtual item"
                                                                 Command="{Binding DataContext.AddFamilyToSimItemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
@@ -1186,7 +773,7 @@
                                                         </WrapPanel>
 
                                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                                            <Border Background="{DynamicResource CraftTierPillBg}" CornerRadius="4" Padding="5,2" Margin="0,0,4,0" ToolTip="Remaining eligible tiers (click row to pick exact tier)">
+                                                            <Border Background="{DynamicResource CraftTierPillBg}" CornerRadius="4" Padding="5,2" Margin="0,0,4,0" ToolTip="Eligible tiers (click row to pick exact tier)">
                                                                 <TextBlock Text="{Binding TierCountBadge}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CraftTierPillFg}"/>
                                                             </Border>
                                                             <Border Background="{DynamicResource CraftLevelPillBg}" CornerRadius="4" Padding="5,2" Margin="0,0,4,0" ToolTip="Highest tier iLvl">
@@ -1225,8 +812,8 @@
                                                                     </StackPanel>
                                                                     <TextBlock Grid.Column="3" Text="{Binding Mod.RequiredLevel, StringFormat='i{0}'}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0"/>
                                                                     <TextBlock Grid.Column="4" Text="{Binding WeightDisplay}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0"/>
-                                                                    <TextBlock Grid.Column="5" Text="{Binding SingleRollPercent}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessGreen}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0" ToolTip="Remaining 1-roll chance"/>
-                                                                    <TextBlock Grid.Column="6" Text="{Binding ThreeChoicePercent}" FontSize="10.5" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center" HorizontalAlignment="Right" ToolTip="Remaining 3-pick chance"/>
+                                                                    <TextBlock Grid.Column="5" Text="{Binding SingleRollPercent}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessGreen}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0" ToolTip="Single-roll chance"/>
+                                                                    <TextBlock Grid.Column="6" Text="{Binding ThreeChoicePercent}" FontSize="10.5" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center" HorizontalAlignment="Right" ToolTip="3-pick reveal chance"/>
                                                                 </Grid>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
@@ -1237,7 +824,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
-                                <Border Background="{DynamicResource CraftFooterBg}" BorderBrush="{DynamicResource CraftHeaderDivider}" BorderThickness="0,1,0,0" CornerRadius="0,0,7,7" Padding="8,5">
+                                <Border Background="{DynamicResource CraftFooterBg}" BorderBrush="{DynamicResource CraftHeaderDivider}" BorderThickness="0,1,0,0" CornerRadius="0,0,7,7" Padding="10,6">
                                     <DockPanel>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                             <Border Background="{DynamicResource CraftLevelPillBg}" CornerRadius="4" Padding="6,1" Margin="0,0,4,0">
@@ -1248,7 +835,7 @@
                                             </Border>
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="Remaining" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                            <TextBlock Text="Pool Total" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                                             <TextBlock Text="{Binding FooterWeightText, StringFormat='  ·  {0}'}" FontSize="11" Foreground="{DynamicResource AccentLavender}"/>
                                         </StackPanel>
                                     </DockPanel>
@@ -1258,147 +845,235 @@
                     </DataTemplate>
                 </TabItem.Resources>
 
-                <Grid Margin="4,8,4,4">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
+                <!-- Single Full-Page ScrollViewer: mouse wheel scrolls smoothly anywhere on the Crafting screen -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                    <StackPanel Margin="4,8,4,16">
 
-                    <!-- Row 0: Base & Crafting Filters -->
-                    <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="12,9" Margin="0,0,0,8">
-                        <StackPanel>
-                            <DockPanel Margin="0,0,0,6">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Crafting Simulator" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
-                                    <Border Background="{DynamicResource CraftActiveBadgeBg}" BorderBrush="{DynamicResource AccentGold}" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="10,0,8,0">
-                                        <TextBlock Text="{Binding SelectedSimCategory.DisplayName}" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF"/>
-                                    </Border>
-                                    <Button Content="{Binding SimPickerToggleLabel}" Command="{Binding ToggleSimPickerCommand}" Padding="10,4"/>
-                                </StackPanel>
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button Content="Paste Ctrl+C Item" Command="{Binding PasteItemToSimulatorCommand}" Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0,0,5,0"/>
-                                    <Button Content="Undo" Command="{Binding UndoSimStepCommand}" Padding="9,4" Margin="0,0,5,0"/>
-                                    <Button Content="Reset Item" Command="{Binding ResetSimItemCommand}" Padding="9,4"/>
-                                </StackPanel>
-                            </DockPanel>
-
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="1.45*"/>
-                                    <ColumnDefinition Width="62"/>
-                                    <ColumnDefinition Width="1.35*"/>
-                                    <ColumnDefinition Width="1.25*"/>
-                                    <ColumnDefinition Width="1.25*"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" Margin="0,0,6,0">
-                                    <TextBlock Text="Base Type (e.g. Dualstring Bow)" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
-                                    <ComboBox ItemsSource="{Binding SimBaseTypes}" SelectedItem="{Binding SelectedSimBaseType}" Margin="0,2,0,0"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Margin="0,0,6,0">
-                                    <TextBlock Text="iLvl" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
-                                    <TextBox Text="{Binding SimItemLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,0,0"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" Margin="0,0,6,0">
-                                    <TextBlock Text="Next Currency / Floor" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
-                                    <ComboBox ItemsSource="{Binding CraftingMethods}" SelectedItem="{Binding SelectedSimMethod}" Margin="0,2,0,0"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="3" Margin="0,0,6,0">
-                                    <TextBlock Text="Active Omen" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
-                                    <ComboBox ItemsSource="{Binding CraftingOmens}" SelectedItem="{Binding SelectedSimOmen}" Margin="0,2,0,0"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="4">
-                                    <TextBlock Text="Filter Remaining Mods / Tags" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
-                                    <TextBox Text="{Binding SimSearchFilter, UpdateSourceTrigger=PropertyChanged}"
-                                             ToolTip="Search remaining outcomes (e.g. lightning, speed, crit) to see combined hit chance"
-                                             Margin="0,2,0,0"/>
-                                </StackPanel>
-                            </Grid>
-
-                            <!-- Selected Simulator Base Type Stats & Implicit -->
-                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,6,0,0"
-                                    Visibility="{Binding HasSimBaseDetails, Converter={StaticResource BoolToVis}}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding SimBaseDetailsSummary}" FontSize="11" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
-                                    <TextBlock Text="{Binding SimBaseImplicitText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Row 1: Collapsible Base Item Picker Matrix -->
-                    <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,0,0,8"
-                            Visibility="{Binding IsSimPickerExpanded, Converter={StaticResource BoolToVis}}">
-                        <DockPanel>
-                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                                <TextBlock Text="Choose Item Base to Simulate" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <TextBlock Text="Search Base:" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBox Text="{Binding SimBaseSearchText, UpdateSourceTrigger=PropertyChanged}" Width="210" Padding="7,3" FontSize="11.5"
-                                             ToolTip="Filter item bases or groups (e.g. bow, ring, dex_int, tablet, waystone, relic)"/>
-                                </StackPanel>
-                            </DockPanel>
-                            <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
-                                <ItemsControl ItemsSource="{Binding FilteredSimCategoryGroups}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border BorderBrush="{DynamicResource CraftRowDivider}" BorderThickness="0,0,0,1" Padding="0,4">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="155"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Text="{Binding GroupName}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Items}">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <WrapPanel Orientation="Horizontal"/>
-                                                        </ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <Button Content="{Binding DisplayName}"
-                                                                    Style="{StaticResource SimCategoryPillButton}"
-                                                                    Command="{Binding DataContext.SelectSimCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                    CommandParameter="{Binding}"/>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                            </Grid>
+                        <!-- Section 1: Item Base, Filters & Data Actions -->
+                        <Border Style="{StaticResource CardBorder}" Padding="14,11" Margin="0,0,0,10">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,9">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Crafting Studio" FontSize="15.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                                        <Border Background="{DynamicResource CraftActiveBadgeBg}" BorderBrush="{DynamicResource AccentGold}" BorderThickness="1" CornerRadius="6" Padding="9,2" Margin="10,0,8,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding SelectedSimCategory.DisplayName}" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF"/>
                                         </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                        </DockPanel>
-                    </Border>
+                                        <Button Content="{Binding SimPickerToggleLabel}" Command="{Binding ToggleSimPickerCommand}" Padding="10,4"/>
+                                    </StackPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="Paste Ctrl+C Item" Command="{Binding PasteItemToSimulatorCommand}" Style="{StaticResource PrimaryButton}" Padding="11,4" Margin="0,0,6,0"/>
+                                        <Button Content="From Price Check" Command="{Binding UsePriceCheckItemInSimCommand}" Padding="10,4" Margin="0,0,6,0" ToolTip="Load the item currently in the Price Check tab"/>
+                                        <Button Content="Refresh" Command="{Binding RefreshSimDatasetCommand}" Padding="10,4" Margin="0,0,6,0" ToolTip="Re-fetch live modifier weights and base types from poe2db.tw"/>
+                                        <Button Content="poe2db.tw" Command="{Binding OpenSelectedSimPoe2DbPageCommand}" Padding="10,4" ToolTip="Open this item class on poe2db.tw in your browser"/>
+                                    </StackPanel>
+                                </DockPanel>
 
-                    <!-- Row 2: Virtual Item Workbench (Selected Prefixes & Suffixes + Live Currency Actions) -->
-                    <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,0,0,8">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.5*"/>
+                                        <ColumnDefinition Width="66"/>
+                                        <ColumnDefinition Width="1.35*"/>
+                                        <ColumnDefinition Width="1.25*"/>
+                                        <ColumnDefinition Width="1.3*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                        <TextBlock Text="BASE TYPE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                        <ComboBox ItemsSource="{Binding SimBaseTypes}" SelectedItem="{Binding SelectedSimBaseType}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                        <TextBlock Text="ILVL" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                        <TextBox Text="{Binding SimItemLevel, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                                        <TextBlock Text="CURRENCY / FLOOR" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                        <ComboBox ItemsSource="{Binding CraftingMethods}" SelectedItem="{Binding SelectedSimMethod}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                                        <TextBlock Text="ACTIVE OMEN" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                        <ComboBox ItemsSource="{Binding CraftingOmens}" SelectedItem="{Binding SelectedSimOmen}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="FILTER MODS / TAGS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                        <TextBox Text="{Binding SimSearchFilter, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip="Filter modifiers or tags (e.g. lightning, speed, crit) to see combined hit chance"
+                                                 Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Grid>
 
-                                <!-- Selected Prefixes -->
-                                <Border Grid.Column="0" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,6,0" VerticalAlignment="Top">
+                                <!-- Selected Base Type Stats & Implicit Bar -->
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,8,0,0"
+                                        Visibility="{Binding HasSimBaseDetails, Converter={StaticResource BoolToVis}}">
                                     <StackPanel>
-                                        <TextBlock Text="{Binding SimPrefixHeader}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,4"/>
-                                        <ItemsControl ItemsSource="{Binding SimSelectedPrefixes}">
+                                        <TextBlock Text="{Binding SimBaseDetailsSummary}" FontSize="11.5" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding SimBaseImplicitText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Section 2: Collapsible 14-Group Item Class Picker (No nested ScrollViewer) -->
+                        <Border Style="{StaticResource CardBorder}" Padding="14,11" Margin="0,0,0,10"
+                                Visibility="{Binding IsSimPickerExpanded, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,9">
+                                    <TextBlock Text="Choose Item Class" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" VerticalAlignment="Center"/>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="Search:" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBox Text="{Binding SimBaseSearchText, UpdateSourceTrigger=PropertyChanged}" Width="210" Padding="8,4" FontSize="11.5" Margin="0,0,8,0"
+                                                 ToolTip="Filter item classes or groups (e.g. bow, ring, dex_int, tablet, waystone, relic)"/>
+                                        <Button Content="Sync All Classes" Command="{Binding SyncAllCraftingCategoriesCommand}" Padding="10,4"
+                                                ToolTip="Download and cache all PoE 2 item classes from poe2db.tw for offline use"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <ItemsControl ItemsSource="{Binding FilteredSimCategoryGroups}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource CraftRowDivider}" BorderThickness="0,0,0,1" Padding="0,4">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="160"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding GroupName}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Items}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <WrapPanel Orientation="Horizontal"/>
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Button Content="{Binding DisplayName}"
+                                                                        Style="{StaticResource SimCategoryPillButton}"
+                                                                        Command="{Binding DataContext.SelectSimCategoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                        CommandParameter="{Binding}"/>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Section 3: Compact KPI Strip + Virtual Item Workbench -->
+                        <Border Style="{StaticResource CardBorder}" Padding="14,11" Margin="0,0,0,12">
+                            <StackPanel>
+                                <!-- Sleek KPI Badge Row -->
+                                <DockPanel Margin="0,0,0,9">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="Undo" Command="{Binding UndoSimStepCommand}" Padding="10,3" FontSize="11.5" Margin="0,0,6,0"/>
+                                        <Button Content="Reset Item" Command="{Binding ResetSimItemCommand}" Padding="10,3" FontSize="11.5"/>
+                                    </StackPanel>
+                                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="6" Padding="9,4" Margin="0,0,7,3">
+                                            <TextBlock Text="{Binding SimSlotsKpi}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                        </Border>
+                                        <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="6" Padding="9,4" Margin="0,0,7,3">
+                                            <TextBlock Text="{Binding SimWeightKpi}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}"/>
+                                        </Border>
+                                        <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="6" Padding="9,4" Margin="0,0,7,3">
+                                            <TextBlock Text="{Binding SimPoolsKpi}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentLavender}"/>
+                                        </Border>
+                                        <Border Background="{DynamicResource CraftActiveBadgeBg}" CornerRadius="6" Padding="9,4" Margin="0,0,7,3"
+                                                Visibility="{Binding HasSimFilterHit, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="{Binding SimFilterHitKpi}" FontSize="11.5" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                        </Border>
+                                    </WrapPanel>
+                                </DockPanel>
+
+                                <!-- Selected Prefixes & Suffixes -->
+                                <Grid Margin="0,0,0,9">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="7" Padding="10,7" Margin="0,0,6,0" VerticalAlignment="Top">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding SimPrefixHeader}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,4"/>
+                                            <ItemsControl ItemsSource="{Binding SimSelectedPrefixes}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{DynamicResource CraftRowExpandedBg}" CornerRadius="5" Padding="8,5" Margin="0,2">
+                                                            <DockPanel>
+                                                                <Button DockPanel.Dock="Right" Content="✕" Padding="6,1" FontSize="10.5" Margin="6,0,0,0"
+                                                                        ToolTip="Remove Prefix from virtual item"
+                                                                        Command="{Binding DataContext.RemoveSimItemModCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                        CommandParameter="{Binding}"/>
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding DisplayText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                                                    <TextBlock Text="{Binding SourceSummary}" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                                                </StackPanel>
+                                                            </DockPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Column="1" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="7" Padding="10,7" Margin="6,0,0,0" VerticalAlignment="Top">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding SimSuffixHeader}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,4"/>
+                                            <ItemsControl ItemsSource="{Binding SimSelectedSuffixes}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{DynamicResource CraftRowExpandedBg}" CornerRadius="5" Padding="8,5" Margin="0,2">
+                                                            <DockPanel>
+                                                                <Button DockPanel.Dock="Right" Content="✕" Padding="6,1" FontSize="10.5" Margin="6,0,0,0"
+                                                                        ToolTip="Remove Suffix from virtual item"
+                                                                        Command="{Binding DataContext.RemoveSimItemModCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                        CommandParameter="{Binding}"/>
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding DisplayText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                                                    <TextBlock Text="{Binding SourceSummary}" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                                                </StackPanel>
+                                                            </DockPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Currency Action Bar -->
+                                <WrapPanel Margin="0,0,0,6">
+                                    <Button Content="Exalt" Command="{Binding SimExaltCommand}" Style="{StaticResource PrimaryButton}" Padding="12,5" Margin="0,0,6,4"/>
+                                    <Button Content="Greater Exalt (35+)" Command="{Binding SimGreaterExaltCommand}" Padding="11,5" Margin="0,0,6,4"/>
+                                    <Button Content="Perfect Exalt (50+)" Command="{Binding SimPerfectExaltCommand}" Padding="11,5" Margin="0,0,6,4"/>
+                                    <Button Content="Chaos Orb" Command="{Binding SimChaosOrbCommand}" Padding="11,5" Margin="0,0,6,4"/>
+                                    <Button Content="Annul" Command="{Binding SimAnnulOrbCommand}" Padding="11,5" Margin="0,0,6,4"/>
+                                    <Button Content="Desecrate (3-Pick)" Command="{Binding SimDesecrateRollCommand}" Padding="11,5" Margin="0,0,12,4"/>
+                                    <TextBlock Text="{Binding SimDataSourceStatus}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                                </WrapPanel>
+
+                                <!-- Inline Pending 3-Choice Well of Souls Reveal -->
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource AccentGold}" BorderThickness="1" CornerRadius="7" Padding="10,8" Margin="0,2,0,6"
+                                        Visibility="{Binding HasPendingDesecrateOffer, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel>
+                                        <TextBlock Text="Well of Souls Reveal — Choose 1 Modifier to Keep:" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,5"/>
+                                        <ItemsControl ItemsSource="{Binding SimPendingDesecrateChoices}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border Background="{DynamicResource CraftRowExpandedBg}" CornerRadius="4" Padding="6,4" Margin="0,2">
+                                                    <Border Background="{DynamicResource CraftRowHoverBg}" CornerRadius="5" Padding="9,6" Margin="0,2">
                                                         <DockPanel>
-                                                            <Button DockPanel.Dock="Right" Content="✕" Padding="6,1" FontSize="10.5" Margin="6,0,0,0"
-                                                                    ToolTip="Remove Prefix from virtual item"
-                                                                    Command="{Binding DataContext.RemoveSimItemModCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            <Button DockPanel.Dock="Right" Content="Keep" Style="{StaticResource PrimaryButton}" Padding="11,3" FontSize="11"
+                                                                    Command="{Binding DataContext.PickSimDesecrateChoiceCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                     CommandParameter="{Binding}"/>
                                                             <StackPanel>
-                                                                <TextBlock Text="{Binding DisplayText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
-                                                                <TextBlock Text="{Binding SourceSummary}" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                                                <TextBlock Text="{Binding Mod.DisplayText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                                                <TextBlock FontSize="10" Foreground="{DynamicResource AccentLavender}">
+                                                                    <Run Text="{Binding Mod.AffixKind, Mode=OneWay}"/>
+                                                                    <Run Text=" · "/>
+                                                                    <Run Text="{Binding Mod.PoolLabel, Mode=OneWay}"/>
+                                                                    <Run Text=" · 3-Pick: "/>
+                                                                    <Run Text="{Binding ThreeChoicePercent, Mode=OneWay}"/>
+                                                                </TextBlock>
                                                             </StackPanel>
                                                         </DockPanel>
                                                     </Border>
@@ -1408,89 +1083,20 @@
                                     </StackPanel>
                                 </Border>
 
-                                <!-- Selected Suffixes -->
-                                <Border Grid.Column="1" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="6,0,0,0" VerticalAlignment="Top">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding SimSuffixHeader}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,4"/>
-                                        <ItemsControl ItemsSource="{Binding SimSelectedSuffixes}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Border Background="{DynamicResource CraftRowExpandedBg}" CornerRadius="4" Padding="6,4" Margin="0,2">
-                                                        <DockPanel>
-                                                            <Button DockPanel.Dock="Right" Content="✕" Padding="6,1" FontSize="10.5" Margin="6,0,0,0"
-                                                                    ToolTip="Remove Suffix from virtual item"
-                                                                    Command="{Binding DataContext.RemoveSimItemModCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                    CommandParameter="{Binding}"/>
-                                                            <StackPanel>
-                                                                <TextBlock Text="{Binding DisplayText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
-                                                                <TextBlock Text="{Binding SourceSummary}" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
-                                                            </StackPanel>
-                                                        </DockPanel>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
+                                <!-- Concise Status, Tags & Warning Footer -->
+                                <TextBlock Text="{Binding SimActionLog}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessGreen}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding SimActiveTagsSummary}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                <TextBlock Text="{Binding SimWarning}" FontSize="11" Foreground="{DynamicResource WarnRed}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
 
-                            <!-- Currency Craft Action Buttons -->
-                            <WrapPanel Margin="0,0,0,6">
-                                <Button Content="Exalt" Command="{Binding SimExaltCommand}" Style="{StaticResource PrimaryButton}" Padding="11,4" Margin="0,0,6,4"/>
-                                <Button Content="Greater Exalt (35+)" Command="{Binding SimGreaterExaltCommand}" Padding="10,4" Margin="0,0,6,4"/>
-                                <Button Content="Perfect Exalt (50+)" Command="{Binding SimPerfectExaltCommand}" Padding="10,4" Margin="0,0,6,4"/>
-                                <Button Content="Chaos Orb" Command="{Binding SimChaosOrbCommand}" Padding="10,4" Margin="0,0,6,4"/>
-                                <Button Content="Annul" Command="{Binding SimAnnulOrbCommand}" Padding="10,4" Margin="0,0,6,4"/>
-                                <Button Content="Desecrate (3-Pick)" Command="{Binding SimDesecrateRollCommand}" Padding="10,4" Margin="0,0,10,4"/>
-                                <TextBlock Text="{Binding SimDataSourceStatus}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
-                            </WrapPanel>
-
-                            <!-- Pending 3-Choice Well of Souls Offer (shown when clicking Desecrate 3-Pick) -->
-                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource AccentGold}" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,0,6"
-                                    Visibility="{Binding HasPendingDesecrateOffer, Converter={StaticResource BoolToVis}}">
-                                <StackPanel>
-                                    <TextBlock Text="Well of Souls Reveal — Choose 1 Modifier to Keep:" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,4"/>
-                                    <ItemsControl ItemsSource="{Binding SimPendingDesecrateChoices}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Background="{DynamicResource CraftRowHoverBg}" CornerRadius="4" Padding="8,5" Margin="0,2">
-                                                    <DockPanel>
-                                                        <Button DockPanel.Dock="Right" Content="Keep" Style="{StaticResource PrimaryButton}" Padding="10,2" FontSize="11"
-                                                                Command="{Binding DataContext.PickSimDesecrateChoiceCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                CommandParameter="{Binding}"/>
-                                                        <StackPanel>
-                                                            <TextBlock Text="{Binding Mod.DisplayText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
-                                                            <TextBlock FontSize="10" Foreground="{DynamicResource AccentLavender}">
-                                                                <Run Text="{Binding Mod.AffixKind, Mode=OneWay}"/>
-                                                                <Run Text=" · "/>
-                                                                <Run Text="{Binding Mod.PoolLabel, Mode=OneWay}"/>
-                                                                <Run Text=" · 3-Pick: "/>
-                                                                <Run Text="{Binding ThreeChoicePercent, Mode=OneWay}"/>
-                                                            </TextBlock>
-                                                        </StackPanel>
-                                                    </DockPanel>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
-
-                            <TextBlock Text="{Binding SimSlotSummary}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessGreen}" TextWrapping="Wrap"/>
-                            <TextBlock Text="{Binding SimActiveTagsSummary}" FontSize="10.5" Foreground="{DynamicResource AccentLavender}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                            <TextBlock Text="{Binding SimActionLog}" FontSize="11" Foreground="{DynamicResource AccentGold}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                            <TextBlock Text="{Binding SimWarning}" FontSize="11" Foreground="{DynamicResource WarnRed}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Row 3: Remaining Rollable Outcomes Separated by Currency (Independent Prefix | Suffix Cards) -->
-                    <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                        <!-- Section 4: Separated Currency Pools (Independent Prefix | Suffix Cards) -->
                         <ItemsControl ItemsSource="{Binding SimRemainingSections}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <StackPanel Margin="0,0,0,14">
-                                        <StackPanel Orientation="Horizontal" Margin="2,0,0,5">
-                                            <TextBlock Text="{Binding SectionTitle}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                    <StackPanel Margin="0,0,0,16">
+                                        <StackPanel Orientation="Horizontal" Margin="2,0,0,6">
+                                            <TextBlock Text="{Binding SectionTitle}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                                             <TextBlock Text="{Binding Subtitle, StringFormat='  —  {0}'}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
                                         </StackPanel>
 
@@ -1506,7 +1112,7 @@
                                                               ContentTemplate="{StaticResource SimColumnCardTemplate}">
                                                 <ContentPresenter.Style>
                                                     <Style TargetType="ContentPresenter">
-                                                        <Setter Property="Margin" Value="0,0,6,0"/>
+                                                        <Setter Property="Margin" Value="0,0,7,0"/>
                                                         <Setter Property="Grid.ColumnSpan" Value="1"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding HasRightColumn}" Value="False">
@@ -1525,7 +1131,7 @@
                                                               Visibility="{Binding HasRightColumn, Converter={StaticResource BoolToVis}}">
                                                 <ContentPresenter.Style>
                                                     <Style TargetType="ContentPresenter">
-                                                        <Setter Property="Margin" Value="6,0,0,0"/>
+                                                        <Setter Property="Margin" Value="7,0,0,0"/>
                                                         <Setter Property="Grid.Column" Value="1"/>
                                                         <Setter Property="Grid.ColumnSpan" Value="1"/>
                                                         <Style.Triggers>
@@ -1543,12 +1149,13 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </ScrollViewer>
-                </Grid>
+
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
 
             <!-- 4. Well of Souls OCR & Rollable Pool -->
-            <TabItem Header="Well of Souls (OCR)">
+            <TabItem Header="Well of Souls">
                 <Grid Margin="4,10,4,4">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -1652,7 +1259,7 @@
             </TabItem>
 
             <!-- 4. Ritual OpenCV Scanner -->
-            <TabItem Header="Ritual (OpenCV)">
+            <TabItem Header="Ritual">
                 <Grid Margin="4,12,4,4">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -1706,7 +1313,7 @@
             </TabItem>
 
             <!-- 5. Regex Builder -->
-            <TabItem Header="Regex Builder">
+            <TabItem Header="Regex">
                 <Grid Margin="4,12,4,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.1*"/>
