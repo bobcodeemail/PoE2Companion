@@ -20,11 +20,29 @@ public sealed record CasePreviewSkinVm(
     public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
 }
 
+public sealed record VariantCatalogItemVm(string Badge, string MultText, string OddsText, string ColorHex);
+
+public sealed partial class CoinFlipCoinVm : ObservableObject
+{
+    public int CoinNumber { get; init; }
+    [ObservableProperty] private double _scaleX = 1.0;
+    [ObservableProperty] private double _offsetY;
+    [ObservableProperty] private string _faceText = "DIVINE";
+    [ObservableProperty] private string _faceColorHex = "#FFD700";
+    [ObservableProperty] private string _resultBadge = string.Empty;
+
+    internal string TargetSide { get; set; } = "Heads";
+    internal int TargetHalfTurns { get; set; } = 12;
+    internal int LastHalfTurn { get; set; } = -1;
+    internal double DelaySeconds { get; set; }
+    internal bool Completed { get; set; }
+}
+
 public sealed partial class CaseReelTrackVm : ObservableObject
 {
     public int TrackNumber { get; init; }
-    public ObservableCollection<CaseReelCard> Cards { get; } = [];
 
+    [ObservableProperty] private IReadOnlyList<CaseReelCard> _cards = [];
     [ObservableProperty] private double _offsetX;
     [ObservableProperty] private string _statusBadge = "READY";
     [ObservableProperty] private string _statusColorHex = "#64748B";
@@ -62,6 +80,7 @@ public sealed partial class MainViewModel
     public event EventHandler<CaseRolledItem>? GoldItemUnboxedRequested;
 
     public IReadOnlyList<int> AvailableSpinCounts { get; } = [1, 2, 3, 4, 5, 6, 8, 10];
+    public IReadOnlyList<int> AvailableCoinFlipCounts { get; } = [1, 2, 3, 4, 5];
 
     public ObservableCollection<CaseDefinition> AvailableCases { get; } = [];
     public ObservableCollection<CaseReelTrackVm> CaseReelTracks { get; } = [];
@@ -69,6 +88,11 @@ public sealed partial class MainViewModel
     public ObservableCollection<CaseRolledItem> RecentCasePulls { get; } = [];
     public ObservableCollection<CaseRolledItem> FilteredCaseInventory { get; } = [];
     public ObservableCollection<CasePreviewSkinVm> SelectedCaseContents { get; } = [];
+    public IReadOnlyList<VariantCatalogItemVm> PossibleVariants { get; } =
+        CaseSimulatorService.VariantCatalogDisplay
+            .Select(v => new VariantCatalogItemVm(v.Badge, v.MultText, v.OddsText, v.ColorHex))
+            .ToList();
+    public ObservableCollection<CoinFlipCoinVm> CoinFlipCoins { get; } = [];
 
     public IReadOnlyList<string> InventoryRarityFilters { get; } =
         ["All Rarities", "★ Rare Special", "Covert", "Classified", "Restricted", "Mil-Spec"];
@@ -112,6 +136,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private double _caseCardImageHeight = 62.0;
     [ObservableProperty] private double _caseCardTopOffset = 7.0;
     [ObservableProperty] private string _caseOpenButtonLabel = "Spin 1× ($3.34)";
+    [ObservableProperty] private double _variantShimmerOpacity = 0.28;
 
     // Temporary Dev Mode (Password: okok)
     [ObservableProperty] private string _devModePasswordInput = string.Empty;
@@ -125,29 +150,39 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string? _caseLastPullImageUrl;
     [ObservableProperty] private bool _hasCaseLastPullImage;
 
-    // Vault Coin Flip Minigame State (VSync 3D-spin animated!)
+    // Vault Coin Flip Minigame State (Up to 5 simultaneous VSync 3D-spin coins!)
     [ObservableProperty] private string _coinFlipWagerText = "25";
-    [ObservableProperty] private string _coinFlipResultHeadline = "Call Heads (Divine) or Tails (Chaos) — 2× Payout!";
+    [ObservableProperty] private int _selectedCoinFlipCount = 1;
+    [ObservableProperty] private string _coinFlipResultHeadline = "Call Heads (Divine) or Tails (Chaos) — 2× Payout per winning coin!";
     [ObservableProperty] private string _coinFlipResultColorHex = "#64748B";
     [ObservableProperty] private string _coinFlipStreakText = "Streak: 0";
     [ObservableProperty] private bool _isCoinFlipping;
-    [ObservableProperty] private double _coinFlipScaleX = 1.0;
-    [ObservableProperty] private double _coinFlipOffsetY;
-    [ObservableProperty] private string _coinFlipFaceText = "DIVINE";
-    [ObservableProperty] private string _coinFlipFaceColorHex = "#FFD700";
     private int _coinFlipStreak;
     private readonly Stopwatch _coinFlipStopwatch = new();
     private bool _isCoinFlipRenderHooked;
-    private double _coinFlipPendingWager;
+    private double _coinFlipPendingWagerPerCoin;
     private string _coinFlipPendingCall = "Heads";
-    private string _coinFlipPendingLanded = "Heads";
-    private int _coinFlipLastHalfTurn = -1;
+
+    partial void OnSelectedCoinFlipCountChanged(int value)
+    {
+        if (!IsCoinFlipping)
+            RebuildIdleCoinFlipCoins();
+    }
+
+    private void RebuildIdleCoinFlipCoins()
+    {
+        int n = Math.Clamp(SelectedCoinFlipCount, 1, 5);
+        CoinFlipCoins.Clear();
+        for (int i = 0; i < n; i++)
+            CoinFlipCoins.Add(new CoinFlipCoinVm { CoinNumber = i + 1 });
+    }
 
     private void InitializeCaseSimulator()
     {
         AvailableCases.Clear();
         foreach (var c in CaseSimulatorService.AllCases)
             AvailableCases.Add(c);
+        RebuildIdleCoinFlipCoins();
 
         // Restore persisted wallet, stats & full inventory across restarts and auto-updates
         var saved = CaseSimulatorService.LoadPersistentState();
@@ -309,18 +344,29 @@ public sealed partial class MainViewModel
         UpdateCaseSpinButtonLabel();
         RebuildSelectedCaseContents(value);
 
+        // Pre-warm image cache in background so clicking Spin has zero decode hitch
+        var urls = value.Items
+            .Select(i => CaseSkinImageCatalog.ResolveImageUrl(i.Weapon, i.SkinName))
+            .Where(u => !string.IsNullOrWhiteSpace(u))
+            .Distinct()
+            .ToList();
+        _ = Task.Run(() =>
+        {
+            foreach (var u in urls)
+                CaseImageCache.Get(u);
+        });
+
         if (!IsCaseSpinning)
         {
-            var preview = _caseSimService.GenerateSpin(value, _caseRng);
+            var preview = _caseSimService.GenerateSpin(value, _caseRng, 32, 16);
             var track = new CaseReelTrackVm
             {
                 TrackNumber = 1,
                 OffsetX = 0,
                 StatusBadge = "READY",
-                StatusColorHex = "#64748B"
+                StatusColorHex = "#64748B",
+                Cards = preview.ReelCards
             };
-            foreach (var card in preview.ReelCards)
-                track.Cards.Add(card);
 
             CaseReelTracks.Clear();
             CaseReelTracks.Add(track);
@@ -344,7 +390,8 @@ public sealed partial class MainViewModel
             CaseOpenButtonLabel = $"Spin {count}× (FREE)";
             return;
         }
-        double total = SelectedCase.OpenCostUsd * count;
+        double unitCost = GetEffectiveCaseCost(SelectedCase.OpenCostUsd);
+        double total = Math.Round(unitCost * count, 2);
         CaseOpenButtonLabel = IsDevInfiniteMoneyActive
             ? $"Spin {count}× (DEV ∞)"
             : $"Spin {count}× (${total:N2})";
@@ -466,6 +513,9 @@ public sealed partial class MainViewModel
     private void PreviewPearlescentDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.ExceedinglyRare, CaseItemVariant.Pearlescent);
 
     [RelayCommand]
+    private void PreviewBlackIceDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.ExceedinglyRare, CaseItemVariant.BlackIce);
+
+    [RelayCommand]
     private void PreviewHoloDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.ExceedinglyRare, CaseItemVariant.Holographic);
 
     [RelayCommand]
@@ -525,7 +575,8 @@ public sealed partial class MainViewModel
         if (IsCaseSpinning || SelectedCase is null)
             return;
 
-        double totalCost = Math.Round(SelectedCase.OpenCostUsd * trackCount, 2);
+        double unitCost = GetEffectiveCaseCost(SelectedCase.OpenCostUsd);
+        double totalCost = Math.Round(unitCost * trackCount, 2);
         if (!IsDevInfiniteMoneyActive && totalCost > 0 && _walletBalanceUsd + 0.001 < totalCost)
         {
             if (IsAutoSpinActive)
@@ -548,7 +599,6 @@ public sealed partial class MainViewModel
         }
 
         _currentSpinWinners.Clear();
-        CaseReelTracks.Clear();
 
         // Pre-compute track scaling BEFORE building tracks so stride math matches rendered card width!
         double availableHeight = Math.Max(260.0, CaseWindowHeight - 365.0);
@@ -563,13 +613,18 @@ public sealed partial class MainViewModel
         CaseCardTopOffset = Math.Round(Math.Max(3.0, (trackH - cardH) / 2.0), 1);
 
         double stride = CaseCardWidth + CaseCardGap;
-        double baseDuration = CaseQuickSpin ? 0.55 : 3.45;
-        double staggerStep = CaseQuickSpin ? 0.08 : 0.22;
+        double baseDuration = CaseQuickSpin ? 0.85 : 4.75;
+        double staggerStep = CaseQuickSpin ? 0.10 : 0.25;
 
-        // Use leaner 34-card strips on 4+ simultaneous tracks to cut GPU quad count by ~40% with identical visual speed
-        int reelLen = trackCount >= 4 ? 34 : CaseSimulatorService.ReelLength;
-        int winIdx = trackCount >= 4 ? 26 : CaseSimulatorService.WinnerReelIndex;
-        double luck = GetActiveLuckMultiplier();
+        // Dynamically calculate right-side tail cards from actual viewport width so there is NEVER a blank gap on the right!
+        int tailCards = Math.Max(14, (int)Math.Ceiling(CaseReelViewportHalfWidth / stride) + 5);
+        int winIdx = trackCount >= 4 ? 46 : 56;
+        int reelLen = winIdx + tailCards;
+        double luck = GetTotalLuckMultiplier();
+
+        // Recycle existing track containers instead of tearing down the whole WPF visual tree (eliminates start-of-spin lag!)
+        while (CaseReelTracks.Count > trackCount)
+            CaseReelTracks.RemoveAt(CaseReelTracks.Count - 1);
 
         for (int i = 0; i < trackCount; i++)
         {
@@ -577,24 +632,38 @@ public sealed partial class MainViewModel
             double winnerCenterX = spin.WinnerIndex * stride + (CaseCardWidth / 2.0) + (spin.SubCardOffsetFraction * CaseCardWidth);
             double targetX = CaseReelViewportHalfWidth - winnerCenterX;
 
-            var track = new CaseReelTrackVm
+            if (i < CaseReelTracks.Count)
             {
-                TrackNumber = i + 1,
-                ActiveSpin = spin,
-                StartOffsetX = 0,
-                TargetOffsetX = targetX,
-                DurationSeconds = baseDuration + (i * staggerStep),
-                OffsetX = 0,
-                IsCompleted = false,
-                LastTickCardIndex = -1,
-                StatusBadge = trackCount > 1 ? $"#{i + 1} SPINNING..." : "SPINNING...",
-                StatusColorHex = "#8E8E96"
-            };
-
-            foreach (var card in spin.ReelCards)
-                track.Cards.Add(card);
-
-            CaseReelTracks.Add(track);
+                var track = CaseReelTracks[i];
+                track.ActiveSpin = spin;
+                track.StartOffsetX = 0;
+                track.TargetOffsetX = targetX;
+                track.DurationSeconds = baseDuration + (i * staggerStep);
+                track.OffsetX = 0;
+                track.IsCompleted = false;
+                track.LastTickCardIndex = -1;
+                track.StatusBadge = trackCount > 1 ? $"#{i + 1} SPINNING..." : "SPINNING...";
+                track.StatusColorHex = "#8E8E96";
+                track.Cards = spin.ReelCards;
+            }
+            else
+            {
+                var track = new CaseReelTrackVm
+                {
+                    TrackNumber = i + 1,
+                    ActiveSpin = spin,
+                    StartOffsetX = 0,
+                    TargetOffsetX = targetX,
+                    DurationSeconds = baseDuration + (i * staggerStep),
+                    OffsetX = 0,
+                    IsCompleted = false,
+                    LastTickCardIndex = -1,
+                    StatusBadge = trackCount > 1 ? $"#{i + 1} SPINNING..." : "SPINNING...",
+                    StatusColorHex = "#8E8E96",
+                    Cards = spin.ReelCards
+                };
+                CaseReelTracks.Add(track);
+            }
         }
 
         _caseAudio.PlayUnlock();
@@ -636,6 +705,7 @@ public sealed partial class MainViewModel
 
         double elapsed = _caseSpinStopwatch.Elapsed.TotalSeconds;
         double stride = CaseCardWidth + CaseCardGap;
+        VariantShimmerOpacity = 0.20 + 0.34 * Math.Abs(Math.Sin(elapsed * 7.2));
         bool allDone = true;
         bool tickedThisFrame = false;
 
@@ -645,7 +715,7 @@ public sealed partial class MainViewModel
                 continue;
 
             double t = Math.Clamp(elapsed / track.DurationSeconds, 0.0, 1.0);
-            double eased = 1.0 - Math.Pow(1.0 - t, 4.0);
+            double eased = 1.0 - Math.Pow(1.0 - t, 4.2);
             track.OffsetX = track.StartOffsetX + (track.TargetOffsetX - track.StartOffsetX) * eased;
 
             // Trigger authentic CS:GO card-crossing tick sound as cards pass the golden center needle
@@ -758,9 +828,10 @@ public sealed partial class MainViewModel
         if (!CaseInventory.Remove(item))
             return;
 
-        _walletBalanceUsd = Math.Round(_walletBalanceUsd + item.ValueUsd, 2);
-        _caseSoldProceedsUsd = Math.Round(_caseSoldProceedsUsd + item.ValueUsd, 2);
-        CaseLastPullSubline = $"Sold {item.DisplayTitle} for +{item.ValueDisplay} → Wallet: ${_walletBalanceUsd:N2}";
+        double sellVal = GetEffectiveSellValue(item.ValueUsd);
+        _walletBalanceUsd = Math.Round(_walletBalanceUsd + sellVal, 2);
+        _caseSoldProceedsUsd = Math.Round(_caseSoldProceedsUsd + sellVal, 2);
+        CaseLastPullSubline = $"Sold {item.DisplayTitle} for +${sellVal:N2} → Wallet: ${_walletBalanceUsd:N2}";
         RefreshCaseKpis();
         RebuildFilteredInventory();
         SaveCaseSimState();
@@ -785,7 +856,7 @@ public sealed partial class MainViewModel
         double gained = 0;
         foreach (var item in toSell)
         {
-            gained += item.ValueUsd;
+            gained += GetEffectiveSellValue(item.ValueUsd);
             CaseInventory.Remove(item);
         }
 
@@ -803,7 +874,7 @@ public sealed partial class MainViewModel
         if (IsCaseSpinning || CaseInventory.Count == 0)
             return;
 
-        double gained = CaseInventory.Sum(i => i.ValueUsd);
+        double gained = CaseInventory.Sum(i => GetEffectiveSellValue(i.ValueUsd));
         int count = CaseInventory.Count;
         CaseInventory.Clear();
 
@@ -831,33 +902,51 @@ public sealed partial class MainViewModel
     private void PlayCoinFlip(string? callSide)
     {
         if (IsCoinFlipping || string.IsNullOrWhiteSpace(callSide)) return;
-        if (!double.TryParse(CoinFlipWagerText, out double wager) || wager <= 0)
+        if (!double.TryParse(CoinFlipWagerText, out double wagerPerCoin) || wagerPerCoin <= 0)
         {
-            CoinFlipResultHeadline = "Enter a valid wager amount above $0.";
+            CoinFlipResultHeadline = "Enter a valid wager amount per coin above $0.";
             CoinFlipResultColorHex = "#EB4B4B";
             return;
         }
 
-        wager = Math.Round(wager, 2);
-        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < wager)
+        int count = Math.Clamp(SelectedCoinFlipCount, 1, 5);
+        wagerPerCoin = Math.Round(wagerPerCoin, 2);
+        double totalWager = Math.Round(wagerPerCoin * count, 2);
+
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < totalWager)
         {
-            CoinFlipResultHeadline = $"Not enough in Wallet (Need ${wager:N2}, Have ${_walletBalanceUsd:N2}).";
+            CoinFlipResultHeadline = $"Not enough in Wallet for {count}× ${wagerPerCoin:N2} (Need ${totalWager:N2}, Have ${_walletBalanceUsd:N2}).";
             CoinFlipResultColorHex = "#EB4B4B";
             return;
         }
 
         if (!IsDevInfiniteMoneyActive)
         {
-            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - wager), 2);
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - totalWager), 2);
             RefreshCaseKpis();
         }
 
-        _coinFlipPendingWager = wager;
+        _coinFlipPendingWagerPerCoin = wagerPerCoin;
         _coinFlipPendingCall = callSide;
-        _coinFlipPendingLanded = _caseRng.Next(2) == 0 ? "Heads" : "Tails";
-        _coinFlipLastHalfTurn = -1;
+
+        CoinFlipCoins.Clear();
+        for (int i = 0; i < count; i++)
+        {
+            string landed = _caseRng.Next(2) == 0 ? "Heads" : "Tails";
+            CoinFlipCoins.Add(new CoinFlipCoinVm
+            {
+                CoinNumber = i + 1,
+                TargetSide = landed,
+                TargetHalfTurns = landed == "Heads" ? 12 : 13,
+                LastHalfTurn = -1,
+                DelaySeconds = i * 0.12,
+                Completed = false,
+                ResultBadge = "..."
+            });
+        }
+
         IsCoinFlipping = true;
-        CoinFlipResultHeadline = $"Flipping ${wager:N2} on {callSide} ({(callSide == "Heads" ? "Divine" : "Chaos")})...";
+        CoinFlipResultHeadline = $"Flipping {count}× ${wagerPerCoin:N2} (${totalWager:N2} total) on {callSide}...";
         CoinFlipResultColorHex = "#94A3B8";
         _caseAudio.PlayUnlock();
 
@@ -873,51 +962,83 @@ public sealed partial class MainViewModel
     {
         const double duration = 1.35;
         double elapsed = _coinFlipStopwatch.Elapsed.TotalSeconds;
-        double t = Math.Clamp(elapsed / duration, 0.0, 1.0);
-        // Decelerating ease-out spin (10.5 half-turns or 11.5 half-turns so it lands cleanly on target face)
-        double eased = 1.0 - Math.Pow(1.0 - t, 3.0);
-        int targetHalfTurns = _coinFlipPendingLanded == "Heads" ? 12 : 13;
-        double angle = eased * targetHalfTurns * Math.PI;
-        double cos = Math.Cos(angle);
+        bool allDone = true;
+        bool ticked = false;
 
-        CoinFlipScaleX = Math.Abs(cos) < 0.08 ? 0.08 : Math.Abs(cos);
-        CoinFlipOffsetY = -Math.Sin(Math.PI * t) * 46.0;
-
-        int halfTurn = (int)Math.Floor(eased * targetHalfTurns);
-        if (halfTurn != _coinFlipLastHalfTurn)
+        foreach (var coin in CoinFlipCoins)
         {
-            _coinFlipLastHalfTurn = halfTurn;
-            bool showingHeads = (halfTurn % 2) == 0;
-            CoinFlipFaceText = showingHeads ? "DIVINE" : "CHAOS";
-            CoinFlipFaceColorHex = showingHeads ? "#FFD700" : "#A855F7";
-            if (t < 0.96) _caseAudio.PlayReelTick();
+            if (coin.Completed) continue;
+            double localElapsed = elapsed - coin.DelaySeconds;
+            if (localElapsed < 0)
+            {
+                allDone = false;
+                continue;
+            }
+
+            double t = Math.Clamp(localElapsed / duration, 0.0, 1.0);
+            double eased = 1.0 - Math.Pow(1.0 - t, 3.0);
+            double angle = eased * coin.TargetHalfTurns * Math.PI;
+            double cos = Math.Cos(angle);
+
+            coin.ScaleX = Math.Abs(cos) < 0.08 ? 0.08 : Math.Abs(cos);
+            coin.OffsetY = -Math.Sin(Math.PI * t) * 44.0;
+
+            int halfTurn = (int)Math.Floor(eased * coin.TargetHalfTurns);
+            if (halfTurn != coin.LastHalfTurn)
+            {
+                coin.LastHalfTurn = halfTurn;
+                bool showingHeads = (halfTurn % 2) == 0;
+                coin.FaceText = showingHeads ? "DIVINE" : "CHAOS";
+                coin.FaceColorHex = showingHeads ? "#FFD700" : "#A855F7";
+                if (!ticked && t < 0.96)
+                {
+                    _caseAudio.PlayReelTick();
+                    ticked = true;
+                }
+            }
+
+            if (t >= 1.0)
+            {
+                coin.Completed = true;
+                coin.ScaleX = 1.0;
+                coin.OffsetY = 0;
+                bool landedHeads = coin.TargetSide == "Heads";
+                coin.FaceText = landedHeads ? "DIVINE" : "CHAOS";
+                coin.FaceColorHex = landedHeads ? "#FFD700" : "#A855F7";
+                bool won = coin.TargetSide.Equals(_coinFlipPendingCall, StringComparison.OrdinalIgnoreCase);
+                coin.ResultBadge = won ? "WIN ✓" : "BUST";
+            }
+            else
+            {
+                allDone = false;
+            }
         }
 
-        if (t >= 1.0)
+        if (allDone)
         {
             StopCoinFlipRenderLoop();
             IsCoinFlipping = false;
-            CoinFlipScaleX = 1.0;
-            CoinFlipOffsetY = 0;
 
-            bool landedHeads = _coinFlipPendingLanded == "Heads";
-            CoinFlipFaceText = landedHeads ? "DIVINE" : "CHAOS";
-            CoinFlipFaceColorHex = landedHeads ? "#FFD700" : "#A855F7";
+            int wins = CoinFlipCoins.Count(c => c.TargetSide.Equals(_coinFlipPendingCall, StringComparison.OrdinalIgnoreCase));
+            int total = CoinFlipCoins.Count;
+            double totalStaked = Math.Round(_coinFlipPendingWagerPerCoin * total, 2);
+            double payout = Math.Round(wins * _coinFlipPendingWagerPerCoin * 2.0 * GetMinigamePayoutMultiplier(), 2);
 
-            bool won = _coinFlipPendingLanded.Equals(_coinFlipPendingCall, StringComparison.OrdinalIgnoreCase);
-            if (won)
+            if (payout > 0 && !IsDevInfiniteMoneyActive)
+                _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
+
+            double net = Math.Round(payout - totalStaked, 2);
+            if (net >= 0)
             {
-                if (!IsDevInfiniteMoneyActive)
-                    _walletBalanceUsd = Math.Round(_walletBalanceUsd + (_coinFlipPendingWager * 2.0), 2);
                 _coinFlipStreak = _coinFlipStreak >= 0 ? _coinFlipStreak + 1 : 1;
-                CoinFlipResultHeadline = $"WIN! Landed {_coinFlipPendingLanded} ({CoinFlipFaceText}) — Won +${_coinFlipPendingWager:N2}!";
+                CoinFlipResultHeadline = $"WIN! {wins}/{total} landed {_coinFlipPendingCall} — Payout ${payout:N2} (Net +${net:N2})!";
                 CoinFlipResultColorHex = "#4ADE80";
                 _caseAudio.PlaySlotWin();
             }
             else
             {
                 _coinFlipStreak = _coinFlipStreak <= 0 ? _coinFlipStreak - 1 : -1;
-                CoinFlipResultHeadline = $"BUST! Landed {_coinFlipPendingLanded} ({CoinFlipFaceText}) — Lost -${_coinFlipPendingWager:N2}.";
+                CoinFlipResultHeadline = $"BUST! {wins}/{total} landed {_coinFlipPendingCall} — Payout ${payout:N2} (Net -${Math.Abs(net):N2}).";
                 CoinFlipResultColorHex = "#F87171";
                 _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
             }
@@ -988,6 +1109,7 @@ public sealed partial class MainViewModel
             CaseSimulatorService.CurrentEconomyResetVersion);
         CaseSimulatorService.SavePersistentState(state);
         RefreshProfileTrophies();
+        SyncFriendsFolder();
         RefreshFriendsLeaderboard();
     }
 }

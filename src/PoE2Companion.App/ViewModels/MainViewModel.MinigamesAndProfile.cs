@@ -24,6 +24,47 @@ public sealed partial class PlinkoBucketVm : ObservableObject
     [ObservableProperty] private bool _isHit;
 }
 
+public sealed partial class PlinkoBallVm : ObservableObject
+{
+    [ObservableProperty] private double _x = 232;
+    [ObservableProperty] private double _y = 0;
+    public string FillHex { get; init; } = "#FFD700";
+
+    internal List<(double X, double Y, int PegIdx)> Waypoints { get; } = [];
+    internal int FinalBucketIndex { get; set; }
+    internal int LastBounceSegment { get; set; } = -1;
+    internal double DelaySeconds { get; set; }
+    internal bool Completed { get; set; }
+}
+
+public sealed record BlackjackCardVm(
+    string Rank,
+    string Suit,
+    bool IsFaceDown)
+{
+    public bool IsRed => !IsFaceDown && (Suit == "♥" || Suit == "♦");
+    public string TextColorHex => IsFaceDown ? "#FFD700" : (IsRed ? "#EF4444" : "#1E293B");
+    public string CardBgHex => IsFaceDown ? "#1E1B4B" : "#F8FAFC";
+    public string CardBorderHex => IsFaceDown ? "#FFD700" : (IsRed ? "#FCA5A5" : "#CBD5E1");
+    public string CornerText => IsFaceDown ? "★" : Rank;
+    public string CenterSuit => IsFaceDown ? "❖" : Suit;
+}
+
+public sealed record RpgUpgradeItemVm(
+    string Id,
+    string Name,
+    string Description,
+    int Level,
+    int MaxLevel,
+    double NextCostUsd,
+    string CurrentBonusText,
+    string ColorHex)
+{
+    public bool IsMaxed => Level >= MaxLevel;
+    public string LevelDisplay => $"Lv {Level} / {MaxLevel}";
+    public string ButtonLabel => IsMaxed ? "MAXED ✓" : $"Upgrade (${NextCostUsd:N0})";
+}
+
 public sealed partial class MemoryCardVm : ObservableObject
 {
     public int Index { get; init; }
@@ -223,28 +264,26 @@ public sealed partial class MainViewModel
         }
     }
 
-    // ==================== PLINKO (SYMMETRICAL 8-ROW PYRAMID + VSYNC BOUNCE PHYSICS) ====================
+    // ==================== PLINKO (SYMMETRICAL 8-ROW PYRAMID + UP TO 5 BALLS AT ONCE) ====================
     public IReadOnlyList<string> PlinkoRiskModes { get; } = ["Low", "Medium", "High"];
+    public IReadOnlyList<int> AvailablePlinkoBallCounts { get; } = [1, 2, 3, 4, 5];
     public ObservableCollection<PlinkoPegVm> PlinkoPegs { get; } = [];
     public ObservableCollection<PlinkoBucketVm> PlinkoBuckets { get; } = [];
+    public ObservableCollection<PlinkoBallVm> ActivePlinkoBalls { get; } = [];
 
     [ObservableProperty] private string _selectedPlinkoRisk = "Medium";
+    [ObservableProperty] private int _selectedPlinkoBallCount = 1;
     [ObservableProperty] private string _plinkoWagerText = "25";
-    [ObservableProperty] private double _plinkoBallX = 232;
-    [ObservableProperty] private double _plinkoBallY = 6;
-    [ObservableProperty] private bool _isPlinkoBallVisible;
     [ObservableProperty] private bool _isPlinkoDropping;
-    [ObservableProperty] private string _plinkoStatusText = "Choose risk & wager, then drop the ball through 8 symmetrical rows of pegs!";
+    [ObservableProperty] private string _plinkoStatusText = "Choose risk, wager & up to 5 balls, then drop them through 8 symmetrical rows of pegs!";
     [ObservableProperty] private string _plinkoStatusColorHex = "#64748B";
     public ObservableCollection<string> PlinkoRecentDrops { get; } = [];
 
     private readonly Stopwatch _plinkoStopwatch = new();
     private bool _isPlinkoRenderHooked;
-    private double _plinkoCurrentWager;
-    private readonly List<(double X, double Y, int PegIdx)> _plinkoWaypoints = [];
-    private int _plinkoFinalBucketIndex;
-    private int _plinkoLastBounceSegment = -1;
+    private double _plinkoWagerPerBall;
     private const double PlinkoSegmentSeconds = 0.145;
+    private static readonly string[] PlinkoBallColors = ["#FFD700", "#38E8FF", "#F472B6", "#4ADE80", "#FB923C"];
 
     private double[] GetPlinkoMultipliers() => SelectedPlinkoRisk switch
     {
@@ -298,52 +337,74 @@ public sealed partial class MainViewModel
     private void DropPlinkoBall()
     {
         if (IsPlinkoDropping) return;
-        if (!TryChargeWallet(PlinkoWagerText, out double wager, out string err))
+        if (!double.TryParse(PlinkoWagerText, out double wagerPerBall) || wagerPerBall <= 0)
         {
-            PlinkoStatusText = err;
+            PlinkoStatusText = "Enter a valid wager per ball above $0.";
             PlinkoStatusColorHex = "#EB4B4B";
             return;
+        }
+
+        int ballCount = Math.Clamp(SelectedPlinkoBallCount, 1, 5);
+        wagerPerBall = Math.Round(wagerPerBall, 2);
+        double totalWager = Math.Round(wagerPerBall * ballCount, 2);
+
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < totalWager)
+        {
+            PlinkoStatusText = $"Not enough in Wallet for {ballCount}× ${wagerPerBall:N2} (Need ${totalWager:N2}, Have ${_walletBalanceUsd:N2}).";
+            PlinkoStatusColorHex = "#EB4B4B";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+        {
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - totalWager), 2);
+            _caseTotalSpentUsd = Math.Round(_caseTotalSpentUsd + totalWager, 2);
+            RefreshCaseKpis();
         }
 
         foreach (var p in PlinkoPegs) p.IsLit = false;
         foreach (var b in PlinkoBuckets) b.IsHit = false;
 
-        _plinkoCurrentWager = wager;
-        _plinkoWaypoints.Clear();
+        _plinkoWagerPerBall = wagerPerBall;
+        ActivePlinkoBalls.Clear();
 
         const double centerX = 240.0;
         const double colGap = 44.0;
         const double rowGap = 25.0;
         const double topY = 26.0;
 
-        // Start right above the top center peg
-        _plinkoWaypoints.Add((centerX, 6.0, -1));
-        int rightCount = 0;
-
-        for (int r = 0; r < 8; r++)
+        for (int bIdx = 0; bIdx < ballCount; bIdx++)
         {
-            int dir = _caseRng.Next(2); // 0 = left, 1 = right
-            // Peg hit on row r sits at col = rightCount + 1 (since row 0 has 3 pegs: 0, 1, 2)
-            int pegStartIndex = (r * (r + 5)) / 2;
-            int pegIdx = pegStartIndex + rightCount + 1;
+            var ball = new PlinkoBallVm
+            {
+                X = centerX - 8.0,
+                Y = 0,
+                FillHex = PlinkoBallColors[bIdx % PlinkoBallColors.Length],
+                DelaySeconds = bIdx * 0.14
+            };
 
-            double pegX = centerX + ((rightCount + 1) - (r + 2) / 2.0) * colGap;
-            double pegY = topY + r * rowGap;
-            _plinkoWaypoints.Add((pegX, pegY - 10.0, pegIdx));
-            rightCount += dir;
+            ball.Waypoints.Add((centerX, 6.0, -1));
+            int rightCount = 0;
+
+            for (int r = 0; r < 8; r++)
+            {
+                int dir = _caseRng.Next(2);
+                int pegStartIndex = (r * (r + 5)) / 2;
+                int pegIdx = pegStartIndex + rightCount + 1;
+                double pegX = centerX + ((rightCount + 1) - (r + 2) / 2.0) * colGap;
+                double pegY = topY + r * rowGap;
+                ball.Waypoints.Add((pegX, pegY - 10.0, pegIdx));
+                rightCount += dir;
+            }
+
+            ball.FinalBucketIndex = Math.Clamp(rightCount, 0, 8);
+            double finalX = centerX + (ball.FinalBucketIndex - 4.0) * colGap;
+            ball.Waypoints.Add((finalX, topY + 8 * rowGap + 4.0, -1));
+            ActivePlinkoBalls.Add(ball);
         }
 
-        // Final landing inside bucket [0..8]
-        _plinkoFinalBucketIndex = Math.Clamp(rightCount, 0, 8);
-        double finalX = centerX + (_plinkoFinalBucketIndex - 4.0) * colGap;
-        _plinkoWaypoints.Add((finalX, topY + 8 * rowGap + 4.0, -1));
-
-        _plinkoLastBounceSegment = -1;
-        PlinkoBallX = centerX - 8.0;
-        PlinkoBallY = 0;
-        IsPlinkoBallVisible = true;
         IsPlinkoDropping = true;
-        PlinkoStatusText = $"Dropping ${wager:N2} ball ({SelectedPlinkoRisk} Risk)...";
+        PlinkoStatusText = $"Dropping {ballCount}× ${wagerPerBall:N2} ball(s) ({SelectedPlinkoRisk} Risk)...";
         PlinkoStatusColorHex = "#94A3B8";
 
         _plinkoStopwatch.Restart();
@@ -356,62 +417,101 @@ public sealed partial class MainViewModel
 
     private void OnPlinkoRenderFrame(object? sender, EventArgs e)
     {
-        int totalSegments = _plinkoWaypoints.Count - 1;
-        if (totalSegments <= 0)
+        if (ActivePlinkoBalls.Count == 0)
         {
             StopPlinkoRenderLoop();
+            IsPlinkoDropping = false;
             return;
         }
 
         double elapsed = _plinkoStopwatch.Elapsed.TotalSeconds;
-        double totalDuration = totalSegments * PlinkoSegmentSeconds;
-        double progress = elapsed / PlinkoSegmentSeconds;
-        int seg = Math.Min((int)Math.Floor(progress), totalSegments - 1);
-        double t = Math.Clamp(progress - seg, 0.0, 1.0);
+        bool allDone = true;
+        bool playedPegSound = false;
 
-        if (seg != _plinkoLastBounceSegment)
+        foreach (var ball in ActivePlinkoBalls)
         {
-            _plinkoLastBounceSegment = seg;
-            int pegIdx = _plinkoWaypoints[seg].PegIdx;
-            if (pegIdx >= 0 && pegIdx < PlinkoPegs.Count)
+            if (ball.Completed) continue;
+
+            double localElapsed = elapsed - ball.DelaySeconds;
+            if (localElapsed < 0)
             {
-                PlinkoPegs[pegIdx].IsLit = true;
-                _caseAudio.PlayPlinkoPeg();
+                allDone = false;
+                continue;
+            }
+
+            int totalSegments = ball.Waypoints.Count - 1;
+            double totalDuration = totalSegments * PlinkoSegmentSeconds;
+            double progress = localElapsed / PlinkoSegmentSeconds;
+            int seg = Math.Min((int)Math.Floor(progress), totalSegments - 1);
+            double t = Math.Clamp(progress - seg, 0.0, 1.0);
+
+            if (seg != ball.LastBounceSegment)
+            {
+                ball.LastBounceSegment = seg;
+                int pegIdx = ball.Waypoints[seg].PegIdx;
+                if (pegIdx >= 0 && pegIdx < PlinkoPegs.Count)
+                {
+                    PlinkoPegs[pegIdx].IsLit = true;
+                    if (!playedPegSound)
+                    {
+                        _caseAudio.PlayPlinkoPeg();
+                        playedPegSound = true;
+                    }
+                }
+            }
+
+            var from = ball.Waypoints[seg];
+            var to = ball.Waypoints[seg + 1];
+            double easeX = t * t * (3.0 - 2.0 * t);
+            double curX = from.X + (to.X - from.X) * easeX;
+            double arcHeight = seg == 0 ? 0.0 : 14.0;
+            double curY = from.Y + (to.Y - from.Y) * t - Math.Sin(Math.PI * t) * arcHeight;
+
+            ball.X = curX - 8.0;
+            ball.Y = curY - 8.0;
+
+            if (localElapsed >= totalDuration)
+            {
+                ball.Completed = true;
+                if (ball.FinalBucketIndex < PlinkoBuckets.Count)
+                    PlinkoBuckets[ball.FinalBucketIndex].IsHit = true;
+            }
+            else
+            {
+                allDone = false;
             }
         }
 
-        var from = _plinkoWaypoints[seg];
-        var to = _plinkoWaypoints[seg + 1];
-
-        // Smooth horizontal ease + realistic parabolic hop arc off every peg
-        double easeX = t * t * (3.0 - 2.0 * t);
-        double curX = from.X + (to.X - from.X) * easeX;
-        double arcHeight = seg == 0 ? 0.0 : 14.0;
-        double curY = from.Y + (to.Y - from.Y) * t - Math.Sin(Math.PI * t) * arcHeight;
-
-        PlinkoBallX = curX - 8.0;
-        PlinkoBallY = curY - 8.0;
-
-        if (elapsed >= totalDuration)
+        if (allDone)
         {
             StopPlinkoRenderLoop();
             IsPlinkoDropping = false;
             var mults = GetPlinkoMultipliers();
-            double mult = mults[_plinkoFinalBucketIndex];
-            if (_plinkoFinalBucketIndex < PlinkoBuckets.Count)
-                PlinkoBuckets[_plinkoFinalBucketIndex].IsHit = true;
+            double totalStaked = Math.Round(_plinkoWagerPerBall * ActivePlinkoBalls.Count, 2);
+            double totalPayout = 0;
+            double bestMult = 0;
+            var labels = new List<string>();
 
-            double payout = Math.Round(_plinkoCurrentWager * mult, 2);
-            if (!IsDevInfiniteMoneyActive && payout > 0)
-                _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
+            foreach (var ball in ActivePlinkoBalls)
+            {
+                double m = mults[ball.FinalBucketIndex];
+                if (m > bestMult) bestMult = m;
+                double p = Math.Round(_plinkoWagerPerBall * m * GetMinigamePayoutMultiplier(), 2);
+                totalPayout += p;
+                labels.Add($"{m:0.#}×");
+            }
 
-            bool win = mult >= 1.0;
-            PlinkoStatusText = $"Landed {mult:0.#}×! Payout: ${payout:N2} (Net {(payout - _plinkoCurrentWager >= 0 ? "+" : "-")}${Math.Abs(payout - _plinkoCurrentWager):N2})";
-            PlinkoStatusColorHex = mult >= 5.0 ? "#FFD700" : (win ? "#4ADE80" : "#F87171");
-            PlinkoRecentDrops.Insert(0, $"{mult:0.#}× → ${payout:N2}");
+            totalPayout = Math.Round(totalPayout, 2);
+            if (!IsDevInfiniteMoneyActive && totalPayout > 0)
+                _walletBalanceUsd = Math.Round(_walletBalanceUsd + totalPayout, 2);
+
+            double net = Math.Round(totalPayout - totalStaked, 2);
+            PlinkoStatusText = $"Landed [{string.Join(", ", labels)}] — Payout: ${totalPayout:N2} (Net {(net >= 0 ? "+" : "-")}${Math.Abs(net):N2})";
+            PlinkoStatusColorHex = bestMult >= 5.0 ? "#FFD700" : (net >= 0 ? "#4ADE80" : "#F87171");
+            PlinkoRecentDrops.Insert(0, $"{ActivePlinkoBalls.Count}× [{string.Join(",", labels)}] → ${totalPayout:N2}");
             while (PlinkoRecentDrops.Count > 10) PlinkoRecentDrops.RemoveAt(PlinkoRecentDrops.Count - 1);
 
-            if (mult >= 5.0) _caseAudio.PlaySlotWin();
+            if (bestMult >= 5.0 || net > 0) _caseAudio.PlaySlotWin();
             RefreshCaseKpis();
             SaveCaseSimState();
         }
@@ -427,7 +527,9 @@ public sealed partial class MainViewModel
         _plinkoStopwatch.Stop();
     }
 
-    // ==================== BLACKJACK ====================
+    // ==================== BLACKJACK (REAL VISUAL PLAYING CARDS + DEAL ANIMATION) ====================
+    public ObservableCollection<BlackjackCardVm> DealerVisualCards { get; } = [];
+    public ObservableCollection<BlackjackCardVm> PlayerVisualCards { get; } = [];
     [ObservableProperty] private string _blackjackWagerText = "50";
     [ObservableProperty] private string _dealerCardsDisplay = "—";
     [ObservableProperty] private string _playerCardsDisplay = "—";
@@ -438,21 +540,21 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _blackjackStatusText = "Set your wager and click Deal to play Blackjack (3:2 Blackjack payout)!";
     [ObservableProperty] private string _blackjackStatusColorHex = "#64748B";
 
-    private readonly List<(string Label, int Value)> _bjPlayer = [];
-    private readonly List<(string Label, int Value)> _bjDealer = [];
+    private readonly List<(string Rank, string Suit, int Value)> _bjPlayer = [];
+    private readonly List<(string Rank, string Suit, int Value)> _bjDealer = [];
     private double _bjCurrentWager;
 
-    private (string Label, int Value) DrawBlackjackCard()
+    private (string Rank, string Suit, int Value) DrawBlackjackCard()
     {
         string[] suits = ["♠", "♥", "♦", "♣"];
         string[] ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
         int rIdx = _caseRng.Next(ranks.Length);
         string suit = suits[_caseRng.Next(suits.Length)];
         int val = rIdx == 0 ? 11 : Math.Min(10, rIdx + 1);
-        return ($"{ranks[rIdx]}{suit}", val);
+        return (ranks[rIdx], suit, val);
     }
 
-    private static int ComputeBlackjackScore(List<(string Label, int Value)> hand)
+    private static int ComputeBlackjackScore(List<(string Rank, string Suit, int Value)> hand)
     {
         int sum = hand.Sum(c => c.Value);
         int aces = hand.Count(c => c.Value == 11);
@@ -466,9 +568,14 @@ public sealed partial class MainViewModel
 
     private void RefreshBlackjackDisplays(bool hideDealerHole)
     {
-        PlayerCardsDisplay = _bjPlayer.Count == 0 ? "—" : string.Join("   ", _bjPlayer.Select(c => c.Label));
+        PlayerCardsDisplay = _bjPlayer.Count == 0 ? "—" : string.Join("   ", _bjPlayer.Select(c => c.Rank + c.Suit));
         PlayerScoreText = _bjPlayer.Count == 0 ? "You: —" : $"You: {ComputeBlackjackScore(_bjPlayer)}";
 
+        PlayerVisualCards.Clear();
+        foreach (var c in _bjPlayer)
+            PlayerVisualCards.Add(new BlackjackCardVm(c.Rank, c.Suit, IsFaceDown: false));
+
+        DealerVisualCards.Clear();
         if (_bjDealer.Count == 0)
         {
             DealerCardsDisplay = "—";
@@ -476,13 +583,17 @@ public sealed partial class MainViewModel
         }
         else if (hideDealerHole && _bjDealer.Count >= 2)
         {
-            DealerCardsDisplay = $"{_bjDealer[0].Label}   🂠";
+            DealerCardsDisplay = $"{_bjDealer[0].Rank}{_bjDealer[0].Suit}   🂠";
             DealerScoreText = $"Dealer: {_bjDealer[0].Value} + ?";
+            DealerVisualCards.Add(new BlackjackCardVm(_bjDealer[0].Rank, _bjDealer[0].Suit, IsFaceDown: false));
+            DealerVisualCards.Add(new BlackjackCardVm(_bjDealer[1].Rank, _bjDealer[1].Suit, IsFaceDown: true));
         }
         else
         {
-            DealerCardsDisplay = string.Join("   ", _bjDealer.Select(c => c.Label));
+            DealerCardsDisplay = string.Join("   ", _bjDealer.Select(c => c.Rank + c.Suit));
             DealerScoreText = $"Dealer: {ComputeBlackjackScore(_bjDealer)}";
+            foreach (var c in _bjDealer)
+                DealerVisualCards.Add(new BlackjackCardVm(c.Rank, c.Suit, IsFaceDown: false));
         }
     }
 
@@ -1068,24 +1179,48 @@ public sealed partial class MainViewModel
     private readonly HashSet<string> _ownedTitleIds = new(StringComparer.OrdinalIgnoreCase) { "exile" };
     private string _myFriendCode = string.Empty;
     private readonly List<FriendProfileEntry> _friends = [];
+    private RpgUpgradeState _rpgUpgrades = new();
+    private string _friendsSyncFolderPath = string.Empty;
+    private readonly DispatcherTimer _friendsAutoSyncTimer = new() { Interval = TimeSpan.FromSeconds(25) };
 
     [ObservableProperty] private string _myFriendCodeDisplay = string.Empty;
     [ObservableProperty] private string _addFriendCodeInput = string.Empty;
-    [ObservableProperty] private string _friendsStatusText = "Copy your Share Code to send to friends, or paste theirs to compare on the Leaderboard!";
+    [ObservableProperty] private string _friendsStatusText = "Copy your Share Code or pick a shared Sync Folder (OneDrive/Dropbox/LAN) for live auto-updating Friends!";
+    [ObservableProperty] private string _friendsSyncFolderDisplay = "Local Auto-Sync (Click to set shared folder)";
     [ObservableProperty] private string _selectedLeaderboardSort = "Net Worth";
+
+    // Roguelike RPG Upgrades & Ascension Prestige (up to 10x, +0.5x permanent luck each!)
+    [ObservableProperty] private string _ascensionStatusBadge = "Ascension Prestige 0 / 10  (+0.0× Permanent Luck)";
+    [ObservableProperty] private string _ascensionButtonLabel = "ASCEND (Max all 5 upgrades first)";
+    [ObservableProperty] private bool _canAscendNow;
+    [ObservableProperty] private string _rpgUpgradeStatusText = "Buy incremental upgrades to power up your luck, sell prices, discounts & payouts. Max all 5 to Ascend (+0.5× permanent luck & exclusive title, up to 10×)!";
 
     public IReadOnlyList<string> LeaderboardSortOptions { get; } = ["Net Worth", "Wallet", "Cases Opened", "★ Golds"];
 
     public ObservableCollection<CaseRolledItem> ProfileTopTrophies { get; } = [];
     public ObservableCollection<ProfileTitleItemVm> PrestigeTitleShopItems { get; } = [];
     public ObservableCollection<LeaderboardRowVm> FriendsLeaderboard { get; } = [];
+    public ObservableCollection<RpgUpgradeItemVm> RpgUpgradeItems { get; } = [];
 
     partial void OnSelectedLeaderboardSortChanged(string value) => RefreshFriendsLeaderboard();
+
+    public double GetTotalLuckMultiplier() =>
+        Math.Round(GetActiveLuckMultiplier() + _rpgUpgrades.PermanentLuckBonus, 2);
+
+    public double GetEffectiveCaseCost(double baseCost) =>
+        baseCost <= 0 ? 0 : Math.Round(baseCost * _rpgUpgrades.CaseCostMultiplier, 2);
+
+    public double GetEffectiveSellValue(double baseVal) =>
+        Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier, 2);
+
+    public double GetMinigamePayoutMultiplier() =>
+        _rpgUpgrades.MinigamePayoutMultiplier;
 
     private void InitializeProfileAndExtraMinigames(UserProfileState? savedProfile)
     {
         _slotsTimer.Tick += OnSlotsTick;
         _luckBoostTimer.Tick += (_, _) => RefreshLuckBoostTicker();
+        _friendsAutoSyncTimer.Tick += (_, _) => SyncFriendsFolder();
         BuildPlinkoBoard();
         StartNewMemoryGame();
         RebuildFilteredUpgraderItems();
@@ -1098,10 +1233,19 @@ public sealed partial class MainViewModel
         _equippedTitleId = string.IsNullOrWhiteSpace(prof.EquippedTitleId) ? "exile" : prof.EquippedTitleId;
         LoadProfileAvatarFromPath(prof.CustomAvatarPath);
 
+        _rpgUpgrades = prof.RpgUpgrades ?? new RpgUpgradeState();
         _myFriendCode = string.IsNullOrWhiteSpace(prof.FriendCode)
             ? CaseSimulatorService.GenerateFriendCode(_caseRng)
             : prof.FriendCode;
         MyFriendCodeDisplay = _myFriendCode;
+
+        var defaultSyncDir = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "PoE2Companion", "FriendsSync");
+        _friendsSyncFolderPath = !string.IsNullOrWhiteSpace(prof.FriendsSyncFolderPath) && System.IO.Directory.Exists(prof.FriendsSyncFolderPath)
+            ? prof.FriendsSyncFolderPath
+            : defaultSyncDir;
+        FriendsSyncFolderDisplay = _friendsSyncFolderPath;
 
         _friends.Clear();
         if (prof.Friends is not null)
@@ -1115,9 +1259,12 @@ public sealed partial class MainViewModel
                 _ownedTitleIds.Add(id);
         }
 
+        RefreshRpgUpgradesUi();
         RefreshTitleShop();
         RefreshProfileTrophies();
+        SyncFriendsFolder();
         RefreshFriendsLeaderboard();
+        _friendsAutoSyncTimer.Start();
     }
 
     private UserProfileState BuildCurrentProfileState() => new(
@@ -1129,7 +1276,165 @@ public sealed partial class MainViewModel
         _ownedTitleIds.ToList(),
         ProfileCustomAvatarPath,
         _myFriendCode,
-        _friends.ToList());
+        _friends.ToList(),
+        _rpgUpgrades,
+        _friendsSyncFolderPath);
+
+    private static double ComputeUpgradeCost(double baseCost, int currentLevel, int ascensionLevel) =>
+        Math.Round(baseCost * Math.Pow(2.35, currentLevel) * (1.0 + ascensionLevel * 0.45), 0);
+
+    private void RefreshRpgUpgradesUi()
+    {
+        int asc = _rpgUpgrades.AscensionLevel;
+        RpgUpgradeItems.Clear();
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm(
+            "luck", "🍀 Lucky Clover Charm", "+12% Permanent Base Case Luck per level",
+            _rpgUpgrades.LuckLevel, RpgUpgradeState.MaxUpgradeLevel,
+            ComputeUpgradeCost(1500, _rpgUpgrades.LuckLevel, asc),
+            $"Current: +{_rpgUpgrades.LuckLevel * 12}% Luck", "#4ADE80"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm(
+            "haggler", "💰 Master Haggler", "+8% Sell Value on all unboxed items per level",
+            _rpgUpgrades.HagglerLevel, RpgUpgradeState.MaxUpgradeLevel,
+            ComputeUpgradeCost(2000, _rpgUpgrades.HagglerLevel, asc),
+            $"Current: +{_rpgUpgrades.HagglerLevel * 8}% Sell Value", "#FFD700"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm(
+            "discount", "🏷 Bulk Discount Card", "-5% Case Opening Cost per level (up to -25%)",
+            _rpgUpgrades.DiscountLevel, RpgUpgradeState.MaxUpgradeLevel,
+            ComputeUpgradeCost(3000, _rpgUpgrades.DiscountLevel, asc),
+            $"Current: -{_rpgUpgrades.DiscountLevel * 5}% Case Cost", "#38BDF8"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm(
+            "variant", "🌈 Variant Magnet", "+15% Rare & Multi-Variant Chance per level",
+            _rpgUpgrades.VariantMagnetLevel, RpgUpgradeState.MaxUpgradeLevel,
+            ComputeUpgradeCost(4000, _rpgUpgrades.VariantMagnetLevel, asc),
+            $"Current: +{_rpgUpgrades.VariantMagnetLevel * 15}% Variant Power", "#F472B6"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm(
+            "highroller", "🎰 High-Roller Edge", "+10% Minigame Payouts (Plinko/CoinFlip) per level",
+            _rpgUpgrades.HighRollerLevel, RpgUpgradeState.MaxUpgradeLevel,
+            ComputeUpgradeCost(2500, _rpgUpgrades.HighRollerLevel, asc),
+            $"Current: +{_rpgUpgrades.HighRollerLevel * 10}% Payouts", "#A855F7"));
+
+        CanAscendNow = _rpgUpgrades.CanAscend;
+        AscensionStatusBadge = $"Ascension Prestige {asc} / {RpgUpgradeState.MaxAscensionLevel}  (+{asc * 0.5:0.0}× Permanent Luck · Total Base Luck {GetTotalLuckMultiplier():0.00}×)";
+        AscensionButtonLabel = asc >= RpgUpgradeState.MaxAscensionLevel
+            ? "MAX ASCENSION X REACHED 👑"
+            : (CanAscendNow ? $"⚡ ASCEND TO PRESTIGE {asc + 1} (+0.5× Permanent Luck & Title)" : "ASCEND (Max all 5 upgrades to Lv 5 first)");
+        UpdateCaseSpinButtonLabel();
+    }
+
+    [RelayCommand]
+    private void BuyRpgUpgrade(RpgUpgradeItemVm? upg)
+    {
+        if (upg is null || upg.IsMaxed) return;
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < upg.NextCostUsd)
+        {
+            RpgUpgradeStatusText = $"Need ${upg.NextCostUsd:N0} in Wallet for {upg.Name} (Have ${_walletBalanceUsd:N2}).";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+            _walletBalanceUsd = Math.Round(_walletBalanceUsd - upg.NextCostUsd, 2);
+
+        _rpgUpgrades = upg.Id switch
+        {
+            "luck" => _rpgUpgrades with { LuckLevel = _rpgUpgrades.LuckLevel + 1 },
+            "haggler" => _rpgUpgrades with { HagglerLevel = _rpgUpgrades.HagglerLevel + 1 },
+            "discount" => _rpgUpgrades with { DiscountLevel = _rpgUpgrades.DiscountLevel + 1 },
+            "variant" => _rpgUpgrades with { VariantMagnetLevel = _rpgUpgrades.VariantMagnetLevel + 1 },
+            "highroller" => _rpgUpgrades with { HighRollerLevel = _rpgUpgrades.HighRollerLevel + 1 },
+            _ => _rpgUpgrades
+        };
+
+        RpgUpgradeStatusText = $"Upgraded {upg.Name} to Lv {upg.Level + 1}!";
+        _caseAudio.PlayPlinkoPeg();
+        RefreshRpgUpgradesUi();
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void PerformAscensionReset()
+    {
+        if (!_rpgUpgrades.CanAscend)
+        {
+            RpgUpgradeStatusText = "Max all 5 RPG upgrades to Level 5 before Ascending!";
+            return;
+        }
+
+        int nextAsc = _rpgUpgrades.AscensionLevel + 1;
+        _rpgUpgrades = new RpgUpgradeState(0, 0, 0, 0, 0, nextAsc);
+        var ascTitle = CaseSimulatorService.GetAscensionTitle(nextAsc);
+        _ownedTitleIds.Add(ascTitle.Id);
+        _equippedTitleId = ascTitle.Id;
+
+        RpgUpgradeStatusText = $"⚡ ASCENSION PRESTIGE {nextAsc} COMPLETE! Permanent +{nextAsc * 0.5:0.0}× Luck Boost & unlocked '{ascTitle.Title}'!";
+        _caseAudio.PlaySlotWin();
+        RefreshRpgUpgradesUi();
+        RefreshTitleShop();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void SelectFriendsSyncFolder()
+    {
+        var dlg = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "Choose Shared Folder (OneDrive / Dropbox / LAN) for Auto-Updating Friends"
+        };
+        if (dlg.ShowDialog() != true || string.IsNullOrWhiteSpace(dlg.FolderName))
+            return;
+
+        _friendsSyncFolderPath = dlg.FolderName;
+        FriendsSyncFolderDisplay = _friendsSyncFolderPath;
+        SyncFriendsFolder();
+        SaveCaseSimState();
+        FriendsStatusText = $"Auto-Sync folder linked! Friends sharing this folder will update automatically every 25s.";
+    }
+
+    private void SyncFriendsFolder()
+    {
+        if (string.IsNullOrWhiteSpace(_friendsSyncFolderPath) || string.IsNullOrWhiteSpace(_myFriendCode))
+            return;
+
+        try
+        {
+            System.IO.Directory.CreateDirectory(_friendsSyncFolderPath);
+            var self = BuildSelfFriendEntry();
+            var selfFile = System.IO.Path.Combine(_friendsSyncFolderPath, $"{_myFriendCode}.json");
+            var opts = new System.Text.Json.JsonSerializerOptions { WriteIndented = false, PropertyNameCaseInsensitive = true };
+            System.IO.File.WriteAllText(selfFile, System.Text.Json.JsonSerializer.Serialize(self, opts));
+
+            bool changed = false;
+            foreach (var file in System.IO.Directory.GetFiles(_friendsSyncFolderPath, "EXILE-*.json"))
+            {
+                try
+                {
+                    var entry = System.Text.Json.JsonSerializer.Deserialize<FriendProfileEntry>(System.IO.File.ReadAllText(file), opts);
+                    if (entry is null || string.IsNullOrWhiteSpace(entry.FriendCode)) continue;
+                    if (entry.FriendCode.Equals(_myFriendCode, StringComparison.OrdinalIgnoreCase)) continue;
+
+                    int idx = _friends.FindIndex(f => f.FriendCode.Equals(entry.FriendCode, StringComparison.OrdinalIgnoreCase));
+                    if (idx >= 0)
+                    {
+                        if (entry.UpdatedAtUtc > _friends[idx].UpdatedAtUtc || Math.Abs(entry.NetWorthUsd - _friends[idx].NetWorthUsd) > 0.01)
+                        {
+                            _friends[idx] = entry;
+                            changed = true;
+                        }
+                    }
+                    else
+                    {
+                        _friends.Add(entry);
+                        changed = true;
+                    }
+                }
+                catch { }
+            }
+
+            if (changed)
+                RefreshFriendsLeaderboard();
+        }
+        catch { }
+    }
 
     private FriendProfileEntry BuildSelfFriendEntry()
     {
@@ -1347,14 +1652,20 @@ public sealed partial class MainViewModel
     private void RefreshTitleShop()
     {
         PrestigeTitleShopItems.Clear();
-        var equippedDef = CaseSimulatorService.AllPrestigeTitles.FirstOrDefault(t => t.Id == _equippedTitleId)
-            ?? CaseSimulatorService.AllPrestigeTitles[0];
+
+        var allTitles = new List<ProfileTitleDefinition>(CaseSimulatorService.AllPrestigeTitles);
+        for (int a = 1; a <= _rpgUpgrades.AscensionLevel; a++)
+            allTitles.Add(CaseSimulatorService.GetAscensionTitle(a));
+
+        var equippedDef = allTitles.FirstOrDefault(t => t.Id.Equals(_equippedTitleId, StringComparison.OrdinalIgnoreCase))
+            ?? allTitles[0];
         EquippedTitleDisplay = equippedDef.Title;
         EquippedTitleColorHex = equippedDef.ColorHex;
-        IsMetaBreakTitleEquipped = equippedDef.Id.Equals("metabreaker", StringComparison.OrdinalIgnoreCase);
-        IsPrestigeTitleEquipped = equippedDef.PriceUsd >= 1_000_000;
+        IsMetaBreakTitleEquipped = equippedDef.Id.Equals("metabreaker", StringComparison.OrdinalIgnoreCase)
+            || equippedDef.Id.Equals("asc_10", StringComparison.OrdinalIgnoreCase);
+        IsPrestigeTitleEquipped = equippedDef.PriceUsd >= 1_000_000 || equippedDef.Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase);
 
-        foreach (var t in CaseSimulatorService.AllPrestigeTitles)
+        foreach (var t in allTitles)
         {
             bool owned = _ownedTitleIds.Contains(t.Id);
             bool equipped = t.Id.Equals(_equippedTitleId, StringComparison.OrdinalIgnoreCase);

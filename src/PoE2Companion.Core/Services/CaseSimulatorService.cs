@@ -20,7 +20,18 @@ public sealed class CaseSimulatorService
     public const double ProbRestricted = 0.1350; // 13.50% (1 in 7.4)
     // Remaining 83.44% = Mil-Spec
 
-    public static IReadOnlyList<CaseDefinition> AllCases { get; } = BuildCases();
+    public static IReadOnlyList<CaseDefinition> AllCases { get; } = CaseCatalogExpansion.BuildExpandedCases(BuildCases());
+
+    public static IReadOnlyList<(string Badge, string MultText, string OddsText, string ColorHex)> VariantCatalogDisplay { get; } =
+    [
+        ("✦ GLITTER", "1.8×", "2.90%", "#FDA4AF"),
+        ("✨ SHINY", "2.4×", "1.85%", "#38BDF8"),
+        ("🥈 FOIL", "3.2×", "1.15%", "#E2E8F0"),
+        ("🦪 PEARL", "4.2×", "0.70%", "#C4B5FD"),
+        ("🧊 BLACK ICE", "5.0×", "0.52%", "#38E8FF"),
+        ("🌈 HOLO", "6.0×", "0.38%", "#F472B6"),
+        ("⚡ METABREAK", "18.0×", "0.04%", "#FF1E56")
+    ];
 
     private static readonly JsonSerializerOptions StateJsonOptions = new()
     {
@@ -101,9 +112,10 @@ public sealed class CaseSimulatorService
         return CaseItemRarity.MilSpec;
     }
 
-    // Rare Variant probabilities (tightened; multi-variant stacking possible!)
-    public const double ProbMetaBreak = 0.0009;   // 0.09% (1 in 1,111) — 15.0x value
+    // Rare Variant probabilities (Black Ice added; MetaBreak made ultra-rare 0.04% = 1 in 2,500!)
+    public const double ProbMetaBreak = 0.0004;   // 0.04% (1 in 2,500) — 18.0x value
     public const double ProbHolographic = 0.0038; // 0.38% (1 in 263)   — 6.0x value
+    public const double ProbBlackIce = 0.0052;    // 0.52% (1 in 192)   — 5.0x value
     public const double ProbPearlescent = 0.0070; // 0.70% (1 in 143)   — 4.2x value
     public const double ProbFoil = 0.0115;        // 1.15% (1 in 87)    — 3.2x value
     public const double ProbShiny = 0.0185;       // 1.85% (1 in 54)    — 2.4x value
@@ -111,21 +123,37 @@ public sealed class CaseSimulatorService
 
     public static IReadOnlyList<ProfileTitleDefinition> AllPrestigeTitles { get; } =
     [
-        new("exile", "Exile", 0, "#94A3B8", "Starter title for every Wraeclast wanderer."),
-        new("flipper", "Currency Flipper", 2_500, "#4ADE80", "Knows every Chaos-to-Divine ratio by heart."),
-        new("high_roller", "Vaal High Roller", 15_000, "#60A5FA", "Never backs down from a double-or-nothing."),
-        new("mirror_hunter", "Mirror Hunter", 75_000, "#C084FC", "Relentlessly hunting the elusive Mirror of Kalandra."),
-        new("supercar_tycoon", "Supercar Collector", 250_000, "#F59E0B", "Garages filled with Bugattis and Koenigseggs."),
-        new("wraeclast_baron", "Wraeclast Tycoon", 1_000_000, "#F97316", "Controls the entire league economy."),
-        new("holo_overlord", "Holographic Overlord", 5_000_000, "#F472B6", "Commands the prismatic neon spectrum."),
-        new("mirror_sovereign", "👑 Sovereign of the Mirror 👑", 100_000_000, "#FFD700", "The pinnacle of Wraeclast wealth and prestige."),
-        new("metabreaker", "⚡ METABREAKER ⚡", 250_000_000, "#FF1E56", "THE ULTIMATE TITLE — Reality-shattering animated wings, chromatic aura & apex prestige.")
+        new("exile", "⚔ Exile of Wraeclast", 0, "#94A3B8", "Starter title for every wanderer stepping onto the beach."),
+        new("flipper", "💎 Divine Syndicate Broker 💎", 2_500, "#4ADE80", "Controls the Chaos-to-Divine spread across every league."),
+        new("high_roller", "🔥 Vaal Double-Corruptor 🔥", 15_000, "#60A5FA", "Slams Vaal Orbs on Mirrors without flinching."),
+        new("black_ice_king", "🧊 GLACIER BLACK ICE LORD 🧊", 50_000, "#38E8FF", "Forged in permafrost — commands the crystalline Black Ice aura."),
+        new("mirror_hunter", "🪞 PHANTOM MIRROR HARVESTER 🪞", 125_000, "#C084FC", "Haunts every reliquary until the Mirror of Kalandra drops."),
+        new("supercar_tycoon", "🏎 APEX HYPERCAR EMPEROR 🏎", 350_000, "#F59E0B", "Private underground hangar filled with Bugattis & Koenigseggs."),
+        new("wraeclast_baron", "👑 CELESTIAL ATLAS TYCOON 👑", 1_500_000, "#F97316", "Owns the entire economy — glowing solar flare aura."),
+        new("holo_overlord", "🌈 PRISMATIC HOLO OVERLORD 🌈", 7_500_000, "#F472B6", "Radiates hyper-saturated holographic neon spectrum energy."),
+        new("mirror_sovereign", "👑✨ SOVEREIGN OF THE ETERNAL MIRROR ✨👑", 100_000_000, "#FFD700", "Divine gilded crown aura — pinnacle of Wraeclast wealth."),
+        new("metabreaker", "⚡🔥 METABREAKER: REALITY SHATTERER 🔥⚡", 250_000_000, "#FF1E56", "THE ULTIMATE TITLE — Animated crimson & cyan wings, chromatic overload & apex prestige!")
     ];
+
+    public static ProfileTitleDefinition GetAscensionTitle(int ascensionLevel) => ascensionLevel switch
+    {
+        <= 1 => new("asc_1", "✦ Ascendant I — Awakened ✦", 0, "#38BDF8", "Unlocked by completing Ascension Prestige #1 (+0.5× permanent luck)."),
+        2 => new("asc_2", "✦ Ascendant II — Riftwalker ✦", 0, "#60A5FA", "Unlocked by completing Ascension Prestige #2 (+1.0× permanent luck)."),
+        3 => new("asc_3", "✦ Ascendant III — Voidbreaker ✦", 0, "#A855F7", "Unlocked by completing Ascension Prestige #3 (+1.5× permanent luck)."),
+        4 => new("asc_4", "✦ Ascendant IV — Starforged ✦", 0, "#C084FC", "Unlocked by completing Ascension Prestige #4 (+2.0× permanent luck)."),
+        5 => new("asc_5", "🔥 Ascendant V — Eclipse Sovereign 🔥", 0, "#F97316", "Unlocked by completing Ascension Prestige #5 (+2.5× permanent luck)."),
+        6 => new("asc_6", "🧊 Ascendant VI — Absolute Zero 🧊", 0, "#38E8FF", "Unlocked by completing Ascension Prestige #6 (+3.0× permanent luck)."),
+        7 => new("asc_7", "🌈 Ascendant VII — Astral Architect 🌈", 0, "#F472B6", "Unlocked by completing Ascension Prestige #7 (+3.5× permanent luck)."),
+        8 => new("asc_8", "👑 Ascendant VIII — Eternal Arbiter 👑", 0, "#FACC15", "Unlocked by completing Ascension Prestige #8 (+4.0× permanent luck)."),
+        9 => new("asc_9", "⚡ Ascendant IX — Reality Weaver ⚡", 0, "#FB7185", "Unlocked by completing Ascension Prestige #9 (+4.5× permanent luck)."),
+        _ => new("asc_10", "⚡👑 ASCENDED GOD X — OMNIPOTENT 👑⚡", 0, "#FF1E56", "MAX ASCENSION PRESTIGE X (+5.0× permanent luck & cosmic wing aura!).")
+    };
 
     public static double GetVariantMultiplier(CaseItemVariant variant) => variant switch
     {
-        CaseItemVariant.MetaBreak => 15.0,
+        CaseItemVariant.MetaBreak => 18.0,
         CaseItemVariant.Holographic => 6.0,
+        CaseItemVariant.BlackIce => 5.0,
         CaseItemVariant.Pearlescent => 4.2,
         CaseItemVariant.Foil => 3.2,
         CaseItemVariant.Shiny => 2.4,
@@ -135,12 +163,14 @@ public sealed class CaseSimulatorService
 
     public CaseItemVariant RollVariant(Random rng, double luckMultiplier = 1.0)
     {
-        double mult = Math.Clamp(luckMultiplier, 1.0, 4.0);
+        double mult = Math.Clamp(luckMultiplier, 1.0, 8.0);
         double r = rng.NextDouble();
         double acc = ProbMetaBreak * mult;
         if (r < acc) return CaseItemVariant.MetaBreak;
         acc += ProbHolographic * mult;
         if (r < acc) return CaseItemVariant.Holographic;
+        acc += ProbBlackIce * mult;
+        if (r < acc) return CaseItemVariant.BlackIce;
         acc += ProbPearlescent * mult;
         if (r < acc) return CaseItemVariant.Pearlescent;
         acc += ProbFoil * mult;
@@ -191,12 +221,13 @@ public sealed class CaseSimulatorService
     {
         var pool = new[]
         {
-            (CaseItemVariant.Glitter, 35.0),
-            (CaseItemVariant.Shiny, 26.0),
-            (CaseItemVariant.Foil, 18.0),
+            (CaseItemVariant.Glitter, 32.0),
+            (CaseItemVariant.Shiny, 24.0),
+            (CaseItemVariant.Foil, 17.0),
             (CaseItemVariant.Pearlescent, 11.0),
-            (CaseItemVariant.Holographic, 7.5),
-            (CaseItemVariant.MetaBreak, 2.5)
+            (CaseItemVariant.BlackIce, 8.5),
+            (CaseItemVariant.Holographic, 6.0),
+            (CaseItemVariant.MetaBreak, 1.5)
         }.Where(x => !exclude.Contains(x.Item1)).ToList();
 
         if (pool.Count == 0) return CaseItemVariant.Normal;

@@ -884,8 +884,8 @@ public sealed class CoreAndDataTests
             if (r == CaseItemRarity.ExceedinglyRare) golds++;
         }
 
-        Assert.InRange(blues, 7600, 8400); // ~79.92%
-        Assert.InRange(golds, 8, 60);      // ~0.26% (expected ~26)
+        Assert.InRange(blues, 8000, 8700); // ~83.44%
+        Assert.InRange(golds, 4, 45);      // ~0.18% (expected ~18)
 
         // Verify free Minecraft Loot Chest never exceeds $500 max item value
         var mcCase = CaseSimulatorService.AllCases.Single(c => c.Id == "minecraft_free");

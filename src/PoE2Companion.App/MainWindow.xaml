@@ -70,6 +70,18 @@
                 <!-- Exploding Celebration Sparkles -->
                 <Canvas x:Name="GoldSparkCanvas" IsHitTestVisible="False" ClipToBounds="True"/>
 
+                <!-- Unique METABREAK Reality-Shatter Geometric Shard Layer -->
+                <Grid x:Name="MetaBreakShardLayer" Visibility="Collapsed" IsHitTestVisible="False">
+                    <Polygon Points="0,0 420,90 120,260" Fill="#44FF1E56" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                    <Polygon Points="0,0 320,210 70,380" Fill="#3300F5FF" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                    <Polygon Points="420,0 0,110 310,270" Fill="#4400F5FF" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                    <Polygon Points="360,0 80,230 340,360" Fill="#38FF1E56" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                    <Polygon Points="0,300 440,210 150,0" Fill="#3800F5FF" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
+                    <Polygon Points="440,300 0,200 280,0" Fill="#44FF1E56" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                    <Ellipse Width="640" Height="640" Stroke="#88FF1E56" StrokeThickness="4" StrokeDashArray="16 8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Ellipse Width="540" Height="540" Stroke="#8800F5FF" StrokeThickness="3" StrokeDashArray="8 12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+
                 <!-- Expanding Dual Radial Shockwave Rings -->
                 <Ellipse x:Name="GoldShockwaveRing"
                          Width="220" Height="220"
@@ -354,6 +366,22 @@
                     <ComboBox ItemsSource="{Binding AvailableThemes}" SelectedItem="{Binding SelectedTheme}" Margin="0,0,0,12"/>
 
                     <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,0,0,12"/>
+
+                    <!-- Kevin MacLeod 7-Song Royalty-Free Music Player -->
+                    <Border Background="{DynamicResource SidebarCardBg}" BorderBrush="{DynamicResource SidebarCardBorder}" BorderThickness="1" CornerRadius="8" Padding="9,8" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="MUSIC PLAYER (KEVIN MACLEOD)" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,4"/>
+                            <TextBlock Text="{Binding CurrentMusicTrackDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" Margin="0,0,0,6"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Content="{Binding MusicToggleLabel}" Command="{Binding ToggleMusicCommand}" Padding="6,3.5" FontSize="10.5" Margin="0,0,5,0"/>
+                                <Button Grid.Column="1" Content="⏭" Command="{Binding NextMusicTrackCommand}" Padding="8,3.5" FontSize="10.5" ToolTip="Next Kevin MacLeod track"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
 
                     <TextBlock Text="ACTIONS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="2,0,0,7"/>
                     <Button Content="Hide to Game" Click="HideToGame_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,0,7"/>
@@ -2313,12 +2341,9 @@
                                                                                     Margin="0,0,6,0"
                                                                                     Background="{Binding CardBackgroundHex}"
                                                                                     BorderBrush="{Binding CardBorderHex}"
-                                                                                    BorderThickness="1.5"
+                                                                                    BorderThickness="1.8"
                                                                                     CornerRadius="6"
                                                                                     ClipToBounds="True">
-                                                                                <Border.CacheMode>
-                                                                                    <BitmapCache EnableClearType="False" RenderAtScale="1" SnapsToDevicePixels="False"/>
-                                                                                </Border.CacheMode>
                                                                                 <DockPanel>
                                                                                     <Border DockPanel.Dock="Bottom" Height="5" Background="{Binding RarityColorHex}"/>
                                                                                     <Grid Margin="5,3">
@@ -2327,10 +2352,41 @@
                                                                                             <RowDefinition Height="Auto"/>
                                                                                         </Grid.RowDefinitions>
 
-                                                                                        <!-- Variant glow halo (zero-clock GPU visual, no Storyboard leak!) -->
-                                                                                        <Ellipse Grid.Row="0" Width="56" Height="56" Fill="{Binding CardBorderHex}" Opacity="0.24"
-                                                                                                 HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                                                 Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}"/>
+                                                                                        <!-- Animated VSync Variant Glow & Metallic Shimmer Sweep (Zero Storyboard Leaks!) -->
+                                                                                        <Grid Grid.RowSpan="2" Margin="-5,-3" IsHitTestVisible="False"
+                                                                                              Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}">
+                                                                                            <Border BorderBrush="{Binding CardBorderHex}" BorderThickness="2" CornerRadius="5"
+                                                                                                    Opacity="{Binding DataContext.VariantShimmerOpacity, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                                                            <Rectangle Opacity="{Binding DataContext.VariantShimmerOpacity, RelativeSource={RelativeSource AncestorType=Window}}">
+                                                                                                <Rectangle.Fill>
+                                                                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                                                        <GradientStop Color="#00FFFFFF" Offset="0.0"/>
+                                                                                                        <GradientStop Color="#AAFFFFFF" Offset="0.48"/>
+                                                                                                        <GradientStop Color="#00FFFFFF" Offset="0.72"/>
+                                                                                                    </LinearGradientBrush>
+                                                                                                </Rectangle.Fill>
+                                                                                            </Rectangle>
+                                                                                            <Ellipse Width="64" Height="64" Fill="{Binding CardBorderHex}"
+                                                                                                     Opacity="{Binding DataContext.VariantShimmerOpacity, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                                                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                                        </Grid>
+
+                                                                                        <!-- Dedicated Black Ice Crystalline Frost Shard Overlay -->
+                                                                                        <Grid Grid.RowSpan="2" Margin="-5,-3" IsHitTestVisible="False"
+                                                                                              Visibility="{Binding IsBlackIce, Converter={StaticResource BoolToVis}}">
+                                                                                            <Rectangle>
+                                                                                                <Rectangle.Fill>
+                                                                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                                                        <GradientStop Color="#55BAF5FF" Offset="0.0"/>
+                                                                                                        <GradientStop Color="#3838E8FF" Offset="0.45"/>
+                                                                                                        <GradientStop Color="#66073B5E" Offset="1.0"/>
+                                                                                                    </LinearGradientBrush>
+                                                                                                </Rectangle.Fill>
+                                                                                            </Rectangle>
+                                                                                            <Polygon Points="0,0 44,12 18,48" Fill="#44FFFFFF" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                                                                            <Polygon Points="130,0 82,22 114,54" Fill="#4438E8FF" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                                                                                            <Polygon Points="10,95 62,62 96,108" Fill="#33E0F2FE" HorizontalAlignment="Center" VerticalAlignment="Bottom"/>
+                                                                                        </Grid>
 
                                                                                         <Image Grid.Row="0"
                                                                                                Source="{Binding ImageUrl, Converter={StaticResource CachedImg}}"
@@ -2340,6 +2396,13 @@
                                                                                                HorizontalAlignment="Center"
                                                                                                VerticalAlignment="Center"
                                                                                                Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"/>
+
+                                                                                        <TextBlock Grid.Row="0"
+                                                                                                   Text="{Binding FallbackEmblem}"
+                                                                                                   FontSize="26"
+                                                                                                   HorizontalAlignment="Center"
+                                                                                                   VerticalAlignment="Center"
+                                                                                                   Visibility="{Binding NeedsFallbackEmblem, Converter={StaticResource BoolToVis}}"/>
 
                                                                                         <TextBlock Grid.Row="0"
                                                                                                    Text="★"
@@ -2458,9 +2521,34 @@
                                     </StackPanel>
                                 </Border>
 
-                                <!-- Right: Selected Case Contents -->
+                                <!-- Right: Selected Case Contents + Possible Variants Showcase -->
                                 <Border Grid.Column="1" Style="{StaticResource CardBorder}" Padding="13,11" Margin="6,0,0,0" VerticalAlignment="Top">
                                     <StackPanel>
+                                        <!-- Possible Variants Box at top of Case Contents -->
+                                        <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="7" Padding="9,7" Margin="0,0,0,10">
+                                            <StackPanel>
+                                                <TextBlock Text="POSSIBLE VARIANTS (STACKABLE!)" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,5"/>
+                                                <ItemsControl ItemsSource="{Binding PossibleVariants}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel Orientation="Horizontal"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="#141824" BorderBrush="{Binding ColorHex}" BorderThickness="1.2" CornerRadius="5" Padding="6,2.5" Margin="0,0,5,5">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <TextBlock Text="{Binding Badge}" FontSize="9.5" FontWeight="Bold" Foreground="{Binding ColorHex}" Margin="0,0,4,0"/>
+                                                                    <TextBlock Text="{Binding MultText}" FontSize="9" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,4,0"/>
+                                                                    <TextBlock Text="{Binding OddsText}" FontSize="8.5" Foreground="{DynamicResource TextMuted}"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+
                                         <TextBlock Text="Case Contents" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,2"/>
                                         <TextBlock Text="{Binding SelectedCase.Subtitle}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                         <ItemsControl ItemsSource="{Binding SelectedCaseContents}">
@@ -2593,27 +2681,43 @@
                                     <Button Content="All-In" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,0,4"/>
                                 </WrapPanel>
 
-                                <WrapPanel Margin="0,0,0,12">
+                                <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
+                                    <TextBlock Text="Coins (1-5):" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                    <ComboBox ItemsSource="{Binding AvailableCoinFlipCounts}" SelectedItem="{Binding SelectedCoinFlipCount}" Width="62" Margin="0,0,12,4"/>
                                     <Button Content="Call Heads — Divine (2×)" Command="{Binding PlayCoinFlipCommand}" CommandParameter="Heads" Style="{StaticResource PrimaryButton}" Padding="18,9" FontSize="13" FontWeight="Bold" Margin="0,0,10,4"/>
                                     <Button Content="Call Tails — Chaos (2×)" Command="{Binding PlayCoinFlipCommand}" CommandParameter="Tails" Padding="18,9" FontSize="13" FontWeight="Bold" Margin="0,0,0,4"/>
                                 </WrapPanel>
 
-                                <!-- Animated 3D-Spinning Coin Stage -->
-                                <Border Background="#0B0D13" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Height="156" Margin="0,0,0,12">
-                                    <Border Width="94" Height="94" CornerRadius="47"
-                                            Background="{DynamicResource CraftSubPanelBg}"
-                                            BorderBrush="{Binding CoinFlipFaceColorHex}"
-                                            BorderThickness="4"
-                                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                                            RenderTransformOrigin="0.5,0.5">
-                                        <Border.RenderTransform>
-                                            <TransformGroup>
-                                                <ScaleTransform ScaleX="{Binding CoinFlipScaleX}" ScaleY="1"/>
-                                                <TranslateTransform Y="{Binding CoinFlipOffsetY}"/>
-                                            </TransformGroup>
-                                        </Border.RenderTransform>
-                                        <TextBlock Text="{Binding CoinFlipFaceText}" FontSize="16" FontWeight="Bold" Foreground="{Binding CoinFlipFaceColorHex}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
+                                <!-- Animated Multi-Coin 3D-Spinning Stage (Up to 5 Coins Simultaneously!) -->
+                                <Border Background="#0B0D13" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" MinHeight="168" Padding="10,16" Margin="0,0,0,12">
+                                    <ItemsControl ItemsSource="{Binding CoinFlipCoins}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="10,4" HorizontalAlignment="Center">
+                                                    <Border Width="86" Height="86" CornerRadius="43"
+                                                            Background="{DynamicResource CraftSubPanelBg}"
+                                                            BorderBrush="{Binding FaceColorHex}"
+                                                            BorderThickness="3.5"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                            RenderTransformOrigin="0.5,0.5">
+                                                        <Border.RenderTransform>
+                                                            <TransformGroup>
+                                                                <ScaleTransform ScaleX="{Binding ScaleX}" ScaleY="1"/>
+                                                                <TranslateTransform Y="{Binding OffsetY}"/>
+                                                            </TransformGroup>
+                                                        </Border.RenderTransform>
+                                                        <TextBlock Text="{Binding FaceText}" FontSize="14" FontWeight="Bold" Foreground="{Binding FaceColorHex}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding ResultBadge}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding FaceColorHex}" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </Border>
 
                                 <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding CoinFlipResultColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="14,10">
@@ -2630,11 +2734,13 @@
                                 <TextBlock Text="Drop a ball through 8 rows of pegs into edge multiplier buckets up to 25×!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,10"/>
 
                                 <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
-                                    <TextBlock Text="Wager ($):" VerticalAlignment="Center" Margin="0,0,6,4"/>
-                                    <TextBox Text="{Binding PlinkoWagerText, UpdateSourceTrigger=PropertyChanged}" Width="95" Margin="0,0,12,4"/>
+                                    <TextBlock Text="Wager/Ball ($):" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                    <TextBox Text="{Binding PlinkoWagerText, UpdateSourceTrigger=PropertyChanged}" Width="88" Margin="0,0,10,4"/>
+                                    <TextBlock Text="Balls (1-5):" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                    <ComboBox ItemsSource="{Binding AvailablePlinkoBallCounts}" SelectedItem="{Binding SelectedPlinkoBallCount}" Width="60" Margin="0,0,10,4"/>
                                     <TextBlock Text="Risk:" VerticalAlignment="Center" Margin="0,0,6,4"/>
-                                    <ComboBox ItemsSource="{Binding PlinkoRiskModes}" SelectedItem="{Binding SelectedPlinkoRisk}" Width="105" Margin="0,0,12,4"/>
-                                    <Button Content="Drop Ball" Command="{Binding DropPlinkoBallCommand}" Style="{StaticResource PrimaryButton}" Padding="18,6" FontWeight="Bold" Margin="0,0,0,4"/>
+                                    <ComboBox ItemsSource="{Binding PlinkoRiskModes}" SelectedItem="{Binding SelectedPlinkoRisk}" Width="100" Margin="0,0,10,4"/>
+                                    <Button Content="Drop Balls" Command="{Binding DropPlinkoBallCommand}" Style="{StaticResource PrimaryButton}" Padding="18,6" FontWeight="Bold" Margin="0,0,0,4"/>
                                 </WrapPanel>
 
                                 <Border Background="#0B0D13" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1.5" CornerRadius="8" Padding="12" Margin="0,0,0,10">
@@ -2671,12 +2777,25 @@
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
 
-                                            <!-- Smooth VSync Parabolic Bouncing Ball -->
-                                            <Canvas Width="480" Height="235" IsHitTestVisible="False">
-                                                <Ellipse Width="16" Height="16" Fill="#FFD700" Stroke="#FFFFFF" StrokeThickness="1.5"
-                                                         Canvas.Left="{Binding PlinkoBallX}" Canvas.Top="{Binding PlinkoBallY}"
-                                                         Visibility="{Binding IsPlinkoBallVisible, Converter={StaticResource BoolToVis}}"/>
-                                            </Canvas>
+                                            <!-- Up to 5 Independent Smooth VSync Parabolic Bouncing Balls -->
+                                            <ItemsControl ItemsSource="{Binding ActivePlinkoBalls}" IsHitTestVisible="False">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <Canvas Width="480" Height="235"/>
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemContainerStyle>
+                                                    <Style TargetType="ContentPresenter">
+                                                        <Setter Property="Canvas.Left" Value="{Binding X}"/>
+                                                        <Setter Property="Canvas.Top" Value="{Binding Y}"/>
+                                                    </Style>
+                                                </ItemsControl.ItemContainerStyle>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Ellipse Width="16" Height="16" Fill="{Binding FillHex}" Stroke="#FFFFFF" StrokeThickness="1.5"/>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
                                         </Grid>
 
                                         <!-- 9 Aligned Multiplier Buckets -->
@@ -2736,16 +2855,46 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Grid.Column="0" Background="#0D1912" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,6,0">
+                                    <Border Grid.Column="0" Background="#0D1912" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1.5" CornerRadius="10" Padding="14,12" Margin="0,0,6,0" MinHeight="152">
                                         <StackPanel>
-                                            <TextBlock Text="{Binding DealerScoreText}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,6"/>
-                                            <TextBlock Text="{Binding DealerCardsDisplay}" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding DealerScoreText}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}" Margin="0,0,0,10"/>
+                                            <ItemsControl ItemsSource="{Binding DealerVisualCards}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Width="64" Height="92" Background="{Binding CardBgHex}" BorderBrush="{Binding CardBorderHex}" BorderThickness="2" CornerRadius="7" Margin="0,0,8,6" Padding="6,4">
+                                                            <Grid>
+                                                                <TextBlock Text="{Binding CornerText}" FontSize="13" FontWeight="Bold" Foreground="{Binding TextColorHex}" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                                                <TextBlock Text="{Binding CenterSuit}" FontSize="28" Foreground="{Binding TextColorHex}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding CornerText}" FontSize="13" FontWeight="Bold" Foreground="{Binding TextColorHex}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
                                         </StackPanel>
                                     </Border>
-                                    <Border Grid.Column="1" Background="#0D1912" BorderBrush="{DynamicResource AccentGold}" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="6,0,0,0">
+                                    <Border Grid.Column="1" Background="#0D1912" BorderBrush="{DynamicResource AccentGold}" BorderThickness="1.5" CornerRadius="10" Padding="14,12" Margin="6,0,0,0" MinHeight="152">
                                         <StackPanel>
-                                            <TextBlock Text="{Binding PlayerScoreText}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource SuccessGreen}" Margin="0,0,0,6"/>
-                                            <TextBlock Text="{Binding PlayerCardsDisplay}" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding PlayerScoreText}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource SuccessGreen}" Margin="0,0,0,10"/>
+                                            <ItemsControl ItemsSource="{Binding PlayerVisualCards}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Width="64" Height="92" Background="{Binding CardBgHex}" BorderBrush="{Binding CardBorderHex}" BorderThickness="2" CornerRadius="7" Margin="0,0,8,6" Padding="6,4">
+                                                            <Grid>
+                                                                <TextBlock Text="{Binding CornerText}" FontSize="13" FontWeight="Bold" Foreground="{Binding TextColorHex}" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                                                <TextBlock Text="{Binding CenterSuit}" FontSize="28" Foreground="{Binding TextColorHex}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding CornerText}" FontSize="13" FontWeight="Bold" Foreground="{Binding TextColorHex}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
                                         </StackPanel>
                                     </Border>
                                 </Grid>
@@ -3167,17 +3316,57 @@
                             </Border>
                         </Grid>
 
-                        <!-- Friends, Friend Codes & Live Friends Leaderboard -->
+                        <!-- Roguelike RPG Upgrades & 10x Ascension Prestige -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,12,0,0">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Content="{Binding AscensionButtonLabel}" Command="{Binding PerformAscensionResetCommand}"
+                                            Style="{StaticResource PrimaryButton}" Padding="14,6" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <StackPanel>
+                                        <TextBlock Text="RPG Upgrades &amp; Ascension Prestige (Up to 10×)" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
+                                        <TextBlock Text="{Binding AscensionStatusBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="#38E8FF" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <ItemsControl ItemsSource="{Binding RpgUpgradeItems}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Width="212" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding ColorHex}" BorderThickness="1.5" CornerRadius="8" Padding="11,9" Margin="0,0,8,8">
+                                                <StackPanel>
+                                                    <DockPanel Margin="0,0,0,3">
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding LevelDisplay}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding ColorHex}"/>
+                                                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                                    </DockPanel>
+                                                    <TextBlock Text="{Binding Description}" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,5"/>
+                                                    <TextBlock Text="{Binding CurrentBonusText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SuccessGreen}" Margin="0,0,0,7"/>
+                                                    <Button Content="{Binding ButtonLabel}" Command="{Binding DataContext.BuyRpgUpgradeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}" Padding="8,4" FontSize="11" FontWeight="Bold"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="{Binding RpgUpgradeStatusText}" FontSize="11" Foreground="{DynamicResource AccentLavender}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Friends, Friend Codes & Live Auto-Sync Friends Leaderboard -->
                         <Border Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,12,0,0">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="Auto-Sync Folder..." Command="{Binding SelectFriendsSyncFolderCommand}" Padding="10,4" FontSize="11" Margin="0,0,8,0"
+                                                ToolTip="Link a shared OneDrive / Dropbox / LAN folder so friends' stats auto-update every 25s"/>
                                         <TextBlock Text="Sort:" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                         <ComboBox ItemsSource="{Binding LeaderboardSortOptions}" SelectedItem="{Binding SelectedLeaderboardSort}" Width="130"/>
                                     </StackPanel>
                                     <StackPanel>
-                                        <TextBlock Text="Friends &amp; Leaderboard" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
-                                        <TextBlock Text="Share your Friend Code with friends and paste theirs to compete on Net Worth, Wallet, Cases &amp; Golds!" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                        <TextBlock Text="Friends &amp; Live Auto-Updating Leaderboard" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
+                                        <TextBlock Text="Auto-syncs every 25s via shared folder (OneDrive/Dropbox/LAN) OR instant Share Codes!" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
 
@@ -3304,6 +3493,7 @@
                                                     <Button Content="Shiny ✨" Command="{Binding PreviewShinyDropAnimationCommand}" Padding="10,4" FontSize="11" Margin="0,0,5,5"/>
                                                     <Button Content="Foil 🥈" Command="{Binding PreviewFoilDropAnimationCommand}" Padding="10,4" FontSize="11" Margin="0,0,5,5"/>
                                                     <Button Content="Pearlescent 🦪" Command="{Binding PreviewPearlescentDropAnimationCommand}" Padding="10,4" FontSize="11" Margin="0,0,5,5"/>
+                                                    <Button Content="Black Ice 🧊" Command="{Binding PreviewBlackIceDropAnimationCommand}" Background="#0B293D" BorderBrush="#38E8FF" Foreground="#BAF5FF" FontWeight="Bold" Padding="10,4" FontSize="11" Margin="0,0,5,5"/>
                                                     <Button Content="Holographic 🌈" Command="{Binding PreviewHoloDropAnimationCommand}" Padding="10,4" FontSize="11" Margin="0,0,5,5"/>
                                                     <Button Content="⚡ METABREAK" Command="{Binding PreviewMetaBreakDropAnimationCommand}" Background="#5A0B24" BorderBrush="#FF1E56" Foreground="#FFFFFF" FontWeight="Bold" Padding="11,4" FontSize="11" Margin="0,0,0,5"/>
                                                 </WrapPanel>

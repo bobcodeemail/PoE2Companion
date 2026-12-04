@@ -47,6 +47,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly GameInputService _inputService = new();
     private readonly ScreenCaptureAndOcrService _ocrService = new();
     private readonly DispatcherTimer _uiTickTimer;
+    private readonly Services.KevinMacLeodMusicService _musicService = new();
 
     public event EventHandler<PriceCheckPopupEventArgs>? ShowPriceCheckOverlayRequested;
     public event EventHandler<WellOfSoulsScanReport>? ShowWellOfSoulsOverlayRequested;
@@ -89,6 +90,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _audioVolume = Math.Clamp(Settings.AudioVolume <= 0 ? 0.85 : Settings.AudioVolume, 0.0, 1.0);
         _audioVolumePercentText = $"{Math.Round(_audioVolume * 100):0}%";
         _caseAudio.Volume = _audioVolume;
+        _musicService.Volume = _audioVolume;
+        _musicService.TrackChanged += (_, title) => CurrentMusicTrackDisplay = title;
+        CurrentMusicTrackDisplay = _musicService.CurrentTrackTitle;
 
         DatabasePathDisplay = _db.DatabasePath;
         WellOfSoulsCatalogPath = _wellOfSoulsMatcher.CatalogPath;
@@ -160,12 +164,32 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _snowToggleLabel = "Snow ❄";
     [ObservableProperty] private double _audioVolume = 0.85;
     [ObservableProperty] private string _audioVolumePercentText = "85%";
+    [ObservableProperty] private bool _isMusicPlaying;
+    [ObservableProperty] private string _musicToggleLabel = "🎵 Music: OFF";
+    [ObservableProperty] private string _currentMusicTrackDisplay = "Monkeys Spinning Monkeys";
+
+    [RelayCommand]
+    private void ToggleMusic()
+    {
+        _musicService.Toggle();
+        IsMusicPlaying = _musicService.IsPlaying;
+        MusicToggleLabel = IsMusicPlaying ? "🎵 Music: ON" : "🎵 Music: OFF";
+        CurrentMusicTrackDisplay = _musicService.CurrentTrackTitle;
+    }
+
+    [RelayCommand]
+    private void NextMusicTrack()
+    {
+        _musicService.NextTrack();
+        CurrentMusicTrackDisplay = _musicService.CurrentTrackTitle;
+    }
 
     partial void OnAudioVolumeChanged(double value)
     {
         double clamped = Math.Clamp(value, 0.0, 1.0);
         AudioVolumePercentText = $"{Math.Round(clamped * 100):0}%";
         _caseAudio.Volume = clamped;
+        _musicService.Volume = clamped;
         if (Settings is not null && Math.Abs(Settings.AudioVolume - clamped) > 0.005)
         {
             Settings = Settings with { AudioVolume = clamped };
@@ -2354,6 +2378,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _simLoadCts?.Dispose();
         _uiTickTimer.Stop();
         _autoSpinTimer?.Stop();
+        _musicService.Dispose();
         _hotkeyService.Dispose();
         _gameTracker.Dispose();
         _logWatcher.Dispose();

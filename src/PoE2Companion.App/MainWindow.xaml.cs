@@ -523,31 +523,42 @@ public partial class MainWindow : Window
         Color accentColor;
         Color[] sparkPalette;
         int sparkCount = 110;
-        bool useHeavyImpactFrames = item.Item.Rarity == CaseItemRarity.ExceedinglyRare || item.IsMetaBreak || item.IsHolographic || item.IsMultiVariant;
+        bool useHeavyImpactFrames = item.Item.Rarity == CaseItemRarity.ExceedinglyRare || item.IsMetaBreak || item.IsHolographic || item.IsBlackIce || item.IsMultiVariant;
+
+        if (MetaBreakShardLayer is not null)
+            MetaBreakShardLayer.Visibility = item.IsMetaBreak ? Visibility.Visible : Visibility.Collapsed;
 
         if (item.IsMultiVariant && !item.IsMetaBreak)
         {
             GoldCelebrateBannerText.Text = $"⚡  MULTI-VARIANT UNBOXED:  {item.VariantBadge}  ⚡";
-            accentColor = item.IsHolographic ? Color.FromRgb(244, 114, 182) : Color.FromRgb(56, 189, 248);
-            sparkPalette = [Color.FromRgb(255, 215, 0), Color.FromRgb(56, 189, 248), Color.FromRgb(244, 114, 182), Color.FromRgb(255, 255, 255), Color.FromRgb(168, 85, 247)];
-            sparkCount = 160;
-            _shakeMagnitude = 16.0;
+            accentColor = item.IsBlackIce ? Color.FromRgb(56, 232, 255) : (item.IsHolographic ? Color.FromRgb(244, 114, 182) : Color.FromRgb(56, 189, 248));
+            sparkPalette = [Color.FromRgb(255, 215, 0), Color.FromRgb(56, 232, 255), Color.FromRgb(244, 114, 182), Color.FromRgb(255, 255, 255), Color.FromRgb(168, 85, 247)];
+            sparkCount = 165;
+            _shakeMagnitude = 18.0;
         }
         else if (item.IsMetaBreak)
         {
-            GoldCelebrateBannerText.Text = "⚡  M E T A B R E A K   R E A L I T Y   S H A T T E R  (15×)  ⚡";
+            GoldCelebrateBannerText.Text = "⚡🔥  M E T A B R E A K  —  R E A L I T Y   S H A T T E R E D  (18×)  🔥⚡";
             accentColor = Color.FromRgb(255, 30, 86);
-            sparkPalette = [Color.FromRgb(255, 30, 86), Color.FromRgb(0, 245, 255), Color.FromRgb(255, 255, 255), Color.FromRgb(255, 215, 0), Color.FromRgb(168, 85, 247)];
-            sparkCount = 175;
-            _shakeMagnitude = 16.0;
+            sparkPalette = [Color.FromRgb(255, 30, 86), Color.FromRgb(0, 245, 255), Color.FromRgb(255, 255, 255), Color.FromRgb(255, 215, 0), Color.FromRgb(168, 85, 247), Color.FromRgb(56, 232, 255)];
+            sparkCount = 220;
+            _shakeMagnitude = 28.0;
         }
         else if (item.IsHolographic)
         {
-            GoldCelebrateBannerText.Text = "🌈  HOLOGRAPHIC VARIANT UNBOXED  (6×)  🌈";
+            GoldCelebrateBannerText.Text = "🌈  HOLOGRAPHIC VARIANT UNBOXED  (6.0×)  🌈";
             accentColor = Color.FromRgb(244, 114, 182);
             sparkPalette = [Color.FromRgb(244, 114, 182), Color.FromRgb(168, 85, 247), Color.FromRgb(34, 211, 238), Color.FromRgb(250, 204, 21), Color.FromRgb(74, 222, 128)];
-            sparkCount = 140;
-            _shakeMagnitude = 10.0;
+            sparkCount = 145;
+            _shakeMagnitude = 12.0;
+        }
+        else if (item.IsBlackIce)
+        {
+            GoldCelebrateBannerText.Text = "🧊  BLACK ICE VARIANT UNBOXED  (5.0×)  🧊";
+            accentColor = Color.FromRgb(56, 232, 255);
+            sparkPalette = [Color.FromRgb(56, 232, 255), Color.FromRgb(186, 245, 255), Color.FromRgb(14, 165, 233), Color.FromRgb(255, 255, 255), Color.FromRgb(7, 89, 133)];
+            sparkCount = 155;
+            _shakeMagnitude = 13.0;
         }
         else if (item.IsPearlescent)
         {
@@ -841,6 +852,8 @@ public partial class MainWindow : Window
         GoldHaloRotate.BeginAnimation(RotateTransform.AngleProperty, null);
         GoldSparkCanvas.Children.Clear();
         _goldSparks.Clear();
+        if (MetaBreakShardLayer is not null)
+            MetaBreakShardLayer.Visibility = Visibility.Collapsed;
         GoldCelebrationOverlay.Visibility = Visibility.Collapsed;
     }
 
