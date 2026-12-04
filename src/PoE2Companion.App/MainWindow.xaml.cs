@@ -471,7 +471,7 @@ public partial class MainWindow : Window
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         // Press Esc (when not editing text) to hide overlay straight back to PoE 2
-        if (e.Key == Key.Escape && Keyboard.FocusedElement is not TextBox)
+        if (e.Key == Key.Escape && Keyboard.FocusedElement is not TextBox && Keyboard.FocusedElement is not PasswordBox)
         {
             e.Handled = true;
             HideOverlayToGame();
@@ -488,6 +488,19 @@ public partial class MainWindow : Window
 
     private void ToggleMaximize_Click(object sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void DevModePasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (sender is PasswordBox pb)
+            _vm.DevModePasswordInput = pb.Password;
+    }
+
+    private void ToggleDevModeButton_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.ToggleDevModeCommand.Execute(null);
+        if (_vm.IsDevInfiniteMoneyActive)
+            DevModePasswordBox.Clear();
+    }
 
     private void CaseReelViewport_SizeChanged(object sender, SizeChangedEventArgs e)
     {

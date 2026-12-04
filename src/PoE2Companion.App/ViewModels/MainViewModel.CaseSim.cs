@@ -506,7 +506,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        if (string.Equals(DevModePasswordInput.Trim(), "okok", StringComparison.Ordinal))
+        if (string.Equals(DevModePasswordInput.Trim(), "12345", StringComparison.Ordinal))
         {
             IsDevInfiniteMoneyActive = true;
             DevModePasswordInput = string.Empty;
