@@ -782,4 +782,74 @@ public sealed class CoreAndDataTests
         Assert.Contains("Physical Damage: 19-35", bases[0].PropertiesSummary);
         Assert.Contains("additional Arrow", bases[0].ImplicitMod);
     }
+
+    [Fact]
+    public void AtziriTempleService_CheatSheetAndConnectionRulesAreAccurate()
+    {
+        var svc = new AtziriTempleService();
+        var sheet = svc.GetCheatSheet();
+        Assert.Equal(16, sheet.Count);
+
+        var spymaster = svc.GetCheatSheet("spymaster");
+        Assert.Contains(spymaster, r => r.Kind == TempleRoomKind.Spymaster);
+
+        // Placement vs connectivity-only check
+        Assert.True(svc.CanRoomsConnect(TempleRoomKind.Garrison, TempleRoomKind.Spymaster, forPlacement: true));
+        Assert.False(svc.CanRoomsConnect(TempleRoomKind.Commander, TempleRoomKind.LegionBarrack, forPlacement: true, allowRussianTech: false));
+        Assert.True(svc.CanRoomsConnect(TempleRoomKind.Commander, TempleRoomKind.LegionBarrack, forPlacement: false));
+        Assert.False(svc.CanRoomsConnect(TempleRoomKind.SealedVault, TempleRoomKind.Armoury, forPlacement: true));
+        Assert.True(svc.CanRoomsConnect(TempleRoomKind.SealedVault, TempleRoomKind.Path, forPlacement: true));
+    }
+
+    [Fact]
+    public void AtziriTempleService_TransformsGarrisonAndAppliesGeneratorPower()
+    {
+        var svc = new AtziriTempleService();
+        var grid = new TempleRoomKind[AtziriTempleService.GridSize, AtziriTempleService.GridSize];
+        var boosts = new int[AtziriTempleService.GridSize, AtziriTempleService.GridSize];
+        var locks = new bool[AtziriTempleService.GridSize, AtziriTempleService.GridSize];
+
+        // Entrance is (4,8). Place Garrison at (4,7) + Spymaster at (3,7) + Armoury at (5,7) -> Legion Barrack T3
+        grid[4, 7] = TempleRoomKind.Garrison;
+        grid[3, 7] = TempleRoomKind.Spymaster;
+        grid[5, 7] = TempleRoomKind.Armoury;
+        // Place Path at (4,6), Generator at (4,5), SynthfleshLab at (3,5) -> powered +1 tier
+        grid[4, 6] = TempleRoomKind.Path;
+        grid[4, 5] = TempleRoomKind.Generator;
+        grid[5, 6] = TempleRoomKind.Smithy;
+        grid[6, 6] = TempleRoomKind.GolemWorks;
+
+        var report = svc.EvaluateGrid(grid, boosts, locks, TempleRoomKind.Empty, allowRussianTech: false);
+        var legionCell = report.Cells.Single(c => c.X == 4 && c.Y == 7);
+        Assert.Equal(TempleRoomKind.LegionBarrack, legionCell.Kind);
+        Assert.Equal(3, legionCell.ComputedTier);
+
+        var smithyCell = report.Cells.Single(c => c.X == 5 && c.Y == 6);
+        Assert.True(smithyCell.IsPowered);
+        Assert.Equal(3, smithyCell.ComputedTier); // T2 from GolemWorks + 1 from Generator power = T3
+    }
+
+    [Fact]
+    public void AtziriTempleService_BuiltInRouteTemplatesConnectCleanlyToAtziri()
+    {
+        var svc = new AtziriTempleService();
+        foreach (var tpl in AtziriTempleService.BuiltInTemplates.Where(t => t.Placements.Count > 0))
+        {
+            var grid = new TempleRoomKind[AtziriTempleService.GridSize, AtziriTempleService.GridSize];
+            var boosts = new int[AtziriTempleService.GridSize, AtziriTempleService.GridSize];
+            var locks = new bool[AtziriTempleService.GridSize, AtziriTempleService.GridSize];
+
+            foreach (var p in tpl.Placements)
+            {
+                grid[p.X, p.Y] = p.Kind;
+                boosts[p.X, p.Y] = p.ManualTierBoost;
+                locks[p.X, p.Y] = p.IsLocked;
+            }
+
+            var report = svc.EvaluateGrid(grid, boosts, locks, TempleRoomKind.Empty, tpl.RequiresRussianTech);
+            Assert.True(report.ConnectsToAtziri, $"Template '{tpl.Name}' must connect to Atziri at (4,0).");
+            Assert.Equal(report.TotalRoomCount, report.ConnectedRoomCount);
+            Assert.NotEmpty(report.ActiveBonuses);
+        }
+    }
 }

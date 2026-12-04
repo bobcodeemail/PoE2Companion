@@ -136,6 +136,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         StartBackgroundServices();
         RebuildRegexPreview();
         RecomputeWellOfSoulsPool();
+        InitializeAtziriTemple();
         _ = LoadCraftingDatasetAsync(SelectedCraftingCategory, forceRefresh: false);
         _ = LoadSimDatasetAsync(SelectedSimCategory, forceRefresh: false);
     }
