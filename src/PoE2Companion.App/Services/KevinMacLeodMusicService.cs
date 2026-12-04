@@ -1,30 +1,38 @@
+using System.IO;
+using System.Net.Http;
+using System.Windows;
 using System.Windows.Media;
 
 namespace PoE2Companion.App.Services;
 
 /// <summary>
-/// Streams a rotation of Kevin MacLeod's 7 most iconic royalty-free tracks (CC BY 3.0 / Incompetech)
-/// with automatic track cycling, skip controls, and master volume synchronization.
+/// Streams & locally caches a rotation of Kevin MacLeod's 7 most iconic royalty-free tracks
+/// (CC BY 3.0 / Incompetech). Downloads via HttpClient to %LocalAppData%\PoE2Companion\MusicCache
+/// so Windows MediaPlayer plays them reliably regardless of server Content-Type headers.
 /// </summary>
 public sealed class KevinMacLeodMusicService : IDisposable
 {
-    public sealed record TrackInfo(string Title, string Url);
+    public sealed record TrackInfo(string Title, string FileName, string Url);
 
     public static IReadOnlyList<TrackInfo> Playlist { get; } =
     [
-        new("Monkeys Spinning Monkeys", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Monkeys%20Spinning%20Monkeys.mp3"),
-        new("Sneaky Snitch", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sneaky%20Snitch.mp3"),
-        new("Fluffing a Duck", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Fluffing%20a%20Duck.mp3"),
-        new("Scheming Weasel (Faster)", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Scheming%20Weasel%20faster.mp3"),
-        new("Carefree", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3"),
-        new("Investigations", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Investigations.mp3"),
-        new("Pixel Peeker Polka (Faster)", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Pixel%20Peeker%20Polka%20-%20faster.mp3")
+        new("Monkeys Spinning Monkeys", "monkeys_spinning_monkeys.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Monkeys%20Spinning%20Monkeys.mp3"),
+        new("Sneaky Snitch", "sneaky_snitch.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Sneaky%20Snitch.mp3"),
+        new("Fluffing a Duck", "fluffing_a_duck.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Fluffing%20a%20Duck.mp3"),
+        new("Scheming Weasel (Faster)", "scheming_weasel_faster.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Scheming%20Weasel%20faster.mp3"),
+        new("Carefree", "carefree.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3"),
+        new("Investigations", "investigations.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Investigations.mp3"),
+        new("Pixel Peeker Polka (Faster)", "pixel_peeker_polka_faster.mp3", "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Pixel%20Peeker%20Polka%20-%20faster.mp3")
     ];
 
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(25) };
+
     private readonly MediaPlayer _player = new();
+    private readonly string _cacheDir;
+    private CancellationTokenSource? _loadCts;
     private int _currentIndex;
     private bool _isPlaying;
-    private double _volume = 0.35;
+    private double _volume = 0.55;
     private int _consecutiveFailures;
 
     public event EventHandler<string>? TrackChanged;
@@ -38,13 +46,18 @@ public sealed class KevinMacLeodMusicService : IDisposable
         set
         {
             _volume = Math.Clamp(value, 0.0, 1.0);
-            _player.Volume = _volume * 0.45; // Keep background music pleasant beneath SFX
+            _player.Volume = _volume * 0.55;
         }
     }
 
     public KevinMacLeodMusicService()
     {
-        _player.Volume = _volume * 0.45;
+        _cacheDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "PoE2Companion", "MusicCache");
+        Directory.CreateDirectory(_cacheDir);
+
+        _player.Volume = _volume * 0.55;
         _player.MediaEnded += (_, _) =>
         {
             _consecutiveFailures = 0;
@@ -71,14 +84,66 @@ public sealed class KevinMacLeodMusicService : IDisposable
 
     public void PlayCurrent()
     {
+        _isPlaying = true;
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _loadCts = cts;
+
+        var track = Playlist[_currentIndex];
+        var localPath = Path.Combine(_cacheDir, track.FileName);
+
+        if (File.Exists(localPath) && new FileInfo(localPath).Length > 100_000)
+        {
+            PlayLocalFile(localPath, track.Title);
+            return;
+        }
+
+        TrackChanged?.Invoke(this, $"Loading {track.Title}...");
+        _ = DownloadAndPlayAsync(track, localPath, cts.Token);
+    }
+
+    private async Task DownloadAndPlayAsync(TrackInfo track, string localPath, CancellationToken ct)
+    {
         try
         {
-            _isPlaying = true;
-            var track = Playlist[_currentIndex];
-            _player.Open(new Uri(track.Url, UriKind.Absolute));
-            _player.Volume = _volume * 0.45;
+            var bytes = await Http.GetByteArrayAsync(track.Url, ct);
+            if (ct.IsCancellationRequested || !_isPlaying) return;
+
+            var tmp = localPath + ".tmp";
+            await File.WriteAllBytesAsync(tmp, bytes, ct);
+            File.Move(tmp, localPath, overwrite: true);
+
+            if (ct.IsCancellationRequested || !_isPlaying) return;
+            Application.Current?.Dispatcher.Invoke(() =>
+            {
+                if (_isPlaying && !ct.IsCancellationRequested)
+                    PlayLocalFile(localPath, track.Title);
+            });
+        }
+        catch
+        {
+            if (ct.IsCancellationRequested || !_isPlaying) return;
+            _consecutiveFailures++;
+            Application.Current?.Dispatcher.Invoke(() =>
+            {
+                if (_isPlaying && _consecutiveFailures < Playlist.Count)
+                    NextTrack();
+                else
+                    Stop();
+            });
+        }
+    }
+
+    private void PlayLocalFile(string localPath, string title)
+    {
+        try
+        {
+            _player.Stop();
+            _player.Open(new Uri(localPath, UriKind.Absolute));
+            _player.Volume = _volume * 0.55;
             _player.Play();
-            TrackChanged?.Invoke(this, track.Title);
+            TrackChanged?.Invoke(this, title);
         }
         catch
         {
@@ -89,6 +154,7 @@ public sealed class KevinMacLeodMusicService : IDisposable
     public void Stop()
     {
         _isPlaying = false;
+        _loadCts?.Cancel();
         try { _player.Stop(); } catch { }
     }
 
@@ -109,6 +175,7 @@ public sealed class KevinMacLeodMusicService : IDisposable
     public void Dispose()
     {
         Stop();
+        _loadCts?.Dispose();
         try { _player.Close(); } catch { }
     }
 }

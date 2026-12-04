@@ -190,20 +190,95 @@ public static class CaseSkinImageCatalog
         }
         if (weapon.Contains("Souvenir AWP", StringComparison.OrdinalIgnoreCase) && SkinUrls.TryGetValue("AWP | Dragon Lore", out url)) return url;
 
-        // Smart weapon-prefix fallback: e.g. any AK-47 / AWP / Kukri / Butterfly / Karambit / Supercar / PoE2 / Minecraft item gets a verified matching image!
+        const string Pack = "pack://application:,,,/Assets/CaseItems/";
+        var combined = $"{weapon} {skinName}";
+
+        // 1. Dedicated bespoke icons for all 10 new crates (matched FIRST so they NEVER cross-match CS/PoE/Minecraft!)
+        // PC Components Crate (GPU / CPU / RAM)
+        if (weapon.Contains("GPU", StringComparison.OrdinalIgnoreCase))
+            return combined.Contains("5090", StringComparison.OrdinalIgnoreCase) || combined.Contains("5080", StringComparison.OrdinalIgnoreCase) || combined.Contains("4090", StringComparison.OrdinalIgnoreCase)
+                ? Pack + "Pc_Gpu5090.png" : Pack + "Pc_GpuMid.png";
+        if (weapon.Contains("CPU", StringComparison.OrdinalIgnoreCase)) return Pack + "Pc_CpuX3d.png";
+        if (weapon.Contains("RAM", StringComparison.OrdinalIgnoreCase)) return Pack + "Pc_RamDdr5.png";
+
+        // R6 Siege Alpha Pack
+        if (weapon.Contains("Black Ice", StringComparison.OrdinalIgnoreCase) || skinName.Contains("Black Ice", StringComparison.OrdinalIgnoreCase))
+            return combined.Contains("SMG", StringComparison.OrdinalIgnoreCase) || combined.Contains("MP5", StringComparison.OrdinalIgnoreCase) || combined.Contains("MP7", StringComparison.OrdinalIgnoreCase) || combined.Contains("P90", StringComparison.OrdinalIgnoreCase)
+                ? Pack + "R6_BlackIceSmg.png" : Pack + "R6_BlackIceRifle.png";
+        if (weapon.Contains("Siege", StringComparison.OrdinalIgnoreCase))
+            return Pack + "R6_AlphaPackSkin.png";
+
+        // Fortnite Chapter 1 Supply Drop
+        if (weapon.Contains("Ch1", StringComparison.OrdinalIgnoreCase))
+        {
+            if (combined.Contains("Infinity Blade", StringComparison.OrdinalIgnoreCase)) return Pack + "Fn_InfinityBlade.png";
+            if (combined.Contains("Chug Jug", StringComparison.OrdinalIgnoreCase) || combined.Contains("Chug Splash", StringComparison.OrdinalIgnoreCase)) return Pack + "Fn_ChugJug.png";
+            if (combined.Contains("Shield", StringComparison.OrdinalIgnoreCase) || combined.Contains("Slurp", StringComparison.OrdinalIgnoreCase)) return Pack + "Fn_ShieldPot.png";
+            if (combined.Contains("Boogie", StringComparison.OrdinalIgnoreCase) || combined.Contains("Rift", StringComparison.OrdinalIgnoreCase) || combined.Contains("Impulse", StringComparison.OrdinalIgnoreCase) || combined.Contains("Shockwave", StringComparison.OrdinalIgnoreCase) || combined.Contains("Clinger", StringComparison.OrdinalIgnoreCase)) return Pack + "Fn_BoogieBomb.png";
+            if (combined.Contains("Medkit", StringComparison.OrdinalIgnoreCase) || combined.Contains("Bandage", StringComparison.OrdinalIgnoreCase) || combined.Contains("Campfire", StringComparison.OrdinalIgnoreCase) || combined.Contains("Apple", StringComparison.OrdinalIgnoreCase) || combined.Contains("Bush", StringComparison.OrdinalIgnoreCase) || combined.Contains("Port-a", StringComparison.OrdinalIgnoreCase) || combined.Contains("Launch Pad", StringComparison.OrdinalIgnoreCase)) return Pack + "Fn_Medkit.png";
+            if (combined.Contains("Pump", StringComparison.OrdinalIgnoreCase) || combined.Contains("Shotgun", StringComparison.OrdinalIgnoreCase)) return Pack + "Fn_Pump.png";
+            if (combined.Contains("Sniper", StringComparison.OrdinalIgnoreCase) || combined.Contains("Hunting", StringComparison.OrdinalIgnoreCase) || combined.Contains("Missile", StringComparison.OrdinalIgnoreCase) || combined.Contains("Rocket", StringComparison.OrdinalIgnoreCase)) return Pack + "Fn_Sniper.png";
+            return Pack + "Fn_Scar.png";
+        }
+
+        // Terraria Moon Lord
+        if (weapon.Contains("Terraria", StringComparison.OrdinalIgnoreCase) || weapon.Contains("Moon Lord", StringComparison.OrdinalIgnoreCase))
+        {
+            if (combined.Contains("Prism", StringComparison.OrdinalIgnoreCase) || combined.Contains("Typhoon", StringComparison.OrdinalIgnoreCase) || combined.Contains("Harmony", StringComparison.OrdinalIgnoreCase) || combined.Contains("Terraprisma", StringComparison.OrdinalIgnoreCase)) return Pack + "Ter_LastPrism.png";
+            if (combined.Contains("Eye", StringComparison.OrdinalIgnoreCase) || combined.Contains("Scarf", StringComparison.OrdinalIgnoreCase) || combined.Contains("Shield", StringComparison.OrdinalIgnoreCase) || combined.Contains("Phone", StringComparison.OrdinalIgnoreCase)) return Pack + "Ter_Eye.png";
+            if (combined.Contains("Potion", StringComparison.OrdinalIgnoreCase) || combined.Contains("Gel", StringComparison.OrdinalIgnoreCase) || combined.Contains("Torch", StringComparison.OrdinalIgnoreCase) || combined.Contains("Luminite", StringComparison.OrdinalIgnoreCase)) return Pack + "Ter_Potion.png";
+            return Pack + "Ter_Zenith.png";
+        }
+
+        // Elden Ring Remembrance
+        if (weapon.Contains("Remembrance", StringComparison.OrdinalIgnoreCase) || weapon.Contains("Talisman", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Legendary", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Weapon", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Consumable", StringComparison.OrdinalIgnoreCase))
+        {
+            if (combined.Contains("Katana", StringComparison.OrdinalIgnoreCase) || combined.Contains("Malenia", StringComparison.OrdinalIgnoreCase) || combined.Contains("Rivers", StringComparison.OrdinalIgnoreCase) || combined.Contains("Moonveil", StringComparison.OrdinalIgnoreCase) || combined.Contains("Nagakiba", StringComparison.OrdinalIgnoreCase)) return Pack + "Er_Katana.png";
+            if (combined.Contains("Rune", StringComparison.OrdinalIgnoreCase) || combined.Contains("Talisman", StringComparison.OrdinalIgnoreCase) || combined.Contains("Shard", StringComparison.OrdinalIgnoreCase) || combined.Contains("Erdtree", StringComparison.OrdinalIgnoreCase) || combined.Contains("Flask", StringComparison.OrdinalIgnoreCase) || combined.Contains("Stone", StringComparison.OrdinalIgnoreCase) || combined.Contains("Finger", StringComparison.OrdinalIgnoreCase) || combined.Contains("Crab", StringComparison.OrdinalIgnoreCase) || combined.Contains("Rowa", StringComparison.OrdinalIgnoreCase) || combined.Contains("Insignia", StringComparison.OrdinalIgnoreCase) || combined.Contains("Ashes", StringComparison.OrdinalIgnoreCase)) return Pack + "Er_Talisman.png";
+            return Pack + "Er_Greatsword.png";
+        }
+
+        // Valorant Night Market
+        if (weapon.Contains("Melee", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Vandal", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Phantom", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Operator", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Sheriff", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Ghost", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Spectre", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Classic", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Bulldog", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Marshal", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Sidearm", StringComparison.OrdinalIgnoreCase) || weapon.Equals("SMG", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Rifle", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Shotgun", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Buddy", StringComparison.OrdinalIgnoreCase))
+        {
+            if (weapon.Contains("Melee", StringComparison.OrdinalIgnoreCase)) return Pack + "Val_Melee.png";
+            if (weapon.Equals("Buddy", StringComparison.OrdinalIgnoreCase)) return Pack + "Val_Buddy.png";
+            return Pack + "Val_Vandal.png";
+        }
+
+        // OSRS Master Clue Casket
+        if (weapon.Contains("3rd Age", StringComparison.OrdinalIgnoreCase) || weapon.Contains("Mega Rare", StringComparison.OrdinalIgnoreCase) || weapon.Contains("Clue Rare", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Gear", StringComparison.OrdinalIgnoreCase) || combined.Contains("Scimitar", StringComparison.OrdinalIgnoreCase) || combined.Contains("Dragon Dagger", StringComparison.OrdinalIgnoreCase) || combined.Contains("Purple Sweets", StringComparison.OrdinalIgnoreCase) || combined.Contains("Nature Runes", StringComparison.OrdinalIgnoreCase) || combined.Contains("Shark", StringComparison.OrdinalIgnoreCase) || combined.Contains("Cabbage", StringComparison.OrdinalIgnoreCase))
+        {
+            if (combined.Contains("Bow", StringComparison.OrdinalIgnoreCase) || combined.Contains("Crossbow", StringComparison.OrdinalIgnoreCase)) return Pack + "Osrs_Bow.png";
+            if (combined.Contains("Shield", StringComparison.OrdinalIgnoreCase) || combined.Contains("Helm", StringComparison.OrdinalIgnoreCase) || combined.Contains("Boots", StringComparison.OrdinalIgnoreCase) || combined.Contains("Amulet", StringComparison.OrdinalIgnoreCase) || combined.Contains("Necklace", StringComparison.OrdinalIgnoreCase) || combined.Contains("Pet", StringComparison.OrdinalIgnoreCase)) return Pack + "Osrs_Shield.png";
+            return Pack + "Osrs_3rdAge.png";
+        }
+
+        // Pokemon Vintage 1st Ed
+        if (weapon.Contains("Card", StringComparison.OrdinalIgnoreCase))
+        {
+            if (combined.Contains("Charizard", StringComparison.OrdinalIgnoreCase) || combined.Contains("Fire", StringComparison.OrdinalIgnoreCase) || combined.Contains("Charmander", StringComparison.OrdinalIgnoreCase)) return Pack + "Pkmn_Charizard.png";
+            if (combined.Contains("Umbreon", StringComparison.OrdinalIgnoreCase) || combined.Contains("Lugia", StringComparison.OrdinalIgnoreCase) || combined.Contains("Mewtwo", StringComparison.OrdinalIgnoreCase) || combined.Contains("Gengar", StringComparison.OrdinalIgnoreCase) || combined.Contains("Giratina", StringComparison.OrdinalIgnoreCase)) return Pack + "Pkmn_Moonbreon.png";
+            return Pack + "Pkmn_Card.png";
+        }
+
+        // 5-Star Celestial Wish Banner
+        if (weapon.Contains("Wish", StringComparison.OrdinalIgnoreCase)) return Pack + "Wish_Star.png";
+
+        // Swiss Horology Vault (Luxury Watches)
+        if (weapon.Contains("Watch", StringComparison.OrdinalIgnoreCase) || weapon.Contains("Timepiece", StringComparison.OrdinalIgnoreCase))
+            return weapon.Contains("Timepiece", StringComparison.OrdinalIgnoreCase) || combined.Contains("Rainbow", StringComparison.OrdinalIgnoreCase) || combined.Contains("Gold", StringComparison.OrdinalIgnoreCase)
+                ? Pack + "Watch_Gold.png" : Pack + "Watch_Steel.png";
+
+        // 2. Smart weapon-prefix match for expanded CS:GO, PoE 2, Minecraft & Exotic Supercars items
         foreach (var kvp in SkinUrls)
         {
             int pipe = kvp.Key.IndexOf(" | ", StringComparison.Ordinal);
-            if (pipe > 0)
-            {
-                var kWeapon = kvp.Key[..pipe];
-                if (kWeapon.Equals(weapon, StringComparison.OrdinalIgnoreCase))
-                    return kvp.Value;
-            }
+            if (pipe > 0 && kvp.Key[..pipe].Equals(weapon, StringComparison.OrdinalIgnoreCase))
+                return kvp.Value;
         }
 
-        // Category-level verified fallbacks for expanded & new cases so no card is ever blank
-        var combined = $"{weapon} {skinName}";
+        // Supercar brand fallbacks
         if (combined.Contains("Bugatti", StringComparison.OrdinalIgnoreCase)) return SkinUrls["★ Hypercar | Bugatti Chiron Super Sport"];
         if (combined.Contains("Koenigsegg", StringComparison.OrdinalIgnoreCase)) return SkinUrls["★ Hypercar | Koenigsegg Jesko Absolut"];
         if (combined.Contains("Pagani", StringComparison.OrdinalIgnoreCase)) return SkinUrls["★ Hypercar | Pagani Huayra R"];
@@ -216,30 +291,17 @@ public static class CaseSkinImageCatalog
         if (combined.Contains("Mercedes", StringComparison.OrdinalIgnoreCase)) return SkinUrls["GT | Mercedes-AMG GT R"];
         if (combined.Contains("Nissan", StringComparison.OrdinalIgnoreCase) || combined.Contains("Toyota", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Sport | Nissan GT-R Nismo"];
         if (combined.Contains("Dodge", StringComparison.OrdinalIgnoreCase) || combined.Contains("Chevrolet", StringComparison.OrdinalIgnoreCase) || combined.Contains("Corvette", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Muscle | Ford Mustang GT"];
-        if (combined.Contains("Hypercar", StringComparison.OrdinalIgnoreCase) || combined.Contains("Supercar", StringComparison.OrdinalIgnoreCase) || combined.Contains("Daily", StringComparison.OrdinalIgnoreCase) || combined.Contains("Sport", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Sport | Audi R8 V10 Performance"];
+        if (weapon.Contains("Hypercar", StringComparison.OrdinalIgnoreCase) || weapon.Contains("Supercar", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Daily", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Sport", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Sport | Audi R8 V10 Performance"];
 
-        if (combined.Contains("Netherite", StringComparison.OrdinalIgnoreCase) || combined.Contains("Diamond", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Rare Gear | Diamond Sword"];
-        if (combined.Contains("Apple", StringComparison.OrdinalIgnoreCase) || combined.Contains("Bread", StringComparison.OrdinalIgnoreCase) || combined.Contains("Carrot", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Loot | Apple"];
-        if (combined.Contains("Ender", StringComparison.OrdinalIgnoreCase) || combined.Contains("Heart of the Sea", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Treasure | Ender Pearl"];
-        if (combined.Contains("Ingot", StringComparison.OrdinalIgnoreCase) || combined.Contains("Obsidian", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Ore | Gold Ingot"];
-        if (combined.Contains("Dragon Egg", StringComparison.OrdinalIgnoreCase) || combined.Contains("Beacon", StringComparison.OrdinalIgnoreCase) || combined.Contains("Mace", StringComparison.OrdinalIgnoreCase)) return SkinUrls["★ Artifact | Nether Star"];
+        // Expanded Minecraft & PoE 2 & CS:GO fallbacks
+        if (weapon.Contains("Artifact", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Rare Gear", StringComparison.OrdinalIgnoreCase)) return SkinUrls["★ Artifact | Nether Star"];
+        if (weapon.Equals("Treasure", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Treasure | Diamond"];
+        if (weapon.Equals("Ore", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Ore | Gold Ingot"];
+        if (weapon.Equals("Loot", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Loot | Apple"];
+        if (weapon.Contains("Unique", StringComparison.OrdinalIgnoreCase) || weapon.Contains("Reliquary", StringComparison.OrdinalIgnoreCase)) return SkinUrls["★ Reliquary | Mirror of Kalandra (Foil)"];
+        if (weapon.Equals("Currency", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Currency | Divine Orb"];
+        if (weapon.Contains("Knife", StringComparison.OrdinalIgnoreCase) || weapon.Contains("Karambit", StringComparison.OrdinalIgnoreCase) || weapon.Contains("Bayonet", StringComparison.OrdinalIgnoreCase)) return SkinUrls["★ Karambit | Doppler"];
 
-        if (combined.Contains("Knife", StringComparison.OrdinalIgnoreCase) || combined.Contains("Karambit", StringComparison.OrdinalIgnoreCase) || combined.Contains("Bayonet", StringComparison.OrdinalIgnoreCase) || combined.Contains("Melee", StringComparison.OrdinalIgnoreCase)) return SkinUrls["★ Karambit | Doppler"];
-        if (combined.Contains("Sniper", StringComparison.OrdinalIgnoreCase) || combined.Contains("Operator", StringComparison.OrdinalIgnoreCase) || combined.Contains("AWP", StringComparison.OrdinalIgnoreCase) || combined.Contains("Marshal", StringComparison.OrdinalIgnoreCase)) return SkinUrls["AWP | Chrome Cannon"];
-        if (combined.Contains("SCAR", StringComparison.OrdinalIgnoreCase) || combined.Contains("Vandal", StringComparison.OrdinalIgnoreCase) || combined.Contains("AK-", StringComparison.OrdinalIgnoreCase) || combined.Contains("R4-C", StringComparison.OrdinalIgnoreCase) || combined.Contains("416-C", StringComparison.OrdinalIgnoreCase)) return SkinUrls["AK-47 | Inheritance"];
-        if (combined.Contains("Phantom", StringComparison.OrdinalIgnoreCase) || combined.Contains("M4", StringComparison.OrdinalIgnoreCase) || combined.Contains("Rifle", StringComparison.OrdinalIgnoreCase) || combined.Contains("AR", StringComparison.OrdinalIgnoreCase)) return SkinUrls["M4A1-S | Black Lotus"];
-        if (combined.Contains("SMG", StringComparison.OrdinalIgnoreCase) || combined.Contains("MP5", StringComparison.OrdinalIgnoreCase) || combined.Contains("MP7", StringComparison.OrdinalIgnoreCase) || combined.Contains("P90", StringComparison.OrdinalIgnoreCase) || combined.Contains("Spectre", StringComparison.OrdinalIgnoreCase)) return SkinUrls["MP7 | Armor Core"];
-        if (combined.Contains("Shotgun", StringComparison.OrdinalIgnoreCase) || combined.Contains("Pump", StringComparison.OrdinalIgnoreCase) || combined.Contains("Judge", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Sawed-Off | Analog Input"];
-        if (combined.Contains("Pistol", StringComparison.OrdinalIgnoreCase) || combined.Contains("Deagle", StringComparison.OrdinalIgnoreCase) || combined.Contains("Sheriff", StringComparison.OrdinalIgnoreCase) || combined.Contains("Ghost", StringComparison.OrdinalIgnoreCase) || combined.Contains("Classic", StringComparison.OrdinalIgnoreCase) || combined.Contains("Revolver", StringComparison.OrdinalIgnoreCase)) return SkinUrls["USP-S | Jawbreaker"];
-        if (combined.Contains("Consumable", StringComparison.OrdinalIgnoreCase) || combined.Contains("Shield", StringComparison.OrdinalIgnoreCase) || combined.Contains("Slurp", StringComparison.OrdinalIgnoreCase) || combined.Contains("Chug", StringComparison.OrdinalIgnoreCase) || combined.Contains("Flask", StringComparison.OrdinalIgnoreCase) || combined.Contains("Potion", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Unique Flask | Melting Maelstrom"];
-        if (combined.Contains("Omen", StringComparison.OrdinalIgnoreCase) || combined.Contains("Distilled", StringComparison.OrdinalIgnoreCase) || combined.Contains("Orb", StringComparison.OrdinalIgnoreCase) || combined.Contains("Splinter", StringComparison.OrdinalIgnoreCase) || combined.Contains("Rune", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Currency | Divine Orb"];
-        if (combined.Contains("Sword", StringComparison.OrdinalIgnoreCase) || combined.Contains("Katana", StringComparison.OrdinalIgnoreCase) || combined.Contains("Blade", StringComparison.OrdinalIgnoreCase) || combined.Contains("Zenith", StringComparison.OrdinalIgnoreCase) || combined.Contains("Scythe", StringComparison.OrdinalIgnoreCase) || combined.Contains("Whip", StringComparison.OrdinalIgnoreCase)) return SkinUrls["★ Artifact | Netherite Sword (Sharpness V)"];
-        if (combined.Contains("GPU", StringComparison.OrdinalIgnoreCase) || combined.Contains("CPU", StringComparison.OrdinalIgnoreCase) || combined.Contains("RAM", StringComparison.OrdinalIgnoreCase)) return SkinUrls["Ore | Redstone Dust"];
-        if (combined.Contains("Card", StringComparison.OrdinalIgnoreCase) || combined.Contains("Holo", StringComparison.OrdinalIgnoreCase)) return SkinUrls["★ Reliquary | Mirror of Kalandra (Foil)"];
-        if (combined.Contains("Watch", StringComparison.OrdinalIgnoreCase) || combined.Contains("Timepiece", StringComparison.OrdinalIgnoreCase)) return SkinUrls["★ Reliquary | Astramentis Stellar Amulet"];
-        if (combined.Contains("Black Ice", StringComparison.OrdinalIgnoreCase) || combined.Contains("Siege", StringComparison.OrdinalIgnoreCase)) return SkinUrls["M4A1-S | Bright Water"];
-
-        // Guaranteed final verified fallback
-        return SkinUrls["★ Reliquary | Mirror of Kalandra (Foil)"];
+        return SkinUrls["AK-47 | Inheritance"];
     }
 }
