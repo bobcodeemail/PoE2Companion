@@ -210,7 +210,9 @@ public sealed record AppSettings(
     bool AutoCheckUpdates = true,
     bool AutoInstallUpdates = false,
     bool EnableSnowOverlay = false,
-    double AudioVolume = 0.85)
+    double AudioVolume = 0.85,
+    bool CloseToTray = true,
+    bool EnableCelebrationAnimations = true)
 {
     public static AppSettings Default => new(
         League: "Standard",
@@ -233,7 +235,9 @@ public sealed record AppSettings(
         AutoCheckUpdates: true,
         AutoInstallUpdates: false,
         EnableSnowOverlay: false,
-        AudioVolume: 0.85);
+        AudioVolume: 0.85,
+        CloseToTray: true,
+        EnableCelebrationAnimations: true);
 }
 
 public sealed record GitHubReleaseInfo(

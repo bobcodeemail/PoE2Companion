@@ -32,13 +32,26 @@
                     Panel.ZIndex="20"
                     ClipToBounds="True"/>
 
-            <!-- High-Dopamine Impact Frames Flash Overlay -->
+            <!-- High-Dopamine Anime Impact Frames Flash Overlay -->
             <Border x:Name="ImpactFlashOverlay"
                     Grid.RowSpan="2"
                     Panel.ZIndex="48"
                     IsHitTestVisible="False"
                     Visibility="Collapsed"
-                    Background="#FFFFFF"/>
+                    Background="#FFFFFF"
+                    ClipToBounds="True">
+                <Grid x:Name="ImpactSpeedLines" Opacity="0" HorizontalAlignment="Center" VerticalAlignment="Center" Width="1600" Height="1600">
+                    <Rectangle Width="1600" Height="18" Fill="#CC000000" VerticalAlignment="Center"/>
+                    <Rectangle Width="1600" Height="14" Fill="#CC000000" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Rectangle.RenderTransform><RotateTransform Angle="22.5"/></Rectangle.RenderTransform></Rectangle>
+                    <Rectangle Width="1600" Height="22" Fill="#CC000000" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Rectangle.RenderTransform><RotateTransform Angle="45"/></Rectangle.RenderTransform></Rectangle>
+                    <Rectangle Width="1600" Height="12" Fill="#CC000000" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Rectangle.RenderTransform><RotateTransform Angle="67.5"/></Rectangle.RenderTransform></Rectangle>
+                    <Rectangle Width="1600" Height="20" Fill="#CC000000" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Rectangle.RenderTransform><RotateTransform Angle="90"/></Rectangle.RenderTransform></Rectangle>
+                    <Rectangle Width="1600" Height="14" Fill="#CC000000" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Rectangle.RenderTransform><RotateTransform Angle="112.5"/></Rectangle.RenderTransform></Rectangle>
+                    <Rectangle Width="1600" Height="22" Fill="#CC000000" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Rectangle.RenderTransform><RotateTransform Angle="135"/></Rectangle.RenderTransform></Rectangle>
+                    <Rectangle Width="1600" Height="12" Fill="#CC000000" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Rectangle.RenderTransform><RotateTransform Angle="157.5"/></Rectangle.RenderTransform></Rectangle>
+                    <Ellipse Width="300" Height="300" Fill="#FFFFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
 
             <!-- Cinematic Gold / Shiny / Holo / MetaBreak Celebration Overlay -->
             <Grid x:Name="GoldCelebrationOverlay"
@@ -57,15 +70,25 @@
                 <!-- Exploding Celebration Sparkles -->
                 <Canvas x:Name="GoldSparkCanvas" IsHitTestVisible="False" ClipToBounds="True"/>
 
-                <!-- Expanding Radial Shockwave Ring -->
+                <!-- Expanding Dual Radial Shockwave Rings -->
                 <Ellipse x:Name="GoldShockwaveRing"
                          Width="220" Height="220"
-                         Stroke="#FFD700" StrokeThickness="4"
+                         Stroke="#FFD700" StrokeThickness="5"
                          HorizontalAlignment="Center" VerticalAlignment="Center"
                          IsHitTestVisible="False" Opacity="0"
                          RenderTransformOrigin="0.5,0.5">
                     <Ellipse.RenderTransform>
                         <ScaleTransform x:Name="GoldShockwaveScale" ScaleX="0.2" ScaleY="0.2"/>
+                    </Ellipse.RenderTransform>
+                </Ellipse>
+                <Ellipse x:Name="GoldShockwaveRing2"
+                         Width="220" Height="220"
+                         Stroke="#FFFFFF" StrokeThickness="2.5"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                         IsHitTestVisible="False" Opacity="0"
+                         RenderTransformOrigin="0.5,0.5">
+                    <Ellipse.RenderTransform>
+                        <ScaleTransform x:Name="GoldShockwaveScale2" ScaleX="0.15" ScaleY="0.15"/>
                     </Ellipse.RenderTransform>
                 </Ellipse>
 
@@ -164,51 +187,127 @@
                     Padding="14,0"
                     MouseLeftButtonDown="OverlayHeader_MouseLeftButtonDown"
                     MouseMove="OverlayHeader_MouseMove">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left: App Logo & Version -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Source="Assets/app.ico" Width="22" Height="22" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="PoE2 Companion" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                        <Border Background="{DynamicResource CraftActiveBadgeBg}" CornerRadius="5" Padding="6,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CurrentVersionDisplay}" FontSize="9.5" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Top-Middle: User Profile Nameplate + Equipped Title & Animated METABREAKER Wings -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0">
+                        <!-- Left Animated METABREAKER Wing -->
+                        <Path Data="M 28,12 C 20,2 10,0 0,3 C 6,7 10,9 15,10 C 8,11 3,13 0,16 C 7,17 13,16 18,15 C 12,18 7,20 4,23 C 12,23 20,20 28,15 Z"
+                              Fill="#FF1E56" Stroke="#00F5FF" StrokeThickness="0.9"
+                              Width="28" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,4,0"
+                              RenderTransformOrigin="1.0,0.5"
+                              Visibility="{Binding IsMetaBreakTitleEquipped, Converter={StaticResource BoolToVis}}">
+                            <Path.RenderTransform>
+                                <RotateTransform Angle="0"/>
+                            </Path.RenderTransform>
+                            <Path.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="-12" To="10" Duration="0:0:0.85">
+                                                <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Path.Triggers>
+                        </Path>
+
+                        <!-- Centered Nameplate Pill -->
+                        <Border Background="{DynamicResource CraftSubPanelBg}"
+                                BorderBrush="{Binding EquippedTitleColorHex}"
+                                BorderThickness="1.5"
+                                CornerRadius="14"
+                                Padding="8,2.5"
+                                VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <!-- Mini Avatar (Custom Uploaded Image or Badge Icon) -->
+                                <Grid Width="20" Height="20" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <Border CornerRadius="10" Background="#161925" BorderBrush="{Binding ProfileAvatarAccentHex}" BorderThickness="1.2">
+                                        <TextBlock Text="{Binding ProfileAvatarBadge}" FontSize="10.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <Ellipse Visibility="{Binding HasCustomProfileAvatar, Converter={StaticResource BoolToVis}}"
+                                             Stroke="{Binding ProfileAvatarAccentHex}" StrokeThickness="1.2">
+                                        <Ellipse.Fill>
+                                            <ImageBrush ImageSource="{Binding ProfileCustomAvatarImage}" Stretch="UniformToFill"/>
+                                        </Ellipse.Fill>
+                                    </Ellipse>
+                                </Grid>
+
+                                <TextBlock Text="{Binding EquippedTitleDisplay}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="·" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="{Binding ProfileDisplayName}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Right Animated METABREAKER Wing -->
+                        <Path Data="M 0,12 C 8,2 18,0 28,3 C 22,7 18,9 13,10 C 20,11 25,13 28,16 C 21,17 15,16 10,15 C 16,18 21,20 24,23 C 16,23 8,20 0,15 Z"
+                              Fill="#00F5FF" Stroke="#FF1E56" StrokeThickness="0.9"
+                              Width="28" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="4,0,0,0"
+                              RenderTransformOrigin="0.0,0.5"
+                              Visibility="{Binding IsMetaBreakTitleEquipped, Converter={StaticResource BoolToVis}}">
+                            <Path.RenderTransform>
+                                <RotateTransform Angle="0"/>
+                            </Path.RenderTransform>
+                            <Path.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="12" To="-10" Duration="0:0:0.85">
+                                                <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Path.Triggers>
+                        </Path>
+                    </StackPanel>
+
+                    <!-- Right: Controls + Window Chrome -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Content="{Binding SnowToggleLabel}"
                                 Command="{Binding ToggleSnowAnimationCommand}"
-                                Padding="10,3" FontSize="11" Margin="0,0,8,0"
+                                Padding="8,3" FontSize="10.5" Margin="0,0,6,0"
                                 ToolTip="Toggle animated snow particles on any theme"/>
                         <Button Content="{Binding UpdateButtonLabel}"
                                 Command="{Binding DownloadAndInstallUpdateCommand}"
                                 Style="{StaticResource PrimaryButton}"
                                 Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVis}}"
-                                Padding="10,4" FontSize="11" Margin="0,0,10,0"
+                                Padding="9,3.5" FontSize="10.5" Margin="0,0,6,0"
                                 ToolTip="{Binding UpdateStatusText}"/>
-                        <TextBlock Text="Vol" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBlock Text="Vol" FontSize="10" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,3,0"/>
                         <Slider Minimum="0.0" Maximum="1.0" Value="{Binding AudioVolume, Mode=TwoWay}"
-                                Width="58" VerticalAlignment="Center" Margin="0,0,4,0"
+                                Width="50" VerticalAlignment="Center" Margin="0,0,3,0"
                                 ToolTip="Adjust master minigame &amp; drop sound volume"/>
-                        <TextBlock Text="{Binding AudioVolumePercentText}" FontSize="10.5" Foreground="{DynamicResource AccentGold}" Width="30" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <TextBlock Text="Opacity" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="{Binding AudioVolumePercentText}" FontSize="10" Foreground="{DynamicResource AccentGold}" Width="28" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock Text="Op" FontSize="10" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,3,0"/>
                         <Slider Minimum="0.55" Maximum="1.0" Value="{Binding OverlayOpacity, Mode=TwoWay}"
-                                Width="76" VerticalAlignment="Center" Margin="0,0,5,0"
+                                Width="58" VerticalAlignment="Center" Margin="0,0,3,0"
                                 ToolTip="Adjust overlay translucency so you can see Path of Exile 2 behind it"/>
-                        <TextBlock Text="{Binding OverlayOpacityPercentText}" FontSize="10.5" Foreground="{DynamicResource AccentLavender}" Width="32" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <CheckBox Content="On Top" IsChecked="{Binding AlwaysOnTopOverlay}" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"
-                                  ToolTip="Keep overlay floating above Path of Exile 2 (use Borderless Windowed mode in PoE 2)"/>
-                        <Button Content="Back to Game" Click="HideToGame_Click" Style="{StaticResource PrimaryButton}" Padding="11,4" FontSize="11" Margin="0,0,6,0"
+                        <TextBlock Text="{Binding OverlayOpacityPercentText}" FontSize="10" Foreground="{DynamicResource AccentLavender}" Width="29" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                        <CheckBox Content="On Top" IsChecked="{Binding AlwaysOnTopOverlay}" FontSize="10.5" VerticalAlignment="Center" Margin="0,0,7,0"
+                                  ToolTip="Keep overlay floating above Path of Exile 2 (saved automatically)"/>
+                        <Button Content="Back to Game" Click="HideToGame_Click" Style="{StaticResource PrimaryButton}" Padding="9,3.5" FontSize="10.5" Margin="0,0,5,0"
                                 ToolTip="Hide overlay and return focus to Path of Exile 2 (press Shift+Space to reopen)"/>
-                        <Button Content="□" Click="ToggleMaximize_Click" Padding="9,4" FontSize="11" Margin="0,0,4,0" ToolTip="Maximize / Restore Window"/>
-                        <Button Content="✕" Click="CloseApp_Click" Padding="9,4" FontSize="11" ToolTip="Exit PoE2 Companion"/>
+                        <Button Content="—" Click="MinimizeApp_Click" Padding="8,3.5" FontSize="11" Margin="0,0,3,0" ToolTip="Minimize Window"/>
+                        <Button Content="□" Click="ToggleMaximize_Click" Padding="8,3.5" FontSize="11" Margin="0,0,3,0" ToolTip="Maximize / Restore Window"/>
+                        <Button Content="✕" Click="CloseApp_Click" Padding="8,3.5" FontSize="11" ToolTip="Minimize to System Tray (or exit if configured in Settings)"/>
                     </StackPanel>
-
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Image Source="Assets/app.ico" Width="22" Height="22" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-                        <TextBlock Text="PoE2 Companion" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
-                        <Border Background="{DynamicResource CraftActiveBadgeBg}" CornerRadius="5" Padding="7,2" Margin="9,0,10,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding CurrentVersionDisplay}" FontSize="10" FontWeight="SemiBold" Foreground="#FFFFFF"/>
-                        </Border>
-                        <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="5" Padding="8,2" VerticalAlignment="Center">
-                            <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center">
-                                <Run Text="Overlay "/>
-                                <Run Text="{Binding OverlayToggleHotkey, Mode=OneWay}" Foreground="{DynamicResource AccentGold}" FontWeight="SemiBold"/>
-                                <Run Text="  ·  Esc to return"/>
-                            </TextBlock>
-                        </Border>
-                    </StackPanel>
-                </DockPanel>
+                </Grid>
             </Border>
 
             <Grid Grid.Row="1">
@@ -2139,11 +2238,16 @@
                                                       ToolTip="Choose how many cases to spin simultaneously (scales to fit your window)"/>
                                         </StackPanel>
                                         <Button Grid.Column="2" Content="{Binding CaseOpenButtonLabel}" Command="{Binding OpenCaseCommand}" Style="{StaticResource PrimaryButton}"
-                                                VerticalAlignment="Bottom" Padding="18,7" FontSize="12.5" FontWeight="Bold" Margin="0,0,10,0"/>
-                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,6">
-                                            <CheckBox Content="Quick Spin" IsChecked="{Binding CaseQuickSpin}" Margin="0,0,10,0"
+                                                VerticalAlignment="Bottom" Padding="16,7" FontSize="12.5" FontWeight="Bold" Margin="0,0,8,0"/>
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,4">
+                                            <Button Content="{Binding AutoSpinButtonLabel}" Command="{Binding ToggleAutoSpinCommand}"
+                                                    Padding="11,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,10,0"
+                                                    ToolTip="Automatically spin cases back-to-back until stopped or wallet runs low"/>
+                                            <CheckBox Content="Pop-ups" IsChecked="{Binding CaseShowPopups}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                                      ToolTip="Show rare Gold &amp; Variant celebration pop-up animations"/>
+                                            <CheckBox Content="Quick Spin" IsChecked="{Binding CaseQuickSpin}" VerticalAlignment="Center" Margin="0,0,10,0"
                                                       ToolTip="Shorten roulette deceleration from ~3.5s to ~0.6s"/>
-                                            <CheckBox Content="Sound" IsChecked="{Binding CaseSoundEnabled}"
+                                            <CheckBox Content="Sound" IsChecked="{Binding CaseSoundEnabled}" VerticalAlignment="Center"
                                                       ToolTip="Play CS:GO-style case unlock, ticking, and reveal sounds"/>
                                         </StackPanel>
                                     </Grid>
@@ -2174,7 +2278,9 @@
                                                             <Canvas ClipToBounds="True">
                                                                 <ItemsControl ItemsSource="{Binding Cards}"
                                                                               Canvas.Left="0"
-                                                                              Canvas.Top="{Binding DataContext.CaseCardTopOffset, RelativeSource={RelativeSource AncestorType=Window}}">
+                                                                              Canvas.Top="{Binding DataContext.CaseCardTopOffset, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                              SnapsToDevicePixels="False"
+                                                                              UseLayoutRounding="False">
                                                                     <ItemsControl.RenderTransform>
                                                                         <TranslateTransform X="{Binding OffsetX}"/>
                                                                     </ItemsControl.RenderTransform>
@@ -2193,6 +2299,9 @@
                                                                                     BorderThickness="1.5"
                                                                                     CornerRadius="6"
                                                                                     ClipToBounds="True">
+                                                                                <Border.CacheMode>
+                                                                                    <BitmapCache EnableClearType="False" RenderAtScale="1" SnapsToDevicePixels="False"/>
+                                                                                </Border.CacheMode>
                                                                                 <DockPanel>
                                                                                     <Border DockPanel.Dock="Bottom" Height="5" Background="{Binding RarityColorHex}"/>
                                                                                     <Grid Margin="5,3">
@@ -2763,13 +2872,42 @@
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Border Width="68" Height="68" CornerRadius="34" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding ProfileAvatarAccentHex}" BorderThickness="2.5" Margin="0,0,16,0">
-                                        <TextBlock Text="{Binding ProfileAvatarBadge}" FontSize="30" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
+                                    <Grid Width="72" Height="72" Margin="0,0,16,0">
+                                        <Border CornerRadius="36" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding ProfileAvatarAccentHex}" BorderThickness="2.5">
+                                            <TextBlock Text="{Binding ProfileAvatarBadge}" FontSize="30" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Ellipse Visibility="{Binding HasCustomProfileAvatar, Converter={StaticResource BoolToVis}}"
+                                                 Stroke="{Binding ProfileAvatarAccentHex}" StrokeThickness="2.5">
+                                            <Ellipse.Fill>
+                                                <ImageBrush ImageSource="{Binding ProfileCustomAvatarImage}" Stretch="UniformToFill"/>
+                                            </Ellipse.Fill>
+                                        </Ellipse>
+                                    </Grid>
                                     <StackPanel VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding ProfileDisplayName}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
-                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding EquippedTitleColorHex}" BorderThickness="1.5" CornerRadius="10" Padding="11,3" Margin="10,0,0,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+
+                                            <!-- Left METABREAKER Wing on Profile Banner -->
+                                            <Path Data="M 38,16 C 28,2 14,0 0,4 C 8,9 14,12 20,14 C 11,15 4,18 0,22 C 9,23 18,22 25,20 C 16,24 10,28 5,32 C 16,32 28,27 38,20 Z"
+                                                  Fill="#FF1E56" Stroke="#00F5FF" StrokeThickness="1.2"
+                                                  Width="36" Height="30" Stretch="Uniform" VerticalAlignment="Center" Margin="10,0,2,0"
+                                                  RenderTransformOrigin="1.0,0.5"
+                                                  Visibility="{Binding IsMetaBreakTitleEquipped, Converter={StaticResource BoolToVis}}">
+                                                <Path.RenderTransform><RotateTransform Angle="0"/></Path.RenderTransform>
+                                                <Path.Triggers>
+                                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                                        <BeginStoryboard>
+                                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="-16" To="12" Duration="0:0:0.75">
+                                                                    <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
+                                                                </DoubleAnimation>
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </EventTrigger>
+                                                </Path.Triggers>
+                                            </Path>
+
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding EquippedTitleColorHex}" BorderThickness="1.8" CornerRadius="11" Padding="12,3.5" Margin="6,0,0,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                                                 <Border.RenderTransform>
                                                     <ScaleTransform ScaleX="1" ScaleY="1"/>
                                                 </Border.RenderTransform>
@@ -2777,21 +2915,41 @@
                                                     <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                                                         <BeginStoryboard>
                                                             <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.78" To="1.0" Duration="0:0:1.1">
+                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.78" To="1.0" Duration="0:0:0.9">
                                                                     <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
                                                                 </DoubleAnimation>
-                                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.98" To="1.04" Duration="0:0:1.1">
+                                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.98" To="1.06" Duration="0:0:0.9">
                                                                     <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
                                                                 </DoubleAnimation>
-                                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.98" To="1.04" Duration="0:0:1.1">
+                                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.98" To="1.06" Duration="0:0:0.9">
                                                                     <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
                                                                 </DoubleAnimation>
                                                             </Storyboard>
                                                         </BeginStoryboard>
                                                     </EventTrigger>
                                                 </Border.Triggers>
-                                                <TextBlock Text="{Binding EquippedTitleDisplay}" FontSize="12" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}"/>
+                                                <TextBlock Text="{Binding EquippedTitleDisplay}" FontSize="12.5" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}"/>
                                             </Border>
+
+                                            <!-- Right METABREAKER Wing on Profile Banner -->
+                                            <Path Data="M 0,16 C 10,2 24,0 38,4 C 30,9 24,12 18,14 C 27,15 34,18 38,22 C 29,23 20,22 13,20 C 22,24 28,28 33,32 C 22,32 10,27 0,20 Z"
+                                                  Fill="#00F5FF" Stroke="#FF1E56" StrokeThickness="1.2"
+                                                  Width="36" Height="30" Stretch="Uniform" VerticalAlignment="Center" Margin="6,0,0,0"
+                                                  RenderTransformOrigin="0.0,0.5"
+                                                  Visibility="{Binding IsMetaBreakTitleEquipped, Converter={StaticResource BoolToVis}}">
+                                                <Path.RenderTransform><RotateTransform Angle="0"/></Path.RenderTransform>
+                                                <Path.Triggers>
+                                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                                        <BeginStoryboard>
+                                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="16" To="-12" Duration="0:0:0.75">
+                                                                    <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
+                                                                </DoubleAnimation>
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </EventTrigger>
+                                                </Path.Triggers>
+                                            </Path>
                                         </StackPanel>
                                         <TextBlock Text="{Binding ProfileTagline}" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                                     </StackPanel>
@@ -2863,6 +3021,12 @@
                                             <ComboBox ItemsSource="{Binding ProfileAccentOptions}" SelectedItem="{Binding ProfileAvatarAccentHex}" Margin="0,3,0,0"/>
                                         </StackPanel>
                                     </Grid>
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <Button Content="Upload Profile Picture..." Command="{Binding UploadProfilePictureCommand}" Padding="12,5" FontSize="11.5" Margin="0,0,8,0"/>
+                                        <Button Content="Reset to Icon" Command="{Binding ClearProfilePictureCommand}" Padding="10,5" FontSize="11.5"
+                                                Visibility="{Binding HasCustomProfileAvatar, Converter={StaticResource BoolToVis}}"/>
+                                    </StackPanel>
 
                                     <Button Content="Save Profile" Command="{Binding SaveProfileCustomizationCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Padding="14,5"/>
                                     <TextBlock Text="{Binding ProfileShopStatus}" FontSize="11" Foreground="{DynamicResource SuccessGreen}" TextWrapping="Wrap" Margin="0,8,0,0"/>
@@ -2945,7 +3109,11 @@
                                 <TextBlock Text="Ritual OpenCV Scan Hotkey"/>
                                 <TextBox Text="{Binding RitualScanHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
 
-                                <CheckBox Content="Enable Global Hotkeys" IsChecked="{Binding EnableGlobalHotkeys}" Margin="0,0,0,10"/>
+                                <CheckBox Content="Enable Global Hotkeys" IsChecked="{Binding EnableGlobalHotkeys}" Margin="0,0,0,6"/>
+                                <CheckBox Content="Close button (✕) minimizes to System Tray (uncheck to exit completely)" IsChecked="{Binding CloseToTray}" Margin="0,0,0,6"
+                                          ToolTip="When checked, pressing ✕ hides PoE2 Companion to the Windows task tray; right-click the tray icon to Exit Completely."/>
+                                <CheckBox Content="Enable Rare Drop &amp; Variant Celebration Animations / Impact Frames" IsChecked="{Binding EnableCelebrationAnimations}" Margin="0,0,0,10"
+                                          ToolTip="Toggle full-screen impact frames and rare pull celebration overlays"/>
 
                                 <!-- Minigames Animation Preview & Dev Mode Sub-Tabs -->
                                 <TabControl Background="Transparent" BorderThickness="0" Margin="0,0,0,12">

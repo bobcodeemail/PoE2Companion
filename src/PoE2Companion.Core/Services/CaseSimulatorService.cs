@@ -111,8 +111,8 @@ public sealed class CaseSimulatorService
         new("supercar_tycoon", "Supercar Collector", 250_000, "#F59E0B", "Garages filled with Bugattis and Koenigseggs."),
         new("wraeclast_baron", "Wraeclast Tycoon", 1_000_000, "#F97316", "Controls the entire league economy."),
         new("holo_overlord", "Holographic Overlord", 5_000_000, "#F472B6", "Commands the prismatic neon spectrum."),
-        new("metabreaker", "⚡ METABREAKER ⚡", 25_000_000, "#FF1E56", "Shattered reality itself to claim the ultimate variant."),
-        new("mirror_sovereign", "👑 Sovereign of the Mirror 👑", 100_000_000, "#FFD700", "The pinnacle of wealth and prestige.")
+        new("mirror_sovereign", "👑 Sovereign of the Mirror 👑", 100_000_000, "#FFD700", "The pinnacle of Wraeclast wealth and prestige."),
+        new("metabreaker", "⚡ METABREAKER ⚡", 250_000_000, "#FF1E56", "THE ULTIMATE TITLE — Reality-shattering animated wings, chromatic aura & apex prestige.")
     ];
 
     public static double GetVariantMultiplier(CaseItemVariant variant) => variant switch
@@ -215,14 +215,16 @@ public sealed class CaseSimulatorService
             variant);
     }
 
-    public CaseSpinResult GenerateSpin(CaseDefinition caseDef, Random rng)
+    public CaseSpinResult GenerateSpin(CaseDefinition caseDef, Random rng, int reelLength = ReelLength, int winnerIndex = WinnerReelIndex)
     {
+        int len = Math.Max(16, reelLength);
+        int winIdx = Math.Clamp(winnerIndex, 8, len - 4);
         var winner = RollSingleItem(caseDef, rng);
-        var cards = new List<CaseReelCard>(ReelLength);
+        var cards = new List<CaseReelCard>(len);
 
-        for (int i = 0; i < ReelLength; i++)
+        for (int i = 0; i < len; i++)
         {
-            if (i == WinnerReelIndex)
+            if (i == winIdx)
             {
                 bool gold = winner.Item.Rarity == CaseItemRarity.ExceedinglyRare;
                 cards.Add(new CaseReelCard(
@@ -255,7 +257,7 @@ public sealed class CaseSimulatorService
 
         // Random landing offset within [-0.36, +0.36] of card width for authentic near-miss tension
         double subOffset = (rng.NextDouble() - 0.5) * 0.72;
-        return new CaseSpinResult(winner, cards, WinnerReelIndex, subOffset);
+        return new CaseSpinResult(winner, cards, winIdx, subOffset);
     }
 
     public static (string WearName, string WearShort, double ValueMultiplier) GetWearFromFloat(double floatVal) => floatVal switch
@@ -440,24 +442,24 @@ public sealed class CaseSimulatorService
             new("Loot", "Wheat", CaseItemRarity.MilSpec, 0.08, 0.00, 0.90, false)
         ], MaxItemValueUsd: 500.0),
 
-        new("exotic_cars", "Exotic Supercars Case", "Bugatti Chiron · Koenigsegg Jesko · Pagani Huayra · LaFerrari · Aventador SVJ", 24.99, false,
+        new("exotic_cars", "Exotic Supercars Case", "High-Roller Crate · Bugatti Chiron · Koenigsegg Jesko · Pagani Huayra · LaFerrari", 250.00, false,
         [
-            new("★ Hypercar", "Bugatti Chiron Super Sport", CaseItemRarity.ExceedinglyRare, 4800, 0.00, 0.15, false),
-            new("★ Hypercar", "Koenigsegg Jesko Absolut", CaseItemRarity.ExceedinglyRare, 4200, 0.00, 0.15, false),
-            new("★ Hypercar", "Pagani Huayra R", CaseItemRarity.ExceedinglyRare, 3900, 0.00, 0.15, false),
-            new("★ Hypercar", "Aston Martin Valkyrie", CaseItemRarity.ExceedinglyRare, 3500, 0.00, 0.18, false),
-            new("Supercar", "Ferrari LaFerrari", CaseItemRarity.Covert, 680, 0.00, 0.25, false),
-            new("Supercar", "Lamborghini Aventador SVJ", CaseItemRarity.Covert, 520, 0.00, 0.30, false),
-            new("Supercar", "McLaren P1", CaseItemRarity.Covert, 490, 0.00, 0.30, false),
-            new("Luxury", "Rolls-Royce Phantom VIII", CaseItemRarity.Classified, 165, 0.00, 0.35, false),
-            new("Track", "Porsche 911 GT3 RS", CaseItemRarity.Classified, 138, 0.00, 0.35, false),
-            new("GT", "Mercedes-AMG GT R", CaseItemRarity.Classified, 98, 0.00, 0.40, false),
-            new("Sport", "Audi R8 V10 Performance", CaseItemRarity.Restricted, 32, 0.00, 0.50, false),
-            new("Sport", "Nissan GT-R Nismo", CaseItemRarity.Restricted, 28, 0.00, 0.55, false),
-            new("Coupe", "BMW M4 Competition", CaseItemRarity.Restricted, 22, 0.00, 0.60, false),
-            new("Muscle", "Ford Mustang GT", CaseItemRarity.MilSpec, 5.50, 0.00, 0.75, false),
-            new("Roadster", "Mazda MX-5 Miata", CaseItemRarity.MilSpec, 4.20, 0.00, 0.80, false),
-            new("Daily", "Honda Civic Type R", CaseItemRarity.MilSpec, 3.80, 0.00, 0.85, false)
+            new("★ Hypercar", "Bugatti Chiron Super Sport", CaseItemRarity.ExceedinglyRare, 45000, 0.00, 0.15, false),
+            new("★ Hypercar", "Koenigsegg Jesko Absolut", CaseItemRarity.ExceedinglyRare, 38000, 0.00, 0.15, false),
+            new("★ Hypercar", "Pagani Huayra R", CaseItemRarity.ExceedinglyRare, 34000, 0.00, 0.15, false),
+            new("★ Hypercar", "Aston Martin Valkyrie", CaseItemRarity.ExceedinglyRare, 30000, 0.00, 0.18, false),
+            new("Supercar", "Ferrari LaFerrari", CaseItemRarity.Covert, 7500, 0.00, 0.25, false),
+            new("Supercar", "Lamborghini Aventador SVJ", CaseItemRarity.Covert, 5800, 0.00, 0.30, false),
+            new("Supercar", "McLaren P1", CaseItemRarity.Covert, 5200, 0.00, 0.30, false),
+            new("Luxury", "Rolls-Royce Phantom VIII", CaseItemRarity.Classified, 1950, 0.00, 0.35, false),
+            new("Track", "Porsche 911 GT3 RS", CaseItemRarity.Classified, 1650, 0.00, 0.35, false),
+            new("GT", "Mercedes-AMG GT R", CaseItemRarity.Classified, 1250, 0.00, 0.40, false),
+            new("Sport", "Audi R8 V10 Performance", CaseItemRarity.Restricted, 480, 0.00, 0.50, false),
+            new("Sport", "Nissan GT-R Nismo", CaseItemRarity.Restricted, 410, 0.00, 0.55, false),
+            new("Coupe", "BMW M4 Competition", CaseItemRarity.Restricted, 340, 0.00, 0.60, false),
+            new("Muscle", "Ford Mustang GT", CaseItemRarity.MilSpec, 125, 0.00, 0.75, false),
+            new("Roadster", "Mazda MX-5 Miata", CaseItemRarity.MilSpec, 95, 0.00, 0.80, false),
+            new("Daily", "Honda Civic Type R", CaseItemRarity.MilSpec, 85, 0.00, 0.85, false)
         ])
     ];
 }

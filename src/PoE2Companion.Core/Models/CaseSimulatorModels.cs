@@ -199,7 +199,8 @@ public sealed record UserProfileState(
     string AvatarBadge,
     string AvatarAccentHex,
     string EquippedTitleId,
-    List<string> OwnedTitleIds)
+    List<string> OwnedTitleIds,
+    string? CustomAvatarPath = null)
 {
     public static UserProfileState Default() => new(
         "Exile",
@@ -207,7 +208,8 @@ public sealed record UserProfileState(
         "⚔",
         "#F59E0B",
         "exile",
-        ["exile"]);
+        ["exile"],
+        null);
 }
 
 public sealed record CaseSimPersistentState(

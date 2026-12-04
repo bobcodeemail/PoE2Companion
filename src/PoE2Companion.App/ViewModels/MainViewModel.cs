@@ -72,6 +72,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OverlayToggleHotkey = string.IsNullOrWhiteSpace(Settings.OverlayToggleHotkey) ? "Shift+Space" : Settings.OverlayToggleHotkey;
         OverlayOpacity = Math.Clamp(Settings.OverlayOpacity <= 0 || Math.Abs(Settings.OverlayOpacity - 0.94) < 0.001 ? 1.0 : Settings.OverlayOpacity, 0.55, 1.0);
         AlwaysOnTopOverlay = Settings.AlwaysOnTopOverlay;
+        CloseToTray = Settings.CloseToTray;
+        EnableCelebrationAnimations = Settings.EnableCelebrationAnimations;
         GitHubRepo = string.IsNullOrWhiteSpace(Settings.GitHubRepo) ? "bobcodeemail/PoE2Companion" : Settings.GitHubRepo;
         GitHubToken = Settings.GitHubToken ?? string.Empty;
         AutoCheckUpdates = Settings.AutoCheckUpdates;
@@ -183,7 +185,36 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _overlayToggleHotkey = "Shift+Space";
     [ObservableProperty] private double _overlayOpacity = 1.0;
     [ObservableProperty] private bool _alwaysOnTopOverlay = true;
+    [ObservableProperty] private bool _closeToTray = true;
+    [ObservableProperty] private bool _enableCelebrationAnimations = true;
     [ObservableProperty] private string _overlayOpacityPercentText = "100%";
+
+    partial void OnAlwaysOnTopOverlayChanged(bool value)
+    {
+        if (Settings is not null && Settings.AlwaysOnTopOverlay != value)
+        {
+            Settings = Settings with { AlwaysOnTopOverlay = value };
+            _db.SaveSettings(Settings);
+        }
+    }
+
+    partial void OnCloseToTrayChanged(bool value)
+    {
+        if (Settings is not null && Settings.CloseToTray != value)
+        {
+            Settings = Settings with { CloseToTray = value };
+            _db.SaveSettings(Settings);
+        }
+    }
+
+    partial void OnEnableCelebrationAnimationsChanged(bool value)
+    {
+        if (Settings is not null && Settings.EnableCelebrationAnimations != value)
+        {
+            Settings = Settings with { EnableCelebrationAnimations = value };
+            _db.SaveSettings(Settings);
+        }
+    }
 
     // GitHub Auto-Updater state
     [ObservableProperty] private string _currentVersionDisplay = "v1.0.0";
@@ -2286,7 +2317,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             AutoCheckUpdates: AutoCheckUpdates,
             AutoInstallUpdates: AutoInstallUpdates,
             EnableSnowOverlay: IsSnowAnimationEnabled,
-            AudioVolume: Math.Clamp(AudioVolume, 0.0, 1.0));
+            AudioVolume: Math.Clamp(AudioVolume, 0.0, 1.0),
+            CloseToTray: CloseToTray,
+            EnableCelebrationAnimations: EnableCelebrationAnimations);
 
         _db.SaveSettings(Settings);
 
@@ -2310,6 +2343,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _simLoadCts?.Cancel();
         _simLoadCts?.Dispose();
         _uiTickTimer.Stop();
+        _autoSpinTimer?.Stop();
         _hotkeyService.Dispose();
         _gameTracker.Dispose();
         _logWatcher.Dispose();

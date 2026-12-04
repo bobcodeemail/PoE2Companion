@@ -628,7 +628,8 @@ public sealed partial class MainViewModel
             if (upgraded.Item.Rarity == CaseItemRarity.ExceedinglyRare || upgraded.HasSpecialVariant)
             {
                 _caseAudio.PlayReveal(upgraded.Item.Rarity, upgraded.Variant);
-                GoldItemUnboxedRequested?.Invoke(this, upgraded);
+                if (EnableCelebrationAnimations && CaseShowPopups)
+                    GoldItemUnboxedRequested?.Invoke(this, upgraded);
             }
             else
             {
@@ -656,8 +657,13 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _profileTagline = "Chasing Mirrors & MetaBreaks in Wraeclast";
     [ObservableProperty] private string _profileAvatarBadge = "⚔";
     [ObservableProperty] private string _profileAvatarAccentHex = "#F59E0B";
+    [ObservableProperty] private string? _profileCustomAvatarPath;
+    [ObservableProperty] private ImageSource? _profileCustomAvatarImage;
+    [ObservableProperty] private bool _hasCustomProfileAvatar;
     [ObservableProperty] private string _equippedTitleDisplay = "Exile";
     [ObservableProperty] private string _equippedTitleColorHex = "#94A3B8";
+    [ObservableProperty] private bool _isMetaBreakTitleEquipped;
+    [ObservableProperty] private bool _isPrestigeTitleEquipped;
     [ObservableProperty] private string _profileShopStatus = "Earn money from Cases & Minigames to unlock prestigious titles!";
 
     private string _equippedTitleId = "exile";
@@ -678,6 +684,7 @@ public sealed partial class MainViewModel
         ProfileAvatarBadge = string.IsNullOrWhiteSpace(prof.AvatarBadge) ? "⚔" : prof.AvatarBadge;
         ProfileAvatarAccentHex = string.IsNullOrWhiteSpace(prof.AvatarAccentHex) ? "#F59E0B" : prof.AvatarAccentHex;
         _equippedTitleId = string.IsNullOrWhiteSpace(prof.EquippedTitleId) ? "exile" : prof.EquippedTitleId;
+        LoadProfileAvatarFromPath(prof.CustomAvatarPath);
 
         _ownedTitleIds.Clear();
         _ownedTitleIds.Add("exile");
@@ -697,7 +704,85 @@ public sealed partial class MainViewModel
         ProfileAvatarBadge,
         ProfileAvatarAccentHex,
         _equippedTitleId,
-        _ownedTitleIds.ToList());
+        _ownedTitleIds.ToList(),
+        ProfileCustomAvatarPath);
+
+    private void LoadProfileAvatarFromPath(string? path)
+    {
+        if (!string.IsNullOrWhiteSpace(path) && System.IO.File.Exists(path))
+        {
+            try
+            {
+                var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                bmp.BeginInit();
+                bmp.UriSource = new Uri(path, UriKind.Absolute);
+                bmp.DecodePixelWidth = 180;
+                bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                bmp.EndInit();
+                bmp.Freeze();
+
+                ProfileCustomAvatarPath = path;
+                ProfileCustomAvatarImage = bmp;
+                HasCustomProfileAvatar = true;
+                return;
+            }
+            catch
+            {
+                // Fall back to icon badge
+            }
+        }
+
+        ProfileCustomAvatarPath = null;
+        ProfileCustomAvatarImage = null;
+        HasCustomProfileAvatar = false;
+    }
+
+    [RelayCommand]
+    private void UploadProfilePicture()
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Choose Custom Profile Picture",
+            Filter = "Image Files (*.png;*.jpg;*.jpeg;*.webp;*.bmp)|*.png;*.jpg;*.jpeg;*.webp;*.bmp"
+        };
+        if (dlg.ShowDialog() != true)
+            return;
+
+        try
+        {
+            var dir = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "PoE2Companion");
+            System.IO.Directory.CreateDirectory(dir);
+
+            var ext = System.IO.Path.GetExtension(dlg.FileName);
+            if (string.IsNullOrWhiteSpace(ext)) ext = ".png";
+
+            // Remove old saved custom avatar files so disk stays clean
+            foreach (var old in System.IO.Directory.GetFiles(dir, "profile_avatar_*"))
+            {
+                try { System.IO.File.Delete(old); } catch { }
+            }
+
+            var destPath = System.IO.Path.Combine(dir, $"profile_avatar_{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}{ext}");
+            System.IO.File.Copy(dlg.FileName, destPath, overwrite: true);
+            LoadProfileAvatarFromPath(destPath);
+            ProfileShopStatus = "Custom profile picture uploaded & saved!";
+            SaveCaseSimState();
+        }
+        catch (Exception ex)
+        {
+            ProfileShopStatus = $"Could not upload image: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void ClearProfilePicture()
+    {
+        LoadProfileAvatarFromPath(null);
+        ProfileShopStatus = "Reverted to Avatar Icon badge.";
+        SaveCaseSimState();
+    }
 
     private void RefreshProfileTrophies()
     {
@@ -717,6 +802,8 @@ public sealed partial class MainViewModel
             ?? CaseSimulatorService.AllPrestigeTitles[0];
         EquippedTitleDisplay = equippedDef.Title;
         EquippedTitleColorHex = equippedDef.ColorHex;
+        IsMetaBreakTitleEquipped = equippedDef.Id.Equals("metabreaker", StringComparison.OrdinalIgnoreCase);
+        IsPrestigeTitleEquipped = equippedDef.PriceUsd >= 1_000_000;
 
         foreach (var t in CaseSimulatorService.AllPrestigeTitles)
         {

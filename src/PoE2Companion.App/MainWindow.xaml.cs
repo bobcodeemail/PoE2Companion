@@ -22,6 +22,8 @@ public partial class MainWindow : Window
     private PriceCheckOverlayWindow? _priceOverlay;
     private WellOfSoulsOverlayWindow? _wellOfSoulsOverlay;
     private RitualHighlightOverlayWindow? _ritualOverlay;
+    private System.Windows.Forms.NotifyIcon? _trayIcon;
+    private bool _forceExit;
 
     // Animated Snow Particle Overlay state (VSync CompositionTarget.Rendering)
     private readonly List<SnowFlake> _snowFlakes = [];
@@ -126,6 +128,8 @@ public partial class MainWindow : Window
         _vm.SnowAnimationStateChanged += (_, active) => UpdateSnowAnimation(active);
         _vm.GoldItemUnboxedRequested += (_, item) => PlayGoldCelebration(item);
 
+        InitializeTrayIcon();
+
         SourceInitialized += (_, _) =>
         {
             if (PresentationSource.FromVisual(this) is HwndSource source)
@@ -141,16 +145,74 @@ public partial class MainWindow : Window
             ReflowSnowFlakesIfNeeded();
             _vm.UpdateCaseWindowMetrics(ActualHeight);
         };
+        Closing += (_, e) =>
+        {
+            if (!_forceExit && _vm.CloseToTray)
+            {
+                e.Cancel = true;
+                Hide();
+            }
+        };
 
         Closed += (_, _) =>
         {
             StopSnowRenderLoop();
             StopGoldBurstRenderLoop();
+            if (_trayIcon is not null)
+            {
+                _trayIcon.Visible = false;
+                _trayIcon.Dispose();
+                _trayIcon = null;
+            }
             _priceOverlay?.Close();
             _wellOfSoulsOverlay?.Close();
             _ritualOverlay?.Close();
             _vm.Dispose();
         };
+    }
+
+    private void InitializeTrayIcon()
+    {
+        try
+        {
+            System.Drawing.Icon? icon = null;
+            var res = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"));
+            if (res is not null)
+                icon = new System.Drawing.Icon(res.Stream);
+
+            var menu = new System.Windows.Forms.ContextMenuStrip();
+            menu.Items.Add("Open PoE2 Companion", null, (_, _) => Dispatcher.Invoke(RestoreFromTray));
+            menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+            menu.Items.Add("Exit Completely", null, (_, _) => Dispatcher.Invoke(ExitCompletely));
+
+            _trayIcon = new System.Windows.Forms.NotifyIcon
+            {
+                Icon = icon ?? System.Drawing.SystemIcons.Application,
+                Text = "PoE2 Companion",
+                Visible = true,
+                ContextMenuStrip = menu
+            };
+            _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(RestoreFromTray);
+        }
+        catch
+        {
+            // Non-fatal if tray icon cannot be created
+        }
+    }
+
+    private void RestoreFromTray()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        Topmost = _vm.AlwaysOnTopOverlay;
+        Activate();
+    }
+
+    private void ExitCompletely()
+    {
+        _forceExit = true;
+        Close();
     }
 
     private void ResizeGrip_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -418,6 +480,9 @@ public partial class MainWindow : Window
 
     private void HideToGame_Click(object sender, RoutedEventArgs e) => HideOverlayToGame();
 
+    private void MinimizeApp_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState.Minimized;
+
     private void ToggleMaximize_Click(object sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
@@ -527,32 +592,59 @@ public partial class MainWindow : Window
             GoldCelebrateImage.Visibility = Visibility.Collapsed;
         }
 
-        // Phase 1: High-Dopamine Impact Frames (White -> Inverted Contrast -> Accent Flash!)
-        if (useHeavyImpactFrames && ImpactFlashOverlay is not null)
+        // Phase 1: Ultra-Hard Anime Impact Frames (Blinding White -> Pitch Black Invert -> Chromatic Overdrive!)
+        if (ImpactFlashOverlay is not null)
         {
             ImpactFlashOverlay.Visibility = Visibility.Visible;
-            ImpactFlashOverlay.Background = Brushes.White;
-            ImpactFlashOverlay.Opacity = 0.92;
-            await Task.Delay(42);
 
-            ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(8, 8, 12));
-            ImpactFlashOverlay.Opacity = 0.95;
-            await Task.Delay(46);
+            // Hit 1: Blinding white impact frame with stark black radial speed-lines
+            ImpactFlashOverlay.Background = Brushes.White;
+            ImpactFlashOverlay.Opacity = 0.98;
+            if (ImpactSpeedLines is not null) ImpactSpeedLines.Opacity = 0.92;
+            await Task.Delay(useHeavyImpactFrames ? 42 : 30);
+
+            // Hit 2: Stark pitch-black invert hit-stop frame
+            ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(4, 4, 8));
+            ImpactFlashOverlay.Opacity = 0.98;
+            if (ImpactSpeedLines is not null) ImpactSpeedLines.Opacity = 0.65;
+            await Task.Delay(useHeavyImpactFrames ? 52 : 34);
 
             if (item.IsMetaBreak)
             {
+                // Reality-shatter 5-frame chromatic overload
+                _shakeMagnitude = 26.0;
                 ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(0, 245, 255));
-                ImpactFlashOverlay.Opacity = 0.85;
-                await Task.Delay(40);
+                ImpactFlashOverlay.Opacity = 0.94;
+                await Task.Delay(38);
+                ImpactFlashOverlay.Background = Brushes.Black;
+                ImpactFlashOverlay.Opacity = 0.98;
+                await Task.Delay(44);
                 ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(255, 30, 86));
-                ImpactFlashOverlay.Opacity = 0.85;
+                ImpactFlashOverlay.Opacity = 0.94;
                 await Task.Delay(42);
+                ImpactFlashOverlay.Background = Brushes.White;
+                ImpactFlashOverlay.Opacity = 0.98;
+                await Task.Delay(36);
+            }
+            else if (useHeavyImpactFrames)
+            {
+                // Heavy Gold / Holo double-impact frame slam
+                _shakeMagnitude = item.Item.Rarity == CaseItemRarity.ExceedinglyRare ? 20.0 : 16.0;
+                ImpactFlashOverlay.Background = accentBrush;
+                ImpactFlashOverlay.Opacity = 0.90;
+                await Task.Delay(42);
+                ImpactFlashOverlay.Background = Brushes.White;
+                ImpactFlashOverlay.Opacity = 0.95;
+                await Task.Delay(34);
+                ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(6, 6, 10));
+                ImpactFlashOverlay.Opacity = 0.92;
+                await Task.Delay(36);
             }
             else
             {
                 ImpactFlashOverlay.Background = accentBrush;
-                ImpactFlashOverlay.Opacity = 0.72;
-                await Task.Delay(42);
+                ImpactFlashOverlay.Opacity = 0.80;
+                await Task.Delay(36);
             }
 
             ImpactFlashOverlay.Visibility = Visibility.Collapsed;
@@ -560,24 +652,35 @@ public partial class MainWindow : Window
 
         GoldCelebrationOverlay.Visibility = Visibility.Visible;
 
-        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160));
+        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120));
         GoldCelebrationOverlay.BeginAnimation(OpacityProperty, fadeIn);
 
-        // Impactful slam-in scale animation on the showcase card
-        var popEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = item.IsMetaBreak ? 0.85 : 0.65 };
-        var scaleAnim = new DoubleAnimation(0.25, 1.0, TimeSpan.FromMilliseconds(420)) { EasingFunction = popEase };
+        // Explosive heavy slam-in scale animation on the showcase card
+        var popEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = item.IsMetaBreak ? 0.95 : 0.72 };
+        var scaleAnim = new DoubleAnimation(0.16, 1.0, TimeSpan.FromMilliseconds(390)) { EasingFunction = popEase };
         GoldCardScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleAnim);
         GoldCardScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
 
-        // Expanding shockwave ring burst
-        var ringScale = new DoubleAnimation(0.2, 2.8, TimeSpan.FromMilliseconds(650)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-        var ringFade = new DoubleAnimation(0.95, 0.0, TimeSpan.FromMilliseconds(650));
+        // Dual staggered expanding shockwave rings
+        var ringEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var ringScale = new DoubleAnimation(0.18, 3.6, TimeSpan.FromMilliseconds(680)) { EasingFunction = ringEase };
+        var ringFade = new DoubleAnimation(0.98, 0.0, TimeSpan.FromMilliseconds(680));
         GoldShockwaveScale.BeginAnimation(ScaleTransform.ScaleXProperty, ringScale);
         GoldShockwaveScale.BeginAnimation(ScaleTransform.ScaleYProperty, ringScale);
         GoldShockwaveRing.BeginAnimation(OpacityProperty, ringFade);
 
+        if (GoldShockwaveRing2 is not null && GoldShockwaveScale2 is not null)
+        {
+            GoldShockwaveRing2.Stroke = accentBrush;
+            var ringScale2 = new DoubleAnimation(0.15, 4.4, TimeSpan.FromMilliseconds(880)) { BeginTime = TimeSpan.FromMilliseconds(110), EasingFunction = ringEase };
+            var ringFade2 = new DoubleAnimation(0.85, 0.0, TimeSpan.FromMilliseconds(880)) { BeginTime = TimeSpan.FromMilliseconds(110) };
+            GoldShockwaveScale2.BeginAnimation(ScaleTransform.ScaleXProperty, ringScale2);
+            GoldShockwaveScale2.BeginAnimation(ScaleTransform.ScaleYProperty, ringScale2);
+            GoldShockwaveRing2.BeginAnimation(OpacityProperty, ringFade2);
+        }
+
         // Continuous radiant halo rotation
-        var spinAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(item.IsMetaBreak ? 4.5 : 8.5)) { RepeatBehavior = RepeatBehavior.Forever };
+        var spinAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(item.IsMetaBreak ? 3.2 : 7.5)) { RepeatBehavior = RepeatBehavior.Forever };
         GoldHaloRotate.BeginAnimation(RotateTransform.AngleProperty, spinAnim);
 
         SpawnGoldSparkBurst(sparkPalette, sparkCount);
@@ -711,12 +814,24 @@ public partial class MainWindow : Window
     private void CloseGoldCelebrationOverlay()
     {
         StopGoldBurstRenderLoop();
+        GoldHaloRotate.BeginAnimation(RotateTransform.AngleProperty, null);
         GoldSparkCanvas.Children.Clear();
         _goldSparks.Clear();
         GoldCelebrationOverlay.Visibility = Visibility.Collapsed;
     }
 
-    private void CloseApp_Click(object sender, RoutedEventArgs e) => Close();
+    private void CloseApp_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.CloseToTray)
+        {
+            Hide();
+        }
+        else
+        {
+            _forceExit = true;
+            Close();
+        }
+    }
 
     private void ToggleMainOverlay()
     {

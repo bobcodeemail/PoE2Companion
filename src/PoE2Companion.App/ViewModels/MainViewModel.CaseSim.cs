@@ -48,6 +48,7 @@ public sealed partial class MainViewModel
     private readonly Stopwatch _caseSpinStopwatch = new();
     private bool _isCaseRenderHooked;
     private readonly List<CaseRolledItem> _currentSpinWinners = [];
+    private System.Windows.Threading.DispatcherTimer? _autoSpinTimer;
 
     private int _casesOpenedCount;
     private int _caseGoldsHitCount;
@@ -102,6 +103,9 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _isCaseSpinning;
     [ObservableProperty] private bool _caseQuickSpin;
     [ObservableProperty] private bool _caseSoundEnabled = true;
+    [ObservableProperty] private bool _isAutoSpinActive;
+    [ObservableProperty] private string _autoSpinButtonLabel = "Auto Spin: OFF";
+    [ObservableProperty] private bool _caseShowPopups = true;
     [ObservableProperty] private double _caseTrackHeight = 128.0;
     [ObservableProperty] private double _caseCardHeight = 112.0;
     [ObservableProperty] private double _caseCardWidth = 132.0;
@@ -360,6 +364,43 @@ public sealed partial class MainViewModel
     private void OpenCase() => StartMultiTrackSpin(Math.Clamp(SelectedSpinCount, 1, 10));
 
     [RelayCommand]
+    private void ToggleAutoSpin()
+    {
+        IsAutoSpinActive = !IsAutoSpinActive;
+        AutoSpinButtonLabel = IsAutoSpinActive ? "Stop Auto Spin ■" : "Auto Spin: OFF";
+        if (IsAutoSpinActive)
+        {
+            if (!IsCaseSpinning)
+                StartMultiTrackSpin(Math.Clamp(SelectedSpinCount, 1, 10));
+        }
+        else
+        {
+            _autoSpinTimer?.Stop();
+        }
+    }
+
+    private void ScheduleNextAutoSpin(bool showedPopup)
+    {
+        if (!IsAutoSpinActive)
+            return;
+
+        _autoSpinTimer ??= new System.Windows.Threading.DispatcherTimer();
+        _autoSpinTimer.Stop();
+        _autoSpinTimer.Interval = TimeSpan.FromMilliseconds(showedPopup ? 1650 : (CaseQuickSpin ? 240 : 420));
+        _autoSpinTimer.Tick -= OnAutoSpinTimerTick;
+        _autoSpinTimer.Tick += OnAutoSpinTimerTick;
+        _autoSpinTimer.Start();
+    }
+
+    private void OnAutoSpinTimerTick(object? sender, EventArgs e)
+    {
+        _autoSpinTimer?.Stop();
+        if (!IsAutoSpinActive || IsCaseSpinning)
+            return;
+        StartMultiTrackSpin(Math.Clamp(SelectedSpinCount, 1, 10));
+    }
+
+    [RelayCommand]
     private void PreviewGoldDropAnimation() => TriggerPreviewCelebration(CaseItemRarity.ExceedinglyRare, CaseItemVariant.Normal);
 
     [RelayCommand]
@@ -437,6 +478,12 @@ public sealed partial class MainViewModel
         double totalCost = Math.Round(SelectedCase.OpenCostUsd * trackCount, 2);
         if (!IsDevInfiniteMoneyActive && totalCost > 0 && _walletBalanceUsd + 0.001 < totalCost)
         {
+            if (IsAutoSpinActive)
+            {
+                IsAutoSpinActive = false;
+                AutoSpinButtonLabel = "Auto Spin: OFF";
+                _autoSpinTimer?.Stop();
+            }
             CaseLastPullHeadline = $"Insufficient Wallet Balance (Need ${totalCost:N2}, Have ${_walletBalanceUsd:N2})";
             CaseLastPullSubline = "Sell items in your Inventory, open the FREE Minecraft Loot Chest, or click '+$100 Refill'!";
             CaseLastPullColorHex = "#EB4B4B";
@@ -469,9 +516,13 @@ public sealed partial class MainViewModel
         double baseDuration = CaseQuickSpin ? 0.55 : 3.45;
         double staggerStep = CaseQuickSpin ? 0.08 : 0.22;
 
+        // Use leaner 34-card strips on 4+ simultaneous tracks to cut GPU quad count by ~40% with identical visual speed
+        int reelLen = trackCount >= 4 ? 34 : CaseSimulatorService.ReelLength;
+        int winIdx = trackCount >= 4 ? 26 : CaseSimulatorService.WinnerReelIndex;
+
         for (int i = 0; i < trackCount; i++)
         {
-            var spin = _caseSimService.GenerateSpin(SelectedCase, _caseRng);
+            var spin = _caseSimService.GenerateSpin(SelectedCase, _caseRng, reelLen, winIdx);
             double winnerCenterX = spin.WinnerIndex * stride + (CaseCardWidth / 2.0) + (spin.SubCardOffsetFraction * CaseCardWidth);
             double targetX = CaseReelViewportHalfWidth - winnerCenterX;
 
@@ -601,10 +652,15 @@ public sealed partial class MainViewModel
                 .ThenByDescending(w => w.ValueUsd)
                 .FirstOrDefault();
 
+            bool showedPopup = false;
             if (specialDrop is not null)
             {
                 _caseAudio.PlayReveal(specialDrop.Item.Rarity, specialDrop.Variant);
-                GoldItemUnboxedRequested?.Invoke(this, specialDrop);
+                if (EnableCelebrationAnimations && CaseShowPopups)
+                {
+                    showedPopup = true;
+                    GoldItemUnboxedRequested?.Invoke(this, specialDrop);
+                }
             }
             else if (best is not null)
             {
@@ -613,6 +669,9 @@ public sealed partial class MainViewModel
 
             RebuildFilteredInventory();
             SaveCaseSimState();
+
+            if (IsAutoSpinActive)
+                ScheduleNextAutoSpin(showedPopup);
         }
     }
 
