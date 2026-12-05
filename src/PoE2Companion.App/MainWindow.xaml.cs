@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     private double _lastSnowElapsed;
     private bool _isSnowRenderHooked;
     private double _snowTick;
+    private const double SnowFrameIntervalSeconds = 1.0 / 30.0;
 
     // Gold/Variant Drop Celebration Particle Burst state (VSync CompositionTarget.Rendering)
     private readonly List<GoldSpark> _goldSparks = [];
@@ -137,7 +138,8 @@ public partial class MainWindow : Window
         };
         Loaded += (_, _) =>
         {
-            UpdateSnowAnimation(_vm.IsSnowAnimationEnabled);
+            if (!_isSnowRenderHooked)
+                UpdateSnowAnimation(_vm.IsSnowAnimationEnabled);
             _vm.UpdateCaseWindowMetrics(ActualHeight);
         };
         SizeChanged += (_, _) =>
@@ -145,6 +147,22 @@ public partial class MainWindow : Window
             ReflowSnowFlakesIfNeeded();
             _vm.UpdateCaseWindowMetrics(ActualHeight);
         };
+        IsVisibleChanged += (_, _) =>
+        {
+            if (!IsVisible)
+                StopSnowRenderLoop();
+            else if (IsLoaded && _vm.IsSnowAnimationEnabled && !_isSnowRenderHooked)
+                UpdateSnowAnimation(true);
+        };
+
+        StateChanged += (_, _) =>
+        {
+            if (WindowState == System.Windows.WindowState.Minimized)
+                StopSnowRenderLoop();
+            else if (IsVisible && _vm.IsSnowAnimationEnabled && !_isSnowRenderHooked)
+                UpdateSnowAnimation(true);
+        };
+
         Closing += (_, e) =>
         {
             if (!_forceExit && _vm.CloseToTray)
@@ -454,6 +472,8 @@ public partial class MainWindow : Window
             return;
 
         double now = _snowStopwatch.Elapsed.TotalSeconds;
+        if (now - _lastSnowElapsed < SnowFrameIntervalSeconds)
+            return;
         double dt = Math.Clamp(now - _lastSnowElapsed, 0.001, 0.05);
         _lastSnowElapsed = now;
         double frameScale = dt * 30.0; // Normalized to original 30fps speed so 60/120/144fps is identical speed, just ultra-smooth!
