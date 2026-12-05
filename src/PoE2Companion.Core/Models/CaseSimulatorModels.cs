@@ -18,7 +18,144 @@ public enum CaseItemVariant
     Pearlescent = 4,  // 0.70% — 4.2x value, pastel opal iridescence
     Holographic = 5,  // 0.38% — 6.0x value, vivid prismatic neon rainbow
     MetaBreak = 6,    // 0.04% — 18.0x value, ULTRA-RARE reality-shatter overload
-    BlackIce = 7      // 0.52% — 5.0x value, crystalline glacier Black Ice frost
+    BlackIce = 7,     // 0.52% — 5.0x value, crystalline glacier Black Ice frost
+    Magma = 8,
+    Frostburn = 9,
+    Fractured = 10,
+    Desecrated = 11,
+    Enlightened = 12,
+    Void = 13,
+    Dark = 14,
+    Glitch = 15,
+    Omnipotent = 16
+}
+
+public static class CaseItemVariantPresentation
+{
+    public static int Tier(CaseItemVariant variant) => variant switch
+    {
+        CaseItemVariant.Omnipotent => 16,
+        CaseItemVariant.Glitch => 15,
+        CaseItemVariant.Dark => 14,
+        CaseItemVariant.Void or CaseItemVariant.MetaBreak => 13,
+        CaseItemVariant.Enlightened => 12,
+        CaseItemVariant.Desecrated => 11,
+        CaseItemVariant.Fractured => 10,
+        CaseItemVariant.Frostburn => 9,
+        CaseItemVariant.Holographic => 8,
+        CaseItemVariant.Magma => 7,
+        CaseItemVariant.BlackIce => 6,
+        CaseItemVariant.Pearlescent => 5,
+        CaseItemVariant.Foil => 4,
+        CaseItemVariant.Shiny => 3,
+        CaseItemVariant.Glitter => 2,
+        _ => 0
+    };
+
+    public static string Badge(CaseItemVariant variant) => variant switch
+    {
+        CaseItemVariant.Omnipotent => "👑 OMNIPOTENT",
+        CaseItemVariant.Glitch => "▧ GLITCH",
+        CaseItemVariant.Dark => "🌑 DARK",
+        CaseItemVariant.Void => "🌀 VOID",
+        CaseItemVariant.Enlightened => "✨ ENLIGHTENED",
+        CaseItemVariant.Desecrated => "☠ DESECRATED",
+        CaseItemVariant.Fractured => "✴ FRACTURED",
+        CaseItemVariant.Frostburn => "❄ FROSTBURN",
+        CaseItemVariant.Magma => "🔥 MAGMA",
+        CaseItemVariant.MetaBreak => "⚡ METABREAK",
+        CaseItemVariant.Holographic => "🌈 HOLO",
+        CaseItemVariant.BlackIce => "🧊 BLACK ICE",
+        CaseItemVariant.Pearlescent => "🦪 PEARL",
+        CaseItemVariant.Foil => "🥈 FOIL",
+        CaseItemVariant.Shiny => "✨ SHINY",
+        CaseItemVariant.Glitter => "✦ GLITTER",
+        _ => string.Empty
+    };
+
+    public static string ShortBadge(CaseItemVariant variant) => variant switch
+    {
+        CaseItemVariant.Omnipotent => "OMNI",
+        CaseItemVariant.Glitch => "GLITCH",
+        CaseItemVariant.Dark => "DARK",
+        CaseItemVariant.Void => "VOID",
+        CaseItemVariant.Enlightened => "LIGHT",
+        CaseItemVariant.Desecrated => "DESECRATED",
+        CaseItemVariant.Fractured => "FRACTURED",
+        CaseItemVariant.Frostburn => "FROSTBURN",
+        CaseItemVariant.Magma => "MAGMA",
+        CaseItemVariant.MetaBreak => "METABREAK",
+        CaseItemVariant.Holographic => "HOLO",
+        CaseItemVariant.BlackIce => "BLACK ICE",
+        CaseItemVariant.Pearlescent => "PEARL",
+        CaseItemVariant.Foil => "FOIL",
+        CaseItemVariant.Shiny => "SHINY",
+        CaseItemVariant.Glitter => "GLITTER",
+        _ => string.Empty
+    };
+
+    public static string Accent(CaseItemVariant variant) => variant switch
+    {
+        CaseItemVariant.Omnipotent => "#FFF1A8",
+        CaseItemVariant.Glitch => "#00F5D4",
+        CaseItemVariant.Dark => "#64748B",
+        CaseItemVariant.Void => "#A78BFA",
+        CaseItemVariant.Enlightened => "#FDE68A",
+        CaseItemVariant.Desecrated => "#A3E635",
+        CaseItemVariant.Fractured => "#CBD5E1",
+        CaseItemVariant.Frostburn => "#7DD3FC",
+        CaseItemVariant.Magma => "#FB7045",
+        CaseItemVariant.MetaBreak => "#FF1E56",
+        CaseItemVariant.Holographic => "#F472B6",
+        CaseItemVariant.BlackIce => "#38E8FF",
+        CaseItemVariant.Pearlescent => "#C4B5FD",
+        CaseItemVariant.Foil => "#E2E8F0",
+        CaseItemVariant.Shiny => "#38BDF8",
+        CaseItemVariant.Glitter => "#FDA4AF",
+        _ => string.Empty
+    };
+
+    public static string Background(CaseItemVariant variant) => variant switch
+    {
+        CaseItemVariant.Omnipotent => "#342609",
+        CaseItemVariant.Glitch => "#210E30",
+        CaseItemVariant.Dark => "#111318",
+        CaseItemVariant.Void => "#1A1238",
+        CaseItemVariant.Enlightened => "#33280F",
+        CaseItemVariant.Desecrated => "#1B2611",
+        CaseItemVariant.Fractured => "#222831",
+        CaseItemVariant.Frostburn => "#102838",
+        CaseItemVariant.Magma => "#351409",
+        CaseItemVariant.MetaBreak => "#2D0818",
+        CaseItemVariant.Holographic => "#24132C",
+        CaseItemVariant.BlackIce => "#0B293D",
+        CaseItemVariant.Pearlescent => "#1E1B33",
+        CaseItemVariant.Foil => "#1E242E",
+        CaseItemVariant.Shiny => "#102332",
+        CaseItemVariant.Glitter => "#2A1722",
+        _ => "#151822"
+    };
+
+    public static string Sigil(CaseItemVariant variant) => variant switch
+    {
+        CaseItemVariant.Omnipotent => "♛",
+        CaseItemVariant.Glitch => "▰ ▱ ▰",
+        CaseItemVariant.Dark => "◐",
+        CaseItemVariant.Void => "◉",
+        CaseItemVariant.Enlightened => "✧",
+        CaseItemVariant.Desecrated => "☠",
+        CaseItemVariant.Fractured => "✴",
+        CaseItemVariant.Frostburn => "❄",
+        CaseItemVariant.Magma => "▲",
+        CaseItemVariant.MetaBreak => "⚡",
+        CaseItemVariant.Holographic => "✧",
+        CaseItemVariant.BlackIce => "❄",
+        CaseItemVariant.Pearlescent => "✦",
+        CaseItemVariant.Foil => "◇",
+        CaseItemVariant.Shiny => "✦",
+        CaseItemVariant.Glitter => "✧",
+        _ => string.Empty
+    };
 }
 
 public sealed record CaseItemDefinition(
@@ -68,7 +205,7 @@ public sealed record CaseRolledItem(
         {
             if (Variant == CaseItemVariant.Normal && (ExtraVariants is null || ExtraVariants.Count == 0))
                 return [];
-            var list = new List<CaseItemVariant>(4);
+            var list = new List<CaseItemVariant>(Enum.GetValues<CaseItemVariant>().Length);
             if (Variant != CaseItemVariant.Normal) list.Add(Variant);
             if (ExtraVariants is not null)
             {
@@ -82,55 +219,44 @@ public sealed record CaseRolledItem(
         }
     }
 
-    public bool IsMultiVariant => AllVariants.Count >= 2;
-    public bool IsGlitter => AllVariants.Contains(CaseItemVariant.Glitter);
-    public bool IsShiny => AllVariants.Contains(CaseItemVariant.Shiny);
-    public bool IsFoil => AllVariants.Contains(CaseItemVariant.Foil);
-    public bool IsPearlescent => AllVariants.Contains(CaseItemVariant.Pearlescent);
-    public bool IsBlackIce => AllVariants.Contains(CaseItemVariant.BlackIce);
-    public bool IsHolographic => AllVariants.Contains(CaseItemVariant.Holographic);
-    public bool IsMetaBreak => AllVariants.Contains(CaseItemVariant.MetaBreak);
-    public bool HasSpecialVariant => AllVariants.Count > 0;
-
-    private static string GetSingleVariantBadge(CaseItemVariant v) => v switch
-    {
-        CaseItemVariant.MetaBreak => "⚡ METABREAK",
-        CaseItemVariant.Holographic => "🌈 HOLO",
-        CaseItemVariant.BlackIce => "🧊 BLACK ICE",
-        CaseItemVariant.Pearlescent => "🦪 PEARL",
-        CaseItemVariant.Foil => "🥈 FOIL",
-        CaseItemVariant.Shiny => "✨ SHINY",
-        CaseItemVariant.Glitter => "✦ GLITTER",
-        _ => string.Empty
-    };
-
-    private static string GetShortVariantTag(CaseItemVariant v) => v switch
-    {
-        CaseItemVariant.MetaBreak => "⚡ METABREAK",
-        CaseItemVariant.Holographic => "HOLO",
-        CaseItemVariant.BlackIce => "BLACK ICE",
-        CaseItemVariant.Pearlescent => "PEARL",
-        CaseItemVariant.Foil => "FOIL",
-        CaseItemVariant.Shiny => "SHINY",
-        CaseItemVariant.Glitter => "GLITTER",
-        _ => string.Empty
-    };
+    private bool HasVariant(CaseItemVariant variant) => Variant == variant || (ExtraVariants?.Contains(variant) ?? false);
+    public bool IsMultiVariant => Variant != CaseItemVariant.Normal && ExtraVariants?.Any(v => v != CaseItemVariant.Normal) == true
+        || ExtraVariants?.Where(v => v != CaseItemVariant.Normal).Distinct().Skip(1).Any() == true;
+    public bool IsGlitter => HasVariant(CaseItemVariant.Glitter);
+    public bool IsShiny => HasVariant(CaseItemVariant.Shiny);
+    public bool IsFoil => HasVariant(CaseItemVariant.Foil);
+    public bool IsPearlescent => HasVariant(CaseItemVariant.Pearlescent);
+    public bool IsBlackIce => HasVariant(CaseItemVariant.BlackIce);
+    public bool IsHolographic => HasVariant(CaseItemVariant.Holographic);
+    public bool IsMetaBreak => HasVariant(CaseItemVariant.MetaBreak);
+    public bool IsMagma => HasVariant(CaseItemVariant.Magma);
+    public bool IsFrostburn => HasVariant(CaseItemVariant.Frostburn);
+    public bool IsFractured => HasVariant(CaseItemVariant.Fractured);
+    public bool IsDesecrated => HasVariant(CaseItemVariant.Desecrated);
+    public bool IsEnlightened => HasVariant(CaseItemVariant.Enlightened);
+    public bool IsVoid => HasVariant(CaseItemVariant.Void);
+    public bool IsDark => HasVariant(CaseItemVariant.Dark);
+    public bool IsGlitch => HasVariant(CaseItemVariant.Glitch);
+    public bool IsOmnipotent => HasVariant(CaseItemVariant.Omnipotent);
+    public bool HasSpecialVariant => Variant != CaseItemVariant.Normal || ExtraVariants?.Any(v => v != CaseItemVariant.Normal) == true;
 
     public string VariantBadge => AllVariants.Count == 0
         ? string.Empty
-        : string.Join(" + ", AllVariants.Select(GetSingleVariantBadge));
+        : string.Join(" + ", AllVariants.Select(CaseItemVariantPresentation.Badge));
 
-    public string VariantAccentHex => Variant switch
+    public CaseItemVariant PrimaryVariant
     {
-        CaseItemVariant.MetaBreak => "#FF1E56",
-        CaseItemVariant.Holographic => "#F472B6",
-        CaseItemVariant.BlackIce => "#38E8FF",
-        CaseItemVariant.Pearlescent => "#C4B5FD",
-        CaseItemVariant.Foil => "#E2E8F0",
-        CaseItemVariant.Shiny => "#38BDF8",
-        CaseItemVariant.Glitter => "#FDA4AF",
-        _ => RarityColorHex
-    };
+        get
+        {
+            var primary = Variant;
+            if (ExtraVariants is null) return primary;
+            foreach (var extra in ExtraVariants)
+                if (CaseItemVariantPresentation.Tier(extra) > CaseItemVariantPresentation.Tier(primary)) primary = extra;
+            return primary;
+        }
+    }
+    public string VariantAccentHex => HasSpecialVariant ? CaseItemVariantPresentation.Accent(PrimaryVariant) : RarityColorHex;
+    public string VariantSigil => HasSpecialVariant ? CaseItemVariantPresentation.Sigil(PrimaryVariant) : string.Empty;
 
     public string RarityColorHex => Item.Rarity switch
     {
@@ -158,12 +284,24 @@ public sealed record CaseRolledItem(
             var vars = AllVariants;
             var v = vars.Count == 0
                 ? string.Empty
-                : $"[{string.Join(" + ", vars.Select(GetShortVariantTag))}] ";
+                : $"[{string.Join(" + ", vars.Select(CaseItemVariantPresentation.ShortBadge))}] ";
             return $"{v}{st}{Item.FullName}";
         }
     }
 
-    public int RarityRankScore => AllVariants.Sum(v => (int)v * 100) + (IsMultiVariant ? 180 : 0) + ((int)Item.Rarity * 15);
+    public int RarityRankScore
+    {
+        get
+        {
+            int score = (int)Item.Rarity * 15;
+            if (Variant != CaseItemVariant.Normal) score += CaseItemVariantPresentation.Tier(Variant) * 100;
+            if (ExtraVariants is not null)
+                foreach (var extra in ExtraVariants)
+                    if (extra != CaseItemVariant.Normal) score += CaseItemVariantPresentation.Tier(extra) * 100;
+            if (IsMultiVariant) score += 180;
+            return score;
+        }
+    }
     public string FloatDisplay => $"{WearShort} · {FloatValue:0.0000}";
     public string ValueDisplay => $"${ValueUsd:N2}";
 }
@@ -182,11 +320,36 @@ public sealed record CaseReelCard(
 {
     public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
     public bool NeedsFallbackEmblem => !HasImage && !IsGoldMysteryTile;
-    public bool HasSpecialVariant => Variant != CaseItemVariant.Normal || (ExtraVariants is { Count: > 0 });
-    public bool IsBlackIce => Variant == CaseItemVariant.BlackIce || (ExtraVariants?.Contains(CaseItemVariant.BlackIce) ?? false);
-    public bool IsMetaBreak => Variant == CaseItemVariant.MetaBreak || (ExtraVariants?.Contains(CaseItemVariant.MetaBreak) ?? false);
-    public bool IsHolographic => Variant == CaseItemVariant.Holographic || (ExtraVariants?.Contains(CaseItemVariant.Holographic) ?? false);
-    public bool IsPearlescent => Variant == CaseItemVariant.Pearlescent || (ExtraVariants?.Contains(CaseItemVariant.Pearlescent) ?? false);
+    public IReadOnlyList<CaseItemVariant> AllVariants => Variant == CaseItemVariant.Normal
+        ? ExtraVariants?.Where(v => v != CaseItemVariant.Normal).Distinct().ToList() ?? []
+        : new[] { Variant }.Concat(ExtraVariants ?? []).Where(v => v != CaseItemVariant.Normal).Distinct().ToList();
+    private bool HasVariant(CaseItemVariant variant) => Variant == variant || (ExtraVariants?.Contains(variant) ?? false);
+    public bool HasSpecialVariant => Variant != CaseItemVariant.Normal || ExtraVariants?.Any(v => v != CaseItemVariant.Normal) == true;
+    public bool IsBlackIce => HasVariant(CaseItemVariant.BlackIce);
+    public bool IsMetaBreak => HasVariant(CaseItemVariant.MetaBreak);
+    public bool IsHolographic => HasVariant(CaseItemVariant.Holographic);
+    public bool IsPearlescent => HasVariant(CaseItemVariant.Pearlescent);
+    public bool IsMagma => HasVariant(CaseItemVariant.Magma);
+    public bool IsFrostburn => HasVariant(CaseItemVariant.Frostburn);
+    public bool IsFractured => HasVariant(CaseItemVariant.Fractured);
+    public bool IsDesecrated => HasVariant(CaseItemVariant.Desecrated);
+    public bool IsEnlightened => HasVariant(CaseItemVariant.Enlightened);
+    public bool IsVoid => HasVariant(CaseItemVariant.Void);
+    public bool IsDark => HasVariant(CaseItemVariant.Dark);
+    public bool IsGlitch => HasVariant(CaseItemVariant.Glitch);
+    public bool IsOmnipotent => HasVariant(CaseItemVariant.Omnipotent);
+    public CaseItemVariant PrimaryVariant
+    {
+        get
+        {
+            var primary = Variant;
+            if (ExtraVariants is null) return primary;
+            foreach (var extra in ExtraVariants)
+                if (CaseItemVariantPresentation.Tier(extra) > CaseItemVariantPresentation.Tier(primary)) primary = extra;
+            return primary;
+        }
+    }
+    public string VariantSigil => HasSpecialVariant ? CaseItemVariantPresentation.Sigil(PrimaryVariant) : string.Empty;
     public bool IsFoilOrShiny => Variant is CaseItemVariant.Foil or CaseItemVariant.Shiny or CaseItemVariant.Holographic or CaseItemVariant.Glitter or CaseItemVariant.Pearlescent;
 
     public string FallbackEmblem => Weapon switch
@@ -206,52 +369,16 @@ public sealed record CaseReelCard(
         _ => "🔫"
     };
 
-    private static string ShortBadge(CaseItemVariant v) => v switch
-    {
-        CaseItemVariant.MetaBreak => "METABREAK",
-        CaseItemVariant.Holographic => "HOLO",
-        CaseItemVariant.BlackIce => "BLACK ICE",
-        CaseItemVariant.Pearlescent => "PEARL",
-        CaseItemVariant.Foil => "FOIL",
-        CaseItemVariant.Shiny => "SHINY",
-        CaseItemVariant.Glitter => "GLITTER",
-        _ => string.Empty
-    };
-
     public string VariantBadge
     {
         get
         {
-            if (Variant == CaseItemVariant.Normal) return string.Empty;
-            if (ExtraVariants is null || ExtraVariants.Count == 0)
-                return ShortBadge(Variant);
-            return $"{ShortBadge(Variant)}+{string.Join("+", ExtraVariants.Select(ShortBadge))}";
+            return string.Join("+", AllVariants.Select(CaseItemVariantPresentation.ShortBadge));
         }
     }
 
-    public string CardBorderHex => Variant switch
-    {
-        CaseItemVariant.MetaBreak => "#FF1E56",
-        CaseItemVariant.Holographic => "#F472B6",
-        CaseItemVariant.BlackIce => "#38E8FF",
-        CaseItemVariant.Pearlescent => "#C4B5FD",
-        CaseItemVariant.Foil => "#E2E8F0",
-        CaseItemVariant.Shiny => "#38BDF8",
-        CaseItemVariant.Glitter => "#FDA4AF",
-        _ => RarityColorHex
-    };
-
-    public string CardBackgroundHex => Variant switch
-    {
-        CaseItemVariant.MetaBreak => "#2D0818",
-        CaseItemVariant.Holographic => "#24132C",
-        CaseItemVariant.BlackIce => "#0B293D",
-        CaseItemVariant.Pearlescent => "#1E1B33",
-        CaseItemVariant.Foil => "#1E242E",
-        CaseItemVariant.Shiny => "#102332",
-        CaseItemVariant.Glitter => "#2A1722",
-        _ => "#151822"
-    };
+    public string CardBorderHex => HasSpecialVariant ? CaseItemVariantPresentation.Accent(PrimaryVariant) : RarityColorHex;
+    public string CardBackgroundHex => CaseItemVariantPresentation.Background(PrimaryVariant);
 }
 
 public sealed record CaseSpinResult(

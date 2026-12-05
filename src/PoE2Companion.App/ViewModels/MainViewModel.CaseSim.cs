@@ -53,7 +53,10 @@ public sealed class CaseReelCardVm : ObservableObject
             OnPropertyChanged(nameof(HasImage)); OnPropertyChanged(nameof(NeedsFallbackEmblem));
             OnPropertyChanged(nameof(FallbackEmblem)); OnPropertyChanged(nameof(IsGoldMysteryTile));
             OnPropertyChanged(nameof(CardBorderHex)); OnPropertyChanged(nameof(CardBackgroundHex));
-            OnPropertyChanged(nameof(IsBlackIce)); OnPropertyChanged(nameof(HasSpecialVariant));
+            OnPropertyChanged(nameof(IsBlackIce)); OnPropertyChanged(nameof(IsMagma)); OnPropertyChanged(nameof(IsFrostburn));
+            OnPropertyChanged(nameof(IsFractured)); OnPropertyChanged(nameof(IsDesecrated)); OnPropertyChanged(nameof(IsEnlightened));
+            OnPropertyChanged(nameof(IsVoid)); OnPropertyChanged(nameof(IsDark)); OnPropertyChanged(nameof(IsGlitch));
+            OnPropertyChanged(nameof(IsOmnipotent)); OnPropertyChanged(nameof(VariantSigil)); OnPropertyChanged(nameof(HasSpecialVariant));
             OnPropertyChanged(nameof(VariantBadge)); OnPropertyChanged(nameof(IsStatTrak));
             OnPropertyChanged(nameof(IsHolographic)); OnPropertyChanged(nameof(IsPearlescent));
             OnPropertyChanged(nameof(IsWinner));
@@ -70,6 +73,16 @@ public sealed class CaseReelCardVm : ObservableObject
     public string CardBorderHex => Card.CardBorderHex;
     public string CardBackgroundHex => Card.CardBackgroundHex;
     public bool IsBlackIce => Card.IsBlackIce;
+    public bool IsMagma => Card.IsMagma;
+    public bool IsFrostburn => Card.IsFrostburn;
+    public bool IsFractured => Card.IsFractured;
+    public bool IsDesecrated => Card.IsDesecrated;
+    public bool IsEnlightened => Card.IsEnlightened;
+    public bool IsVoid => Card.IsVoid;
+    public bool IsDark => Card.IsDark;
+    public bool IsGlitch => Card.IsGlitch;
+    public bool IsOmnipotent => Card.IsOmnipotent;
+    public string VariantSigil => Card.VariantSigil;
     public bool HasSpecialVariant => Card.HasSpecialVariant;
     public string VariantBadge => Card.VariantBadge;
     public bool IsStatTrak => Card.IsStatTrak;

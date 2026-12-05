@@ -13,6 +13,7 @@ using System.Windows.Threading;
 using PoE2Companion.App.Overlays;
 using PoE2Companion.App.ViewModels;
 using PoE2Companion.Core.Models;
+using PoE2Companion.Core.Services;
 
 namespace PoE2Companion.App;
 
@@ -684,7 +685,8 @@ public partial class MainWindow : Window
         Color accentColor;
         Color[] sparkPalette;
         int sparkCount = 110;
-        bool useHeavyImpactFrames = item.Item.Rarity == CaseItemRarity.ExceedinglyRare || item.IsMetaBreak || item.IsHolographic || item.IsBlackIce || item.IsMultiVariant;
+        bool useHeavyImpactFrames = item.Item.Rarity == CaseItemRarity.ExceedinglyRare || item.IsMetaBreak || item.IsHolographic || item.IsBlackIce || item.IsMultiVariant
+            || item.IsVoid || item.IsDark || item.IsGlitch || item.IsOmnipotent;
 
         if (MetaBreakShardLayer is not null)
             MetaBreakShardLayer.Visibility = item.IsMetaBreak ? Visibility.Visible : Visibility.Collapsed;
@@ -694,11 +696,19 @@ public partial class MainWindow : Window
             MetaBreakShardLayer.BeginAnimation(OpacityProperty, new DoubleAnimation(0.62, 1.0, TimeSpan.FromMilliseconds(360)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
         }
 
-        if (item.IsMultiVariant && !item.IsMetaBreak)
+        if (item.IsOmnipotent)
+        {
+            GoldCelebrateBannerText.Text = $"👑  OMNIPOTENT — 1 IN 200,000  ·  {item.VariantBadge}  👑";
+            accentColor = Color.FromRgb(255, 241, 168);
+            sparkPalette = [Color.FromRgb(255, 241, 168), Color.FromRgb(255, 255, 255), Color.FromRgb(168, 139, 250), Color.FromRgb(0, 245, 212)];
+            sparkCount = 520;
+            _shakeMagnitude = 44.0;
+        }
+        else if (item.IsMultiVariant && !item.IsMetaBreak)
         {
             GoldCelebrateBannerText.Text = $"⚡  MULTI-VARIANT UNBOXED:  {item.VariantBadge}  ⚡";
-            accentColor = item.IsBlackIce ? Color.FromRgb(56, 232, 255) : (item.IsHolographic ? Color.FromRgb(244, 114, 182) : Color.FromRgb(56, 189, 248));
-            sparkPalette = [Color.FromRgb(255, 215, 0), Color.FromRgb(56, 232, 255), Color.FromRgb(244, 114, 182), Color.FromRgb(255, 255, 255), Color.FromRgb(168, 85, 247)];
+            accentColor = (Color)ColorConverter.ConvertFromString(item.VariantAccentHex)!;
+            sparkPalette = [accentColor, Color.FromRgb(255, 215, 0), Color.FromRgb(255, 255, 255), Color.FromRgb(168, 85, 247)];
             sparkCount = 165;
             _shakeMagnitude = 18.0;
         }
@@ -757,6 +767,16 @@ public partial class MainWindow : Window
             sparkPalette = [Color.FromRgb(253, 164, 175), Color.FromRgb(251, 207, 232), Color.FromRgb(255, 236, 179), Color.FromRgb(255, 255, 255)];
             sparkCount = 105;
             _shakeMagnitude = 5.0;
+        }
+        else if (item.HasSpecialVariant)
+        {
+            var name = CaseItemVariantPresentation.Badge(item.Variant);
+            var multiplier = CaseSimulatorService.GetVariantMultiplier(item.Variant);
+            GoldCelebrateBannerText.Text = $"{name} VARIANT UNBOXED  ({multiplier:0.##}×)";
+            accentColor = (Color)ColorConverter.ConvertFromString(item.VariantAccentHex)!;
+            sparkPalette = [accentColor, Color.FromRgb(255, 255, 255), Color.FromRgb(56, 232, 255), Color.FromRgb(244, 114, 182)];
+            sparkCount = 150;
+            _shakeMagnitude = 11.0;
         }
         else if (item.Item.Rarity == CaseItemRarity.ExceedinglyRare)
         {

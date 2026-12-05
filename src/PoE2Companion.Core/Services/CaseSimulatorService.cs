@@ -29,8 +29,17 @@ public sealed class CaseSimulatorService
         ("🥈 FOIL", "3.2×", "1.15%", "#E2E8F0"),
         ("🦪 PEARL", "4.2×", "0.70%", "#C4B5FD"),
         ("🧊 BLACK ICE", "5.0×", "0.52%", "#38E8FF"),
+        ("🔥 MAGMA", "5.5×", "0.40%", "#FB7045"),
         ("🌈 HOLO", "6.0×", "0.38%", "#F472B6"),
-        ("⚡ METABREAK", "18.0×", "0.04%", "#FF1E56")
+        ("❄ FROSTBURN", "7.0×", "0.30%", "#7DD3FC"),
+        ("✴ FRACTURED", "8.0×", "0.20%", "#CBD5E1"),
+        ("☠ DESECRATED", "10.0×", "0.12%", "#A3E635"),
+        ("✨ ENLIGHTENED", "12.0×", "0.07%", "#FDE68A"),
+        ("🌀 VOID", "20.0×", "0.04%", "#A78BFA"),
+        ("🌑 DARK", "30.0×", "0.025%", "#64748B"),
+        ("▧ GLITCH", "50.0×", "0.012%", "#00F5D4"),
+        ("⚡ METABREAK", "18.0×", "0.04%", "#FF1E56"),
+        ("👑 OMNIPOTENT", "100×", "0.0005%", "#FFF1A8")
     ];
 
     private static readonly JsonSerializerOptions StateJsonOptions = new()
@@ -112,9 +121,18 @@ public sealed class CaseSimulatorService
         return CaseItemRarity.MilSpec;
     }
 
-    // Rare Variant probabilities (Black Ice added; MetaBreak made ultra-rare 0.04% = 1 in 2,500!)
+    // Base odds are before title/luck bonuses. Omnipotent is the rarest at 1 in 200,000.
+    public const double ProbOmnipotent = 0.000005;
+    public const double ProbGlitch = 0.00012;
+    public const double ProbDark = 0.00025;
+    public const double ProbVoid = 0.0004;
     public const double ProbMetaBreak = 0.0004;   // 0.04% (1 in 2,500) — 18.0x value
+    public const double ProbEnlightened = 0.0007;
+    public const double ProbDesecrated = 0.0012;
+    public const double ProbFractured = 0.0020;
+    public const double ProbFrostburn = 0.0030;
     public const double ProbHolographic = 0.0038; // 0.38% (1 in 263)   — 6.0x value
+    public const double ProbMagma = 0.0040;
     public const double ProbBlackIce = 0.0052;    // 0.52% (1 in 192)   — 5.0x value
     public const double ProbPearlescent = 0.0070; // 0.70% (1 in 143)   — 4.2x value
     public const double ProbFoil = 0.0115;        // 1.15% (1 in 87)    — 3.2x value
@@ -222,6 +240,15 @@ public sealed class CaseSimulatorService
 
     public static double GetVariantMultiplier(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.Omnipotent => 100.0,
+        CaseItemVariant.Glitch => 50.0,
+        CaseItemVariant.Dark => 30.0,
+        CaseItemVariant.Void => 20.0,
+        CaseItemVariant.Enlightened => 12.0,
+        CaseItemVariant.Desecrated => 10.0,
+        CaseItemVariant.Fractured => 8.0,
+        CaseItemVariant.Frostburn => 7.0,
+        CaseItemVariant.Magma => 5.5,
         CaseItemVariant.MetaBreak => 18.0,
         CaseItemVariant.Holographic => 6.0,
         CaseItemVariant.BlackIce => 5.0,
@@ -234,27 +261,40 @@ public sealed class CaseSimulatorService
 
     public CaseItemVariant RollVariant(Random rng, double luckMultiplier = 1.0, double variantOddsMultiplier = 1.0)
     {
-        double mult = Math.Clamp(luckMultiplier * variantOddsMultiplier, 1.0, 12.0);
+        const double totalBaseVariantChance = 0.087075;
+        double mult = Math.Min(Math.Clamp(luckMultiplier * variantOddsMultiplier, 1.0, 12.0), 0.80 / totalBaseVariantChance);
         double r = rng.NextDouble();
-        double acc = ProbMetaBreak * mult;
-        if (r < acc) return CaseItemVariant.MetaBreak;
-        acc += ProbHolographic * mult;
-        if (r < acc) return CaseItemVariant.Holographic;
-        acc += ProbBlackIce * mult;
-        if (r < acc) return CaseItemVariant.BlackIce;
-        acc += ProbPearlescent * mult;
-        if (r < acc) return CaseItemVariant.Pearlescent;
-        acc += ProbFoil * mult;
-        if (r < acc) return CaseItemVariant.Foil;
-        acc += ProbShiny * mult;
-        if (r < acc) return CaseItemVariant.Shiny;
-        acc += ProbGlitter * mult;
-        if (r < acc) return CaseItemVariant.Glitter;
+        double acc = 0;
+        foreach (var (variant, probability) in VariantProbabilities)
+        {
+            acc += probability * mult;
+            if (r < acc) return variant;
+        }
         return CaseItemVariant.Normal;
     }
 
+    private static readonly (CaseItemVariant Variant, double Probability)[] VariantProbabilities =
+    [
+        (CaseItemVariant.Omnipotent, ProbOmnipotent),
+        (CaseItemVariant.Glitch, ProbGlitch),
+        (CaseItemVariant.Dark, ProbDark),
+        (CaseItemVariant.Void, ProbVoid),
+        (CaseItemVariant.MetaBreak, ProbMetaBreak),
+        (CaseItemVariant.Enlightened, ProbEnlightened),
+        (CaseItemVariant.Desecrated, ProbDesecrated),
+        (CaseItemVariant.Fractured, ProbFractured),
+        (CaseItemVariant.Frostburn, ProbFrostburn),
+        (CaseItemVariant.Holographic, ProbHolographic),
+        (CaseItemVariant.Magma, ProbMagma),
+        (CaseItemVariant.BlackIce, ProbBlackIce),
+        (CaseItemVariant.Pearlescent, ProbPearlescent),
+        (CaseItemVariant.Foil, ProbFoil),
+        (CaseItemVariant.Shiny, ProbShiny),
+        (CaseItemVariant.Glitter, ProbGlitter)
+    ];
+
     /// <summary>
-    /// Rolls a primary variant and, if one hits, has an extra-rare chance to stack 2nd or 3rd distinct variants
+    /// Rolls a primary variant and then permits additional distinct variants to stack
     /// (e.g. Shiny + Foil Bone at the same time!).
     /// </summary>
     public (CaseItemVariant Primary, List<CaseItemVariant>? Extras) RollVariants(Random rng, double luckMultiplier = 1.0, double variantOddsMultiplier = 1.0)
@@ -266,25 +306,19 @@ public sealed class CaseSimulatorService
         var rolled = new List<CaseItemVariant> { first };
         double stackLuck = Math.Sqrt(Math.Clamp(luckMultiplier, 1.0, 4.0));
 
-        // 14% chance (scaled slightly by luck) to stack a 2nd distinct variant
-        if (rng.NextDouble() < 0.14 * stackLuck)
+        // Every variant is eligible to stack. Each successive layer gets rarer,
+        // while still allowing any of the catalog variants to coexist.
+        double nextStackChance = 0.14 * stackLuck;
+        while (rolled.Count < Enum.GetValues<CaseItemVariant>().Length - 1 && rng.NextDouble() < nextStackChance)
         {
             var second = RollDistinctBonusVariant(rng, rolled);
-            if (second != CaseItemVariant.Normal)
-            {
-                rolled.Add(second);
-                // 10% chance on top of a double to hit an ultra-rare TRIPLE variant!
-                if (rng.NextDouble() < 0.10 * stackLuck)
-                {
-                    var third = RollDistinctBonusVariant(rng, rolled);
-                    if (third != CaseItemVariant.Normal)
-                        rolled.Add(third);
-                }
-            }
+            if (second == CaseItemVariant.Normal) break;
+            rolled.Add(second);
+            nextStackChance *= 0.48;
         }
 
-        // Sort highest-tier variant first so accent color & celebration match the rarest variant
-        rolled.Sort((a, b) => b.CompareTo(a));
+        // Keep the rarest variant primary for color, badges, and celebration styling.
+        rolled.Sort((a, b) => CaseItemVariantPresentation.Tier(b).CompareTo(CaseItemVariantPresentation.Tier(a)));
         return (rolled[0], rolled.Count > 1 ? rolled.Skip(1).ToList() : null);
     }
 
@@ -292,13 +326,14 @@ public sealed class CaseSimulatorService
     {
         var pool = new[]
         {
-            (CaseItemVariant.Glitter, 32.0),
-            (CaseItemVariant.Shiny, 24.0),
-            (CaseItemVariant.Foil, 17.0),
-            (CaseItemVariant.Pearlescent, 11.0),
-            (CaseItemVariant.BlackIce, 8.5),
-            (CaseItemVariant.Holographic, 6.0),
-            (CaseItemVariant.MetaBreak, 1.5)
+            (CaseItemVariant.Glitter, 32.0), (CaseItemVariant.Shiny, 24.0),
+            (CaseItemVariant.Foil, 17.0), (CaseItemVariant.Pearlescent, 11.0),
+            (CaseItemVariant.BlackIce, 8.5), (CaseItemVariant.Magma, 8.0),
+            (CaseItemVariant.Frostburn, 7.0), (CaseItemVariant.Fractured, 5.5),
+            (CaseItemVariant.Holographic, 5.0), (CaseItemVariant.Desecrated, 4.0),
+            (CaseItemVariant.Enlightened, 3.0), (CaseItemVariant.Void, 2.0),
+            (CaseItemVariant.Dark, 1.5), (CaseItemVariant.MetaBreak, 1.2),
+            (CaseItemVariant.Glitch, 0.35), (CaseItemVariant.Omnipotent, 0.02)
         }.Where(x => !exclude.Contains(x.Item1)).ToList();
 
         if (pool.Count == 0) return CaseItemVariant.Normal;
