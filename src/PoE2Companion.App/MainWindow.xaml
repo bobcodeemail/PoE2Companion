@@ -41,6 +41,22 @@
                   Visibility="Collapsed"
                   Background="#F7020308"
                   ClipToBounds="True">
+                <!-- Soft colored core and crossing energy arcs give the star a more dimensional charge-up. -->
+                <Ellipse x:Name="SolCoreGlow" Width="620" Height="620"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0"
+                         IsHitTestVisible="False">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop x:Name="SolGlowHot" Color="#CCFFD700" Offset="0"/>
+                            <GradientStop x:Name="SolGlowMid" Color="#557A4AFF" Offset="0.28"/>
+                            <GradientStop Color="#007A4AFF" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.RenderTransform>
+                        <ScaleTransform x:Name="SolCoreGlowScale" ScaleX="0.2" ScaleY="0.2"/>
+                    </Ellipse.RenderTransform>
+                </Ellipse>
+
                 <!-- Rhythmic Expanding Pulse Ring -->
                 <Ellipse x:Name="SolPulseRing" Width="180" Height="180" Stroke="#FFD700" StrokeThickness="4"
                          HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0" RenderTransformOrigin="0.5,0.5">
@@ -62,6 +78,14 @@
                          HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.82" RenderTransformOrigin="0.5,0.5">
                     <Ellipse.RenderTransform>
                         <RotateTransform x:Name="SolInnerRingRotate" Angle="0"/>
+                    </Ellipse.RenderTransform>
+                </Ellipse>
+
+                <Ellipse x:Name="SolOrbitRing" Width="540" Height="210" Stroke="#AAFFFFFF" StrokeThickness="2"
+                         StrokeDashArray="2 12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Opacity="0" RenderTransformOrigin="0.5,0.5">
+                    <Ellipse.RenderTransform>
+                        <RotateTransform x:Name="SolOrbitRotate" Angle="-24"/>
                     </Ellipse.RenderTransform>
                 </Ellipse>
 

@@ -773,10 +773,15 @@ public partial class MainWindow : Window
             SolOuterRing.Stroke = accentBrush;
             SolInnerRing.Stroke = item.IsMetaBreak ? new SolidColorBrush(Color.FromRgb(0, 245, 255)) : Brushes.White;
             SolPulseRing.Stroke = accentBrush;
+            SolOrbitRing.Stroke = new SolidColorBrush(Color.FromArgb(190, accentColor.R, accentColor.G, accentColor.B));
+            SolGlowHot.Color = Color.FromArgb(190, accentColor.R, accentColor.G, accentColor.B);
+            SolGlowMid.Color = Color.FromArgb(75, accentColor.R, accentColor.G, accentColor.B);
+            SolCoreGlow.Opacity = 0.72;
+            SolOrbitRing.Opacity = 0.78;
 
-            int cutsceneMs = item.IsMetaBreak ? 1750 : (useHeavyImpactFrames ? 1050 : 520);
-            double targetSpin = item.IsMetaBreak ? 900.0 : (useHeavyImpactFrames ? 540.0 : 270.0);
-            double peakScale = item.IsMetaBreak ? 2.8 : (useHeavyImpactFrames ? 2.1 : 1.5);
+            int cutsceneMs = item.IsMetaBreak ? 2300 : (useHeavyImpactFrames ? 1650 : 800);
+            double targetSpin = item.IsMetaBreak ? 1260.0 : (useHeavyImpactFrames ? 810.0 : 360.0);
+            double peakScale = item.IsMetaBreak ? 3.0 : (useHeavyImpactFrames ? 2.45 : 1.7);
             var accelEase = new PowerEase { Power = 3.2, EasingMode = EasingMode.EaseIn };
 
             var starSpin = new DoubleAnimation(0, targetSpin, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = accelEase };
@@ -789,9 +794,17 @@ public partial class MainWindow : Window
             SolStarScale.BeginAnimation(ScaleTransform.ScaleYProperty, starGrow);
             SolOuterRingRotate.BeginAnimation(RotateTransform.AngleProperty, outerSpin);
             SolInnerRingRotate.BeginAnimation(RotateTransform.AngleProperty, innerSpin);
+            SolOrbitRotate.BeginAnimation(RotateTransform.AngleProperty,
+                new DoubleAnimation(-24, 336, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = accelEase });
+            SolCoreGlowScale.BeginAnimation(ScaleTransform.ScaleXProperty,
+                new DoubleAnimation(0.22, item.IsMetaBreak ? 1.7 : 1.4, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            SolCoreGlowScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+                new DoubleAnimation(0.22, item.IsMetaBreak ? 1.7 : 1.4, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            SolCoreGlow.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(0.05, 0.88, TimeSpan.FromMilliseconds(cutsceneMs)) { AutoReverse = true, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
 
             // Rhythmic Sol's RNG expanding pulse rings during the buildup
-            int pulses = item.IsMetaBreak ? 3 : (useHeavyImpactFrames ? 2 : 1);
+            int pulses = item.IsMetaBreak ? 4 : (useHeavyImpactFrames ? 3 : 2);
             int stepMs = cutsceneMs / pulses;
             for (int p = 0; p < pulses; p++)
             {
@@ -803,6 +816,8 @@ public partial class MainWindow : Window
                 await Task.Delay(stepMs);
             }
 
+            SolCoreGlow.BeginAnimation(OpacityProperty, null);
+            SolCoreGlow.Opacity = 0;
             SolCutsceneOverlay.Visibility = Visibility.Collapsed;
         }
 
@@ -815,13 +830,13 @@ public partial class MainWindow : Window
             ImpactFlashOverlay.Background = Brushes.White;
             ImpactFlashOverlay.Opacity = 0.98;
             if (ImpactSpeedLines is not null) ImpactSpeedLines.Opacity = 0.92;
-            await Task.Delay(useHeavyImpactFrames ? 42 : 30);
+            await Task.Delay(useHeavyImpactFrames ? 70 : 42);
 
             // Hit 2: Stark pitch-black invert hit-stop frame
             ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(4, 4, 8));
             ImpactFlashOverlay.Opacity = 0.98;
             if (ImpactSpeedLines is not null) ImpactSpeedLines.Opacity = 0.65;
-            await Task.Delay(useHeavyImpactFrames ? 52 : 34);
+            await Task.Delay(useHeavyImpactFrames ? 82 : 48);
 
             if (item.IsMetaBreak)
             {
@@ -835,10 +850,10 @@ public partial class MainWindow : Window
                 await Task.Delay(44);
                 ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(255, 30, 86));
                 ImpactFlashOverlay.Opacity = 0.94;
-                await Task.Delay(42);
+                await Task.Delay(70);
                 ImpactFlashOverlay.Background = Brushes.White;
                 ImpactFlashOverlay.Opacity = 0.98;
-                await Task.Delay(36);
+                await Task.Delay(48);
             }
             else if (useHeavyImpactFrames)
             {
@@ -871,7 +886,7 @@ public partial class MainWindow : Window
 
         // Explosive heavy slam-in scale animation on the showcase card
         var popEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = item.IsMetaBreak ? 0.95 : 0.72 };
-        var scaleAnim = new DoubleAnimation(0.16, 1.0, TimeSpan.FromMilliseconds(390)) { EasingFunction = popEase };
+        var scaleAnim = new DoubleAnimation(0.12, 1.0, TimeSpan.FromMilliseconds(item.IsMetaBreak ? 520 : 470)) { EasingFunction = popEase };
         GoldCardScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleAnim);
         GoldCardScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
 
@@ -1040,6 +1055,18 @@ public partial class MainWindow : Window
         _goldSparks.Clear();
         if (SolCutsceneOverlay is not null)
             SolCutsceneOverlay.Visibility = Visibility.Collapsed;
+        SolCoreGlow.BeginAnimation(OpacityProperty, null);
+        SolCoreGlowScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        SolCoreGlowScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        SolStarRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        SolStarScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        SolStarScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        SolOuterRingRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        SolInnerRingRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        SolOrbitRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+        SolPulseScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        SolPulseScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        SolPulseRing.BeginAnimation(OpacityProperty, null);
         if (MetaBreakShardLayer is not null)
             MetaBreakShardLayer.Visibility = Visibility.Collapsed;
         GoldCelebrationOverlay.Visibility = Visibility.Collapsed;
