@@ -45,22 +45,24 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _isLootPoolSpinning;
     [ObservableProperty] private double _lootPoolReelOffsetX;
     [ObservableProperty] private string _lootPoolSelectionSummary = "Selected: 0 / 25 items ($0.00)";
-    [ObservableProperty] private string _lootPoolHeadline = "Select up to 25 items from your Inventory to enter the Jackpot Loot Pool! Fake players fill the pool — win the entire pool if the reel lands on YOU!";
+    [ObservableProperty] private string _lootPoolHeadline = "Select up to 25 items from your Inventory. Higher AI difficulties add more and pricier items to the pool.";
     [ObservableProperty] private string _lootPoolHeadlineColorHex = "#38BDF8";
     [ObservableProperty] private string _lootPoolPotSummary = "Total Pool Value: $0.00 · Your Win Chance: 0.0%";
     [ObservableProperty] private string _selectedLootPoolDifficulty = "Standard";
     [ObservableProperty] private string _lootPoolDifficultySummary = "Rivals choose from the more expensive half of cases.";
 
-    public IReadOnlyList<string> LootPoolDifficultyOptions { get; } = ["Easy", "Standard", "Hard", "Nightmare"];
+    public IReadOnlyList<string> LootPoolDifficultyOptions { get; } = ["Easy", "Standard", "Hard", "Nightmare", "Abyssal"];
 
     partial void OnSelectedLootPoolDifficultyChanged(string value)
     {
         LootPoolDifficultySummary = value switch
         {
-            "Easy" => "Rivals choose from the cheaper half of cases.",
-            "Hard" => "Rivals choose from the top quarter of case prices.",
-            "Nightmare" => "Rivals choose from the top 10% of case prices with boosted luck.",
-            _ => "Rivals choose from the more expensive half of cases."
+            "Easy" => "3–4 rivals · 24-item target · cheaper half of cases.",
+            "Hard" => "4–5 rivals · 36-item target · top quarter cases · 1.4× luck.",
+            "Nightmare" => "4–6 rivals · 42-item target · top 10% cases · 1.5× luck.",
+            "Standard" => "3–5 rivals · 30-item target · higher half of cases · 1.15× luck.",
+            "Abyssal" => "5–6 rivals · up to 50 pool items · top 3% cases · 2.5× luck.",
+            _ => "3–5 rivals · 30-item target · higher half of cases · 1.15× luck."
         };
     }
 
@@ -179,7 +181,14 @@ public sealed partial class MainViewModel
             (ProfileDisplayName, "#4ADE80", userItems, userVal, true)
         };
 
-        int rivalCount = _caseRng.Next(3, 5);
+        int rivalCount = SelectedLootPoolDifficulty switch
+        {
+            "Easy" => _caseRng.Next(3, 5),
+            "Standard" => _caseRng.Next(3, 6),
+            "Hard" => _caseRng.Next(4, 6),
+            "Nightmare" => _caseRng.Next(4, 7),
+            _ => _caseRng.Next(5, 7)
+        };
         var shuffledRivals = FakePoolPlayers.ToArray();
         for (int i = shuffledRivals.Length - 1; i > 0; i--)
         {
@@ -188,26 +197,36 @@ public sealed partial class MainViewModel
         }
 
         // Filter and sort cases once per spin. Reusing this pool avoids allocating
-        // a new case list for every one of up to 24 rival item rolls.
+        // a new case list for every one of up to 50 rival item rolls.
         var pricedCases = AvailableCases.Where(c => c.OpenCostUsd > 0).OrderBy(c => c.OpenCostUsd).ToArray();
         int startCaseIndex = SelectedLootPoolDifficulty switch
         {
             "Easy" => 0,
             "Hard" => (int)Math.Floor(pricedCases.Length * 0.75),
             "Nightmare" => (int)Math.Floor(pricedCases.Length * 0.90),
+            "Abyssal" => (int)Math.Floor(pricedCases.Length * 0.97),
             _ => pricedCases.Length / 2
         };
         var rivalCasePool = pricedCases.Skip(Math.Min(startCaseIndex, Math.Max(0, pricedCases.Length - 1))).ToArray();
         if (rivalCasePool.Length == 0) rivalCasePool = AvailableCases.Take(1).ToArray();
         double rivalLuck = SelectedLootPoolDifficulty switch
         {
-            "Hard" => 1.25,
+            "Hard" => 1.4,
             "Nightmare" => 1.5,
+            "Abyssal" => 2.5,
             "Standard" => 1.15,
             _ => 1.0
         };
 
-        int remainingSlots = Math.Max(rivalCount, 25 - userItems.Count);
+        int targetPoolSize = SelectedLootPoolDifficulty switch
+        {
+            "Easy" => 24,
+            "Standard" => 30,
+            "Hard" => 36,
+            "Nightmare" => 42,
+            _ => 50
+        };
+        int remainingSlots = Math.Max(rivalCount, targetPoolSize - userItems.Count);
 
         for (int r = 0; r < shuffledRivals.Length && r < rivalCount; r++)
         {

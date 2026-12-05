@@ -253,9 +253,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     partial void OnSelectedMainTabIndexChanged(int value)
     {
         // Stop Case Sim Auto-Spin immediately if the user switches away from the Minigames tab!
-        // Tab order: 0=Economy, 1=Price Check, 2=Crafting, 3=Atziri Temple, 4=Well of Souls, 5=Ritual, 6=Regex, 7=Speedrun, 8=Minigames, 9=Profile, 10=Settings
+        // Tab order: 0=Economy, 1=Price Check, 2=Crafting, 3=Atziri Temple, 4=Well of Souls, 5=Ritual, 6=Regex, 7=Speedrun, 8=Minigames, 9=Profile, 10=Collection Book, 11=Settings
         if (value != 8)
             StopAutoSpin();
+        if (value == 10)
+            RefreshCollectionBookItems();
     }
 
     [ObservableProperty] private double _overlayOpacity = 1.0;

@@ -19,11 +19,13 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _modifierCaseReelGlyph = "◇";
     [ObservableProperty] private string _modifierCaseReelColorHex = "#38E8FF";
     [ObservableProperty] private string _modifierCaseStatus = "Choose an item and risk it for an extra variant.";
-    [ObservableProperty] private string _modifierCaseRiskSummary = "First attempt: 8% item loss · 92% success";
+    [ObservableProperty] private string _modifierCaseRiskSummary = "No modifiers: 0% loss · 100% chance to add one";
+    [ObservableProperty] private string _modifierCaseImpactLabel = string.Empty;
+    [ObservableProperty] private double _modifierCaseImpactScale = 1.0;
 
     public ObservableCollection<CaseRolledItem> ModifierCaseAvailableItems { get; } = [];
 
-    private readonly DispatcherTimer _modifierCaseTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
+    private readonly DispatcherTimer _modifierCaseTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private readonly Stopwatch _modifierCaseStopwatch = new();
     private CaseRolledItem? _modifierCasePendingItem;
     private CaseItemVariant _modifierCaseResultVariant;
@@ -61,11 +63,11 @@ public sealed partial class MainViewModel
 
         int applied = item.AllVariants.Count;
         double lossChance = GetModifierCaseLossChance(item);
-        ModifierCaseRiskSummary = $"{item.ModifierForgeAttempts + 1}{GetOrdinalSuffix(item.ModifierForgeAttempts + 1)} attempt · {lossChance:P0} item loss · {1.0 - lossChance:P0} chance to add a new variant · {applied}/16 variants";
+        ModifierCaseRiskSummary = $"{item.ModifierForgeAttempts + 1}{GetOrdinalSuffix(item.ModifierForgeAttempts + 1)} attempt · {1.0 - lossChance:P0} chance to add a modifier · {lossChance:P0} item-loss chance · {applied}/16 modifiers";
     }
 
     private static double GetModifierCaseLossChance(CaseRolledItem item) =>
-        Math.Min(0.88, 0.08 + (item.ModifierForgeAttempts * 0.08));
+        Math.Min(0.88, item.AllVariants.Count * 0.08);
 
     private static string GetOrdinalSuffix(int value) => value % 100 is >= 11 and <= 13
         ? "th"
@@ -104,6 +106,8 @@ public sealed partial class MainViewModel
         _modifierCaseWillLoseItem = _caseRng.NextDouble() < GetModifierCaseLossChance(item);
         _modifierCaseStopwatch.Restart();
         ModifierCaseProgress = 0;
+        ModifierCaseImpactScale = 1.0;
+        ModifierCaseImpactLabel = string.Empty;
         ModifierCaseReelBadge = "SPINNING…";
         ModifierCaseReelGlyph = "◇";
         ModifierCaseStatus = $"Risking {item.DisplayTitle} · {item.ValueDisplay}";
@@ -115,15 +119,17 @@ public sealed partial class MainViewModel
 
     private void OnModifierCaseTimerTick(object? sender, EventArgs e)
     {
-        const double durationSeconds = 2.4;
+        const double durationSeconds = 3.6;
         double elapsed = _modifierCaseStopwatch.Elapsed.TotalSeconds;
         double progress = Math.Clamp(elapsed / durationSeconds, 0, 1);
+        double easedSpin = 1.0 - Math.Pow(1.0 - progress, 3.0);
         ModifierCaseProgress = progress * 100.0;
-        ModifierCaseReelAngle = elapsed * 900.0;
+        ModifierCaseReelAngle = easedSpin * 360.0 * 12.0;
+        ModifierCaseImpactScale = 1.0 + (Math.Sin(elapsed * 17.0) * 0.018 * (1.0 - progress));
 
         if (_modifierCasePreviewVariants.Length > 0 && progress < 1.0)
         {
-            int previewIndex = (int)(elapsed * 16.0) % _modifierCasePreviewVariants.Length;
+            int previewIndex = (int)(easedSpin * 42.0) % _modifierCasePreviewVariants.Length;
             var preview = _modifierCasePreviewVariants[previewIndex];
             ModifierCaseReelBadge = CaseItemVariantPresentation.Badge(preview);
             ModifierCaseReelGlyph = CaseItemVariantPresentation.Sigil(preview);
@@ -152,6 +158,8 @@ public sealed partial class MainViewModel
             ModifierCaseReelBadge = "ITEM LOST";
             ModifierCaseReelGlyph = "×";
             ModifierCaseReelColorHex = "#F87171";
+            ModifierCaseImpactScale = 0.84;
+            ModifierCaseImpactLabel = "CONSUMED";
             ModifierCaseStatus = $"The case consumed {item.DisplayTitle}. The next attempt would have had a higher loss chance.";
             _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
         }
@@ -179,7 +187,11 @@ public sealed partial class MainViewModel
                 ModifierCaseReelBadge = CaseItemVariantPresentation.Badge(_modifierCaseResultVariant);
                 ModifierCaseReelGlyph = CaseItemVariantPresentation.Sigil(_modifierCaseResultVariant);
                 ModifierCaseReelColorHex = CaseItemVariantPresentation.Accent(_modifierCaseResultVariant);
-                ModifierCaseStatus = $"Success! Added {CaseItemVariantPresentation.Badge(_modifierCaseResultVariant)} · {modified.DisplayTitle} is now worth {modified.ValueDisplay}.";
+                var multiplier = CaseSimulatorService.GetVariantMultiplier(_modifierCaseResultVariant);
+                ModifierCaseImpactScale = multiplier >= 20 ? 1.32 : multiplier >= 8 ? 1.22 : 1.08;
+                ModifierCaseImpactLabel = multiplier >= 20 ? $"MYTHIC HIT · {multiplier:0.#}×" : multiplier >= 8 ? $"HUGE HIT · {multiplier:0.#}×" : $"MODIFIER ADDED · {multiplier:0.#}×";
+                ModifierCaseReelBadge = $"{CaseItemVariantPresentation.Badge(_modifierCaseResultVariant)} · {multiplier:0.#}×";
+                ModifierCaseStatus = $"Success! Added {CaseItemVariantPresentation.Badge(_modifierCaseResultVariant)} ({multiplier:0.#}×) · {modified.DisplayTitle} is now worth {modified.ValueDisplay}.";
                 _caseAudio.PlayReveal(modified.Item.Rarity, modified.Variant);
             }
             else

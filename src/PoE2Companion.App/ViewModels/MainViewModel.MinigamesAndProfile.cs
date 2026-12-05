@@ -1327,9 +1327,20 @@ public sealed partial class MainViewModel
             .GroupBy(i => (i.RolledAtUtc, i.CaseName, i.Item.Weapon, i.Item.SkinName, i.Variant, i.FloatValue))
             .Select(group => group.First())
             .OrderByDescending(i => i.ValueUsd)
-            .Take(20);
+            .Take(12);
         foreach (var item in savedLifetimePulls)
             ProfileAllTimePulls.Add(item);
+
+        _recentCasePullHistory.Clear();
+        var recentPulls = prof.Last30CasePulls is { Count: > 0 }
+            ? prof.Last30CasePulls
+            : CaseInventory.OrderByDescending(i => i.RolledAtUtc).Take(30).ToList();
+        _recentCasePullHistory.AddRange(recentPulls
+            .GroupBy(i => (i.RolledAtUtc, i.CaseName, i.Item.Weapon, i.Item.SkinName, i.Variant, i.FloatValue))
+            .Select(g => g.First())
+            .OrderByDescending(i => i.RolledAtUtc)
+            .Take(30));
+        RebuildRecentPulls();
 
         InitializeCollectionBook(prof);
 
@@ -1387,7 +1398,8 @@ public sealed partial class MainViewModel
         Math.Round(_bankBalanceUsd, 2),
         Math.Round(_bankPrincipalUsd, 2),
         ProfileAllTimePulls.ToList(),
-        _collectionBookRecords.Values.ToList());
+        _collectionBookRecords.Values.ToList(),
+        _recentCasePullHistory.OrderByDescending(i => i.RolledAtUtc).Take(30).ToList());
 
     private void EnsureBankTimerStarted()
     {

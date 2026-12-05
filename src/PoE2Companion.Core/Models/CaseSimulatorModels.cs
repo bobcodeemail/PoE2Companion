@@ -463,7 +463,8 @@ public sealed record UserProfileState(
     double BankBalanceUsd = 0.0,
     double? BankPrincipalUsd = null,
     List<CaseRolledItem>? AllTimeBestPulls = null,
-    List<CollectionBookEntry>? CollectionBookEntries = null)
+    List<CollectionBookEntry>? CollectionBookEntries = null,
+    List<CaseRolledItem>? Last30CasePulls = null)
 {
     public static UserProfileState Default() => new(
         "Exile",

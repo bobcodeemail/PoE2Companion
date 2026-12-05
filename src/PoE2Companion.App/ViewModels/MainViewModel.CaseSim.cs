@@ -136,6 +136,7 @@ public sealed partial class MainViewModel
     private double _caseTotalSpentUsd;
     private double _caseSoldProceedsUsd;
     private double _walletBalanceUsd = CaseSimulatorService.DefaultStartingWalletUsd;
+    private readonly List<CaseRolledItem> _recentCasePullHistory = [];
 
     public double CaseReelViewportHalfWidth { get; set; } = 420.0;
     public double CaseWindowHeight { get; set; } = 780.0;
@@ -388,8 +389,10 @@ public sealed partial class MainViewModel
 
     private void RebuildRecentPulls()
     {
+        if (_recentCasePullHistory.Count == 0)
+            _recentCasePullHistory.AddRange(CaseInventory.OrderByDescending(i => i.RolledAtUtc).Take(30));
         RecentCasePulls.Clear();
-        foreach (var item in CaseInventory.Take(15))
+        foreach (var item in _recentCasePullHistory.OrderByDescending(i => i.ValueUsd).Take(30))
             RecentCasePulls.Add(item);
     }
 
@@ -1010,6 +1013,13 @@ public sealed partial class MainViewModel
 
         RecordCollectionBookPull(rolled);
         CaseInventory.Insert(0, rolled);
+        _recentCasePullHistory.Add(rolled);
+        if (_recentCasePullHistory.Count > 30)
+        {
+            var oldest = _recentCasePullHistory.OrderBy(i => i.RolledAtUtc).Take(_recentCasePullHistory.Count - 30).ToArray();
+            foreach (var item in oldest) _recentCasePullHistory.Remove(item);
+        }
+        RebuildRecentPulls();
         while (CaseInventory.Count > MaxStoredInventoryItems)
         {
             int removable = CaseInventory.Count - 1;
@@ -1023,7 +1033,7 @@ public sealed partial class MainViewModel
             .GroupBy(i => (i.RolledAtUtc, i.CaseName, i.Item.Weapon, i.Item.SkinName, i.Variant, i.FloatValue))
             .Select(group => group.First())
             .OrderByDescending(i => i.ValueUsd)
-            .Take(6)
+            .Take(12)
             .ToList();
         ProfileAllTimePulls.Clear();
         foreach (var item in lifetimePulls)
