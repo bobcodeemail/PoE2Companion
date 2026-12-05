@@ -491,10 +491,10 @@ public sealed partial class MainViewModel
     // 3. THE ETERNAL MONUMENT (Max 10 per pillar + Reset for 2 💎 Diamonds)
     // =========================================================================
     public const int MaxMonumentPillarLevel = 10;
-    public const int MonumentResetDiamondCost = 2;
+    public const int MonumentResetDiamondReward = 2;
 
     [ObservableProperty] private bool _isMonumentViewActive;
-    [ObservableProperty] private string _monumentHeadline = "Fund the 4 Eternal Pillars (Max Lv. 10 each). Every 5 combined levels forges a FREE Mythic+ Relic! Reset for 💎 2 Diamonds for +15% permanent Rebirth Power!";
+    [ObservableProperty] private string _monumentHeadline = "Fund all 4 Eternal Pillars to Lv. 10/10! Every 5 combined levels forges a FREE Mythic+ Relic — max all 40 levels to reset & EARN +2 💎 Diamonds + 15% Rebirth Power!";
     [ObservableProperty] private string _monumentStatusColorHex = "#FACC15";
     [ObservableProperty] private string _monumentTotalLevelBadge = "Monument Tier 0 / 40 · Rebirth #0 (+0%)";
 
@@ -536,7 +536,7 @@ public sealed partial class MainViewModel
         int total = _monumentFortuneLevel + _monumentAnomalyLevel + _monumentMidasLevel + _monumentEternityLevel;
         int toNext = total >= 40 ? 0 : (5 - (total % 5));
         string nextRelic = total >= 40
-            ? "MAXED (Reset for 💎 2!)"
+            ? "MAXED — Reset for +2 💎!"
             : $"Next Relic in {toNext} lv";
         MonumentTotalLevelBadge = $"🏛 Tier {total}/40 · Rebirth #{_monumentRebirthCount} (+{_monumentRebirthCount * 15}%) · {nextRelic}";
 
@@ -582,7 +582,7 @@ public sealed partial class MainViewModel
 
         if (currentLevel >= MaxMonumentPillarLevel)
         {
-            MonumentHeadline = $"Pillar of {pillar} is already MAXED ({MaxMonumentPillarLevel}/{MaxMonumentPillarLevel})! Reset the Monument for 💎 {MonumentResetDiamondCost} Diamonds to rebirth & climb again!";
+            MonumentHeadline = $"Pillar of {pillar} is already MAXED ({MaxMonumentPillarLevel}/{MaxMonumentPillarLevel})! Max all 4 pillars (40/40) to reset & earn +{MonumentResetDiamondReward} 💎 Diamonds!";
             MonumentStatusColorHex = "#38E8FF";
             return;
         }
@@ -640,30 +640,22 @@ public sealed partial class MainViewModel
     private void ResetMonumentForDiamonds()
     {
         int total = _monumentFortuneLevel + _monumentAnomalyLevel + _monumentMidasLevel + _monumentEternityLevel;
-        if (total <= 0)
+        int maxTotal = MaxMonumentPillarLevel * 4;
+        if (total < maxTotal)
         {
-            MonumentHeadline = "Upgrade at least 1 Monument pillar before resetting for Diamonds!";
+            MonumentHeadline = $"Max all 4 Monument pillars ({total}/{maxTotal}) before resetting to earn +{MonumentResetDiamondReward} 💎 Diamonds!";
             MonumentStatusColorHex = "#FACC15";
             return;
         }
-
-        if (!IsDevInfiniteMoneyActive && _diamonds < MonumentResetDiamondCost)
-        {
-            MonumentHeadline = $"Need 💎 {MonumentResetDiamondCost} Diamonds to reset the Eternal Monument (Have 💎 {_diamonds}).";
-            MonumentStatusColorHex = "#F87171";
-            return;
-        }
-
-        if (!IsDevInfiniteMoneyActive)
-            _diamonds -= MonumentResetDiamondCost;
 
         _monumentFortuneLevel = 0;
         _monumentAnomalyLevel = 0;
         _monumentMidasLevel = 0;
         _monumentEternityLevel = 0;
         _monumentRebirthCount++;
+        _diamonds += MonumentResetDiamondReward;
 
-        MonumentHeadline = $"💎 MONUMENT REBIRTH #{_monumentRebirthCount}! All 4 pillars reset to Lv. 0/10 for fresh Mythic+ Relic milestones + permanent +{_monumentRebirthCount * 15}% Monument Power!";
+        MonumentHeadline = $"💎 MONUMENT REBIRTH #{_monumentRebirthCount}! Earned +{MonumentResetDiamondReward} 💎 Diamonds (Total: 💎 {_diamonds:N0}) + permanent +{_monumentRebirthCount * 15}% Monument Power! All 4 pillars reset to Lv. 0/10.";
         MonumentStatusColorHex = "#38E8FF";
         _caseAudio.PlaySlotWin();
         RefreshMonumentUi();

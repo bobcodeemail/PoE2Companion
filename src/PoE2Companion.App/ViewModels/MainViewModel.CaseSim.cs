@@ -372,6 +372,7 @@ public sealed partial class MainViewModel
         if (IsModifierCaseViewActive) RefreshModifierCaseItems();
         else if (!IsModifierCaseSpinning) ModifierCaseAvailableItems.Clear();
         IsBlackjackViewActive = viewName.Equals("Blackjack", StringComparison.OrdinalIgnoreCase);
+        IsThreeCardPokerViewActive = viewName.Equals("ThreeCardPoker", StringComparison.OrdinalIgnoreCase);
         IsSlotsViewActive = viewName.Equals("Slots", StringComparison.OrdinalIgnoreCase);
         IsUpgraderViewActive = viewName.Equals("Upgrader", StringComparison.OrdinalIgnoreCase);
         IsMemoryViewActive = viewName.Equals("Memory", StringComparison.OrdinalIgnoreCase);
@@ -1271,10 +1272,11 @@ public sealed partial class MainViewModel
     private void SetCoinFlipWagerPreset(string? preset)
     {
         if (string.IsNullOrWhiteSpace(preset)) return;
+        int count = Math.Clamp(SelectedCoinFlipCount, 1, 5);
         CoinFlipWagerText = preset switch
         {
-            "Half" => Math.Max(1, Math.Floor(_walletBalanceUsd / 2.0)).ToString("0"),
-            "AllIn" => Math.Max(1, Math.Floor(_walletBalanceUsd)).ToString("0"),
+            "Half" => Math.Max(0.01, Math.Floor(((_walletBalanceUsd / 2.0) / count) * 100.0) / 100.0).ToString("0.##"),
+            "AllIn" => Math.Max(0.01, Math.Floor((_walletBalanceUsd / count) * 100.0) / 100.0).ToString("0.##"),
             _ => preset
         };
     }
@@ -1405,25 +1407,36 @@ public sealed partial class MainViewModel
             int total = CoinFlipCoins.Count;
             double totalStaked = Math.Round(_coinFlipPendingWagerPerCoin * total, 2);
 
-            // Base 2.0x + 0.1x per consecutive win in current streak!
-            double activeMultiplier = Math.Round(2.0 + Math.Max(0, _coinFlipStreak) * 0.1, 1);
-            double payout = Math.Round(wins * _coinFlipPendingWagerPerCoin * activeMultiplier * GetMinigamePayoutMultiplier(), 2);
+            // Base 2.0x + 0.1x per consecutive win in current streak; capped at 5.0x for multi-coin flips (> 1 coin)!
+            double rawMultiplier = Math.Round(2.0 + Math.Max(0, _coinFlipStreak) * 0.1, 1);
+            double activeMultiplier = total > 1 ? Math.Min(5.0, rawMultiplier) : rawMultiplier;
+
+            // Multi-coin flip requires hitting a strict majority (e.g. 2/2, 2/3, 3/4, 3/5) — otherwise you lose ALL your money!
+            int neededWins = total > 1 ? (total / 2) + 1 : 1;
+            bool wonFlip = wins >= neededWins;
+            double payout = wonFlip
+                ? Math.Round(totalStaked * activeMultiplier * GetMinigamePayoutMultiplier(), 2)
+                : 0.0;
 
             if (payout > 0 && !IsDevInfiniteMoneyActive)
                 _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
 
             double net = Math.Round(payout - totalStaked, 2);
-            if (net >= 0)
+            if (wonFlip)
             {
                 _coinFlipStreak = _coinFlipStreak >= 0 ? _coinFlipStreak + 1 : 1;
-                CoinFlipResultHeadline = $"WIN ({activeMultiplier:0.0}×)! {wins}/{total} landed {_coinFlipPendingCall} — Payout ${payout:N2} (Net +${net:N2})!";
+                CoinFlipResultHeadline = total > 1
+                    ? $"MAJORITY WIN ({activeMultiplier:0.0}×)! {wins}/{total} (needed {neededWins}) landed {_coinFlipPendingCall} — Payout ${payout:N2} (Net +${net:N2})!"
+                    : $"WIN ({activeMultiplier:0.0}×)! {wins}/{total} landed {_coinFlipPendingCall} — Payout ${payout:N2} (Net +${net:N2})!";
                 CoinFlipResultColorHex = "#4ADE80";
                 _caseAudio.PlaySlotWin();
             }
             else
             {
                 _coinFlipStreak = _coinFlipStreak <= 0 ? _coinFlipStreak - 1 : -1;
-                CoinFlipResultHeadline = $"BUST! {wins}/{total} landed {_coinFlipPendingCall} — Payout ${payout:N2} (Net -${Math.Abs(net):N2}). Streak extinguished!";
+                CoinFlipResultHeadline = total > 1
+                    ? $"BUST! Only {wins}/{total} landed {_coinFlipPendingCall} (needed {neededWins}/{total}) — lost entire ${totalStaked:N2}! Streak extinguished!"
+                    : $"BUST! Landed opposite of {_coinFlipPendingCall} — lost ${totalStaked:N2}. Streak extinguished!";
                 CoinFlipResultColorHex = "#F87171";
                 _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
             }
@@ -1437,7 +1450,8 @@ public sealed partial class MainViewModel
     private void UpdateCoinFlipStreakVisuals()
     {
         int winStreak = Math.Max(0, _coinFlipStreak);
-        double nextMult = Math.Round(2.0 + winStreak * 0.1, 1);
+        double rawNext = Math.Round(2.0 + winStreak * 0.1, 1);
+        double nextMult = SelectedCoinFlipCount > 1 ? Math.Min(5.0, rawNext) : rawNext;
         CoinFlipHeadsButtonLabel = $"Call Heads — Divine ({nextMult:0.0}×)";
         CoinFlipTailsButtonLabel = $"Call Tails — Chaos ({nextMult:0.0}×)";
 
