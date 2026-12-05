@@ -1327,9 +1327,11 @@ public sealed partial class MainViewModel
             .GroupBy(i => (i.RolledAtUtc, i.CaseName, i.Item.Weapon, i.Item.SkinName, i.Variant, i.FloatValue))
             .Select(group => group.First())
             .OrderByDescending(i => i.ValueUsd)
-            .Take(6);
+            .Take(20);
         foreach (var item in savedLifetimePulls)
             ProfileAllTimePulls.Add(item);
+
+        InitializeCollectionBook(prof);
 
         _rpgUpgrades = prof.RpgUpgrades ?? new RpgUpgradeState();
         _myFriendCode = string.IsNullOrWhiteSpace(prof.FriendCode)
@@ -1384,7 +1386,8 @@ public sealed partial class MainViewModel
         _friendsSyncFolderPath,
         Math.Round(_bankBalanceUsd, 2),
         Math.Round(_bankPrincipalUsd, 2),
-        ProfileAllTimePulls.ToList());
+        ProfileAllTimePulls.ToList(),
+        _collectionBookRecords.Values.ToList());
 
     private void EnsureBankTimerStarted()
     {
@@ -2008,7 +2011,7 @@ public sealed partial class MainViewModel
         var top = CaseInventory
             .OrderByDescending(i => i.RarityRankScore)
             .ThenByDescending(i => i.ValueUsd)
-            .Take(6);
+            .Take(20);
         foreach (var item in top)
             ProfileTopTrophies.Add(item);
 

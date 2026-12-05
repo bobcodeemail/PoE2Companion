@@ -353,6 +353,8 @@ public sealed partial class MainViewModel
         IsSingularityViewActive = viewName.Equals("Singularity", StringComparison.OrdinalIgnoreCase);
         IsLootPoolViewActive = viewName.Equals("LootPool", StringComparison.OrdinalIgnoreCase);
         IsModifierCaseViewActive = viewName.Equals("ModifierCase", StringComparison.OrdinalIgnoreCase);
+        IsCollectionBookViewActive = viewName.Equals("CollectionBook", StringComparison.OrdinalIgnoreCase);
+        if (IsCollectionBookViewActive) RefreshCollectionBookItems();
         IsDiceViewActive = viewName.Equals("Dice", StringComparison.OrdinalIgnoreCase);
         IsPlinkoViewActive = viewName.Equals("Plinko", StringComparison.OrdinalIgnoreCase);
         if (IsCryptoViewActive) EnsureCryptoMarketInitialized();
@@ -1006,6 +1008,7 @@ public sealed partial class MainViewModel
         if (rolled.Item.Rarity == CaseItemRarity.ExceedinglyRare)
             _caseGoldsHitCount++;
 
+        RecordCollectionBookPull(rolled);
         CaseInventory.Insert(0, rolled);
         while (CaseInventory.Count > MaxStoredInventoryItems)
         {

@@ -462,7 +462,8 @@ public sealed record UserProfileState(
     string? FriendsSyncFolderPath = null,
     double BankBalanceUsd = 0.0,
     double? BankPrincipalUsd = null,
-    List<CaseRolledItem>? AllTimeBestPulls = null)
+    List<CaseRolledItem>? AllTimeBestPulls = null,
+    List<CollectionBookEntry>? CollectionBookEntries = null)
 {
     public static UserProfileState Default() => new(
         "Exile",
@@ -477,6 +478,13 @@ public sealed record UserProfileState(
         new RpgUpgradeState(),
         null);
 }
+
+public sealed record CollectionBookEntry(
+    string ItemKey,
+    double BestValueUsd,
+    int TimesFound = 1,
+    DateTimeOffset? FirstFoundUtc = null,
+    DateTimeOffset? LastFoundUtc = null);
 
 public sealed record CaseSimPersistentState(
     int CasesOpenedCount,
