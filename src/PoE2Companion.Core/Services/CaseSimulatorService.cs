@@ -164,7 +164,14 @@ public sealed class CaseSimulatorService
         new("genesis_prime", "⚡🌌 GENESIS PRIME: ORIGIN OF LOOT 🌌⚡", 500_000_000_000, "#F472B6", "HIGH-ROLLER — Primordial plasma wings, creation burst aura & +500% variant odds!"),
         new("mythic_paragon", "💎🔥 MYTHIC TRILLIONAIRE: PARAGON OF GREED 🔥💎", 1_000_000_000_000, "#FFD700", "TRILLIONAIRE — Pure 24K liquid-gold wings, sovereign aura & +560% variant odds!"),
         new("dimension_eater", "🌀👁 DIMENSION EATER: BEYOND INFINITY 👁🌀", 5_000_000_000_000, "#A855F7", "TRILLIONAIRE — Rift-tearing abyssal wings, singularity halo & +625% variant odds!"),
-        new("the_one_above", "👑⚡∞ THE ONE ABOVE ALL: SUPREME ARCHITECT ∞⚡👑", 25_000_000_000_000, "#FFFFFF", "ABSOLUTE APEX — Omnipotent radiant wings, supreme cosmic halo & +700% variant odds!")
+        new("the_one_above", "👑⚡∞ THE ONE ABOVE ALL: SUPREME ARCHITECT ∞⚡👑", 25_000_000_000_000, "#FFFFFF", "ABSOLUTE APEX — Omnipotent radiant wings, supreme cosmic halo & +700% variant odds!"),
+        new("cosmic_overlord", "🌠 COSMIC OVERLORD: STARFORGER 🌠", 50_000_000_000_000, "#67E8F9", "Forges constellations into a living crown. +750% variant odds!"),
+        new("infinite_archon", "♾️ INFINITE ARCHON: TIMELESS SOVEREIGN ♾️", 100_000_000_000_000, "#A78BFA", "A clockwork halo folds through eternity. +800% variant odds!"),
+        new("primordial_reaper", "🔥 PRIMORDIAL REAPER: FIRST FLAME 🔥", 250_000_000_000_000, "#FB7185", "Ancient starfire trails from a blazing mantle. +850% variant odds!"),
+        new("paradox_crown", "🌀 PARADOX CROWN: REALITY UNBOUND 🌀", 500_000_000_000_000, "#2DD4BF", "Mirrored timelines orbit a fractured crown. +900% variant odds!"),
+        new("voidstar_eternal", "🌌 VOIDSTAR ETERNAL: NIGHT INFINITE 🌌", 1_000_000_000_000_000, "#C084FC", "A radiant singularity eclipses the title frame. +950% variant odds!"),
+        new("worlds_unmade", "💫 WORLDS UNMADE: MULTIVERSE END 💫", 2_500_000_000_000_000, "#FACC15", "A cascade of collapsing worlds follows your name. +1000% variant odds!"),
+        new("omni_finality", "👑∞ OMNIPOTENT FINALITY: LAST LIGHT ∞👑", 5_000_000_000_000_000, "#FFFFFF", "The final crown beyond every known tier. +1100% variant odds!")
     ];
 
     public static ProfileTitleDefinition GetAscensionTitle(int ascensionLevel) => ascensionLevel switch
@@ -224,7 +231,14 @@ public sealed class CaseSimulatorService
         "genesis_prime" => 5.00,
         "mythic_paragon" => 5.60,
         "dimension_eater" => 6.25,
-        "the_one_above" => 7.00,
+                "the_one_above" => 7.00,
+        "cosmic_overlord" => 7.50,
+        "infinite_archon" => 8.00,
+        "primordial_reaper" => 8.50,
+        "paradox_crown" => 9.00,
+        "voidstar_eternal" => 9.50,
+        "worlds_unmade" => 10.00,
+        "omni_finality" => 11.00,
         "asc_1" => 0.06,
         "asc_2" => 0.12,
         "asc_3" => 0.18,

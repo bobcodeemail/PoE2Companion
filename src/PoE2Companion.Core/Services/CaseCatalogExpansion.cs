@@ -12,7 +12,7 @@ public static class CaseCatalogExpansion
 {
     public static IReadOnlyList<CaseDefinition> BuildExpandedCases(IReadOnlyList<CaseDefinition> baseCases)
     {
-        var list = new List<CaseDefinition>(baseCases.Count + 10);
+        var list = new List<CaseDefinition>(baseCases.Count + 15);
 
         foreach (var c in baseCases)
         {
@@ -32,24 +32,27 @@ public static class CaseCatalogExpansion
 
         var newCases = BuildTenNewCases();
         list.AddRange(newCases);
-        list.AddRange(BuildFiveFollowupCases(newCases));
+        list.AddRange(BuildFiveGameCases());
         return list;
     }
 
-    private static IReadOnlyList<CaseDefinition> BuildFiveFollowupCases(IReadOnlyList<CaseDefinition> cases)
+    private static IReadOnlyList<CaseDefinition> BuildFiveGameCases()
     {
-        CaseDefinition ById(string id) => cases.First(c => c.Id == id);
-        CaseDefinition Clone(CaseDefinition source, string id, string name, string subtitle, double cost) => source with { Id = id, Name = name, Subtitle = subtitle, OpenCostUsd = cost };
+        static CaseItemDefinition I(string weapon, string name, CaseItemRarity rarity, double value) => new(weapon, name, rarity, value, 0, 0.85, false);
         return
         [
-            Clone(ById("fortnite_ch1"), "fortnite_pirate_cache", "Fortnite - Pirate Cache", "A second voyage for Pirate Shop and Chapter 1 loot.", 14.99),
-            Clone(ById("osrs_casket"), "osrs_elite_casket", "OSRS - Elite Clue Casket", "Elite RuneScape rewards and clue casket drops.", 29.99),
-            Clone(ById("terraria_moonlord"), "terraria_lunar_vault", "Terraria - Lunar Vault", "Moon Lord era drops and endgame gear.", 18.99),
-            Clone(ById("pokemon_vintage"), "pokemon_legendary_booster", "Pokemon - Legendary Booster", "Vintage cards and headline chase pulls.", 149.99),
-            Clone(ById("elden_ring"), "elden_ring_shardbearer", "Elden Ring - Shardbearer Reliquary", "Legendary armaments and remembrance rewards.", 24.99)
+            new("zelda_hyrule_reliquary", "The Legend of Zelda - Hyrule Reliquary", "Relics, instruments, and legendary gear from Hyrule.", 24.99, false,
+            [I("Zelda Relic","Triforce",CaseItemRarity.ExceedinglyRare,12500), I("Zelda Relic","Master Sword",CaseItemRarity.ExceedinglyRare,4200), I("Zelda Relic","Hylian Shield",CaseItemRarity.Covert,980), I("Zelda Relic","Ocarina of Time",CaseItemRarity.Covert,720), I("Zelda Relic","Light Dragon Scale",CaseItemRarity.Classified,240), I("Zelda Relic","Majora's Mask",CaseItemRarity.Classified,180), I("Zelda Relic","Biggoron Sword",CaseItemRarity.Restricted,65), I("Zelda Relic","Mirror Shield",CaseItemRarity.Restricted,38), I("Zelda Relic","Rupee Cache",CaseItemRarity.MilSpec,8), I("Zelda Relic","Korok Seed",CaseItemRarity.MilSpec,2)]),
+            new("halo_spartan_armory", "Halo - Spartan Armory", "Covenant tech and UNSC hardware recovered from the ring.", 29.99, false,
+            [I("Halo Relic","Energy Sword",CaseItemRarity.ExceedinglyRare,8500), I("Halo Relic","MJOLNIR Mark VI Helmet",CaseItemRarity.ExceedinglyRare,3200), I("Halo Relic","SPNKr Rocket Launcher",CaseItemRarity.Covert,740), I("Halo Relic","Needler",CaseItemRarity.Covert,510), I("Halo Relic","Warthog Access Key",CaseItemRarity.Classified,190), I("Halo Relic","Active Camouflage Module",CaseItemRarity.Classified,145), I("Halo Relic","Battle Rifle",CaseItemRarity.Restricted,58), I("Halo Relic","Covenant Carbine",CaseItemRarity.Restricted,32), I("Halo Relic","UNSC Data Pad",CaseItemRarity.MilSpec,7), I("Halo Relic","Plasma Grenade",CaseItemRarity.MilSpec,2.5)]),
+            new("diablo_hellforge_cache", "Diablo - Hellforge Cache", "Sanctified artifacts and forbidden relics from Sanctuary.", 34.99, false,
+            [I("Diablo Relic","Harlequin Crest",CaseItemRarity.ExceedinglyRare,15000), I("Diablo Relic","The Stone of Jordan",CaseItemRarity.ExceedinglyRare,4900), I("Diablo Relic","Tyrael's Might",CaseItemRarity.Covert,1100), I("Diablo Relic","The Grandfather",CaseItemRarity.Covert,850), I("Diablo Relic","Annihilus Charm",CaseItemRarity.Classified,275), I("Diablo Relic","Hellfire Torch",CaseItemRarity.Classified,185), I("Diablo Relic","Horadric Cube",CaseItemRarity.Restricted,72), I("Diablo Relic","Rakanishu's Blade",CaseItemRarity.Restricted,40), I("Diablo Relic","Perfect Skull",CaseItemRarity.MilSpec,9), I("Diablo Relic","Town Portal Scroll",CaseItemRarity.MilSpec,3)]),
+            new("mario_powerup_parade", "Super Mario - Power-Up Parade", "Iconic power-ups and keepsakes from the Mushroom Kingdom.", 19.99, false,
+            [I("Mario Keepsake","Super Star",CaseItemRarity.ExceedinglyRare,7200), I("Mario Keepsake","Crown",CaseItemRarity.ExceedinglyRare,2600), I("Mario Keepsake","Golden Mushroom",CaseItemRarity.Covert,620), I("Mario Keepsake","F.L.U.D.D.",CaseItemRarity.Covert,430), I("Mario Keepsake","Tanooki Suit",CaseItemRarity.Classified,165), I("Mario Keepsake","Fire Flower",CaseItemRarity.Classified,115), I("Mario Keepsake","Cape Feather",CaseItemRarity.Restricted,44), I("Mario Keepsake","1-Up Mushroom",CaseItemRarity.Restricted,24), I("Mario Keepsake","Super Bell",CaseItemRarity.MilSpec,6), I("Mario Keepsake","Coin",CaseItemRarity.MilSpec,1.5)]),
+            new("lol_hextech_chest", "League of Legends - Hextech Masterwork Chest", "Mythic & Legendary Runeterra items forged in Piltover.", 22.99, false,
+            [I("LoL Item","Rabadon's Deathcap",CaseItemRarity.ExceedinglyRare,11000), I("LoL Item","Infinity Edge",CaseItemRarity.ExceedinglyRare,4500), I("LoL Item","Trinity Force",CaseItemRarity.Covert,920), I("LoL Item","Zhonya's Hourglass",CaseItemRarity.Covert,680), I("LoL Item","Blade of the Ruined King",CaseItemRarity.Classified,225), I("LoL Item","Guardian Angel",CaseItemRarity.Classified,160), I("LoL Item","Phantom Dancer",CaseItemRarity.Restricted,62), I("LoL Item","Bloodthirster",CaseItemRarity.Restricted,38), I("LoL Item","Doran's Blade",CaseItemRarity.MilSpec,8), I("LoL Item","Health Potion",CaseItemRarity.MilSpec,2)])
         ];
     }
-
     private static IReadOnlyList<CaseItemDefinition> GetBonusItemsForExistingCase(string caseId) => caseId switch
     {
         "kilowatt" =>

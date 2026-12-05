@@ -339,9 +339,9 @@ public sealed partial class MainViewModel
         }
     }
 
-    // ==================== PLINKO (SYMMETRICAL 8-ROW PYRAMID + UP TO 5 BALLS AT ONCE) ====================
+    // ==================== PLINKO (SYMMETRICAL 8-ROW PYRAMID + UP TO 10 BALLS AT ONCE) ====================
     public IReadOnlyList<string> PlinkoRiskModes { get; } = ["Low", "Medium", "High", "Max"];
-    public IReadOnlyList<int> AvailablePlinkoBallCounts { get; } = [1, 2, 3, 4, 5];
+    public IReadOnlyList<int> AvailablePlinkoBallCounts { get; } = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
     public ObservableCollection<PlinkoPegVm> PlinkoPegs { get; } = [];
     public ObservableCollection<PlinkoBucketVm> PlinkoBuckets { get; } = [];
     public ObservableCollection<PlinkoBallVm> ActivePlinkoBalls { get; } = [];
@@ -350,7 +350,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private int _selectedPlinkoBallCount = 1;
     [ObservableProperty] private string _plinkoWagerText = "25";
     [ObservableProperty] private bool _isPlinkoDropping;
-    [ObservableProperty] private string _plinkoStatusText = "Choose risk, wager & up to 5 balls, then drop them through 8 symmetrical rows of pegs!";
+    [ObservableProperty] private string _plinkoStatusText = "Choose risk, wager & up to 10 balls, then drop them through 8 symmetrical rows of pegs!";
     [ObservableProperty] private string _plinkoStatusColorHex = "#64748B";
     public ObservableCollection<string> PlinkoRecentDrops { get; } = [];
 
@@ -420,7 +420,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        int ballCount = Math.Clamp(SelectedPlinkoBallCount, 1, 5);
+        int ballCount = Math.Clamp(SelectedPlinkoBallCount, 1, 10);
         wagerPerBall = Math.Round(wagerPerBall, 2);
         double totalWager = Math.Round(wagerPerBall * ballCount, 2);
 

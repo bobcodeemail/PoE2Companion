@@ -4259,7 +4259,7 @@
                                 <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
                                     <TextBlock Text="Wager/Ball ($):" VerticalAlignment="Center" Margin="0,0,6,4"/>
                                     <TextBox Text="{Binding PlinkoWagerText, UpdateSourceTrigger=PropertyChanged}" Width="88" Margin="0,0,10,4"/>
-                                    <TextBlock Text="Balls (1-5):" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                    <TextBlock Text="Balls (1-10):" VerticalAlignment="Center" Margin="0,0,6,4"/>
                                     <ComboBox ItemsSource="{Binding AvailablePlinkoBallCounts}" SelectedItem="{Binding SelectedPlinkoBallCount}" Width="60" Margin="0,0,10,4"/>
                                     <TextBlock Text="Risk:" VerticalAlignment="Center" Margin="0,0,6,4"/>
                                     <ComboBox ItemsSource="{Binding PlinkoRiskModes}" SelectedItem="{Binding SelectedPlinkoRisk}" Width="100" Margin="0,0,10,4"/>
@@ -4897,7 +4897,8 @@
                                     </Expander.Header>
                                     <StackPanel Margin="0,8,0,0">
                                         <TextBlock Text="Spend your Minigames Wallet to unlock rare permanent titles displayed on your Profile." FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                        <ItemsControl ItemsSource="{Binding PrestigeTitleShopItems}">
+                                        <ScrollViewer Height="470" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True">
+                                                                                    <ItemsControl ItemsSource="{Binding PrestigeTitleShopItems}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Border x:Name="TitleCard" Height="58" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding ColorHex}" BorderThickness="1.5,1,1,1" CornerRadius="7" Margin="0,0,0,5" ClipToBounds="True" RenderTransformOrigin="0.5,0.5">
@@ -4985,6 +4986,7 @@
                                                     </DataTemplate.Triggers></DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
+                                        </ScrollViewer>
                                     </StackPanel>
                                 </Expander>
                             </Border>

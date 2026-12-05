@@ -363,6 +363,66 @@ public static class CaseRealAssetCatalog
         ["Watch | Tissot PRX Powermatic 80"] = "pack://application:,,,/Assets/CaseItems/WatchReal_TissotPrx.png",
         ["Watch | Seiko 5 Sports GMT"] = "pack://application:,,,/Assets/CaseItems/WatchReal_Seiko5.png",
         ["Watch | G-Shock CasiOak Metal"] = "pack://application:,,,/Assets/CaseItems/WatchReal_GShock.png",
-        ["Watch | Casio F-91W (God Tier Classic)"] = "pack://application:,,,/Assets/CaseItems/WatchReal_CasioF91W.png"
+        ["Watch | Casio F-91W (God Tier Classic)"] = "pack://application:,,,/Assets/CaseItems/WatchReal_CasioF91W.png",
+
+        // ==================== THE LEGEND OF ZELDA — HYRULE RELIQUARY (Official Artwork PNGs) ====================
+        ["Zelda Relic | Triforce"] = "pack://application:,,,/Assets/CaseItems/ZeldaReal_Triforce.png",
+        ["Zelda Relic | Master Sword"] = "pack://application:,,,/Assets/CaseItems/ZeldaReal_MasterSword.png",
+        ["Zelda Relic | Hylian Shield"] = "pack://application:,,,/Assets/CaseItems/ZeldaReal_HylianShield.png",
+        ["Zelda Relic | Ocarina of Time"] = "pack://application:,,,/Assets/CaseItems/ZeldaReal_Ocarina.png",
+        ["Zelda Relic | Light Dragon Scale"] = "pack://application:,,,/Assets/CaseItems/ZeldaReal_LightDragon.png",
+        ["Zelda Relic | Majora's Mask"] = "pack://application:,,,/Assets/CaseItems/ZeldaReal_MajorasMask.png",
+        ["Zelda Relic | Biggoron Sword"] = "pack://application:,,,/Assets/CaseItems/ZeldaReal_BiggoronSword.png",
+        ["Zelda Relic | Mirror Shield"] = "pack://application:,,,/Assets/CaseItems/ZeldaReal_MirrorShield.png",
+        ["Zelda Relic | Rupee Cache"] = "pack://application:,,,/Assets/CaseItems/ZeldaReal_Rupee.png",
+        ["Zelda Relic | Korok Seed"] = "pack://application:,,,/Assets/CaseItems/ZeldaReal_KorokSeed.png",
+
+        // ==================== HALO — SPARTAN ARMORY (Official Artwork PNGs) ====================
+        ["Halo Relic | Energy Sword"] = "pack://application:,,,/Assets/CaseItems/HaloReal_EnergySword.png",
+        ["Halo Relic | MJOLNIR Mark VI Helmet"] = "pack://application:,,,/Assets/CaseItems/HaloReal_Mjolnir.png",
+        ["Halo Relic | SPNKr Rocket Launcher"] = "pack://application:,,,/Assets/CaseItems/HaloReal_SPNKr.png",
+        ["Halo Relic | Needler"] = "pack://application:,,,/Assets/CaseItems/HaloReal_Needler.png",
+        ["Halo Relic | Warthog Access Key"] = "pack://application:,,,/Assets/CaseItems/HaloReal_Warthog.png",
+        ["Halo Relic | Active Camouflage Module"] = "pack://application:,,,/Assets/CaseItems/HaloReal_ActiveCamo.png",
+        ["Halo Relic | Battle Rifle"] = "pack://application:,,,/Assets/CaseItems/HaloReal_BattleRifle.png",
+        ["Halo Relic | Covenant Carbine"] = "pack://application:,,,/Assets/CaseItems/HaloReal_Carbine.png",
+        ["Halo Relic | UNSC Data Pad"] = "pack://application:,,,/Assets/CaseItems/HaloReal_DataPad.png",
+        ["Halo Relic | Plasma Grenade"] = "pack://application:,,,/Assets/CaseItems/HaloReal_PlasmaGrenade.png",
+
+        // ==================== DIABLO — HELLFORGE CACHE (Official Artwork PNGs) ====================
+        ["Diablo Relic | Harlequin Crest"] = "pack://application:,,,/Assets/CaseItems/DiabloReal_Shako.png",
+        ["Diablo Relic | The Stone of Jordan"] = "pack://application:,,,/Assets/CaseItems/DiabloReal_SoJ.png",
+        ["Diablo Relic | Tyrael's Might"] = "pack://application:,,,/Assets/CaseItems/DiabloReal_TyraelsMight.png",
+        ["Diablo Relic | The Grandfather"] = "pack://application:,,,/Assets/CaseItems/DiabloReal_Grandfather.png",
+        ["Diablo Relic | Annihilus Charm"] = "pack://application:,,,/Assets/CaseItems/DiabloReal_Annihilus.png",
+        ["Diablo Relic | Hellfire Torch"] = "pack://application:,,,/Assets/CaseItems/DiabloReal_HellfireTorch.png",
+        ["Diablo Relic | Horadric Cube"] = "pack://application:,,,/Assets/CaseItems/DiabloReal_HoradricCube.png",
+        ["Diablo Relic | Rakanishu's Blade"] = "pack://application:,,,/Assets/CaseItems/DiabloReal_Rakanishu.png",
+        ["Diablo Relic | Perfect Skull"] = "pack://application:,,,/Assets/CaseItems/DiabloReal_PerfectSkull.png",
+        ["Diablo Relic | Town Portal Scroll"] = "pack://application:,,,/Assets/CaseItems/DiabloReal_TpScroll.png",
+
+        // ==================== SUPER MARIO — POWER-UP PARADE (Official Artwork PNGs) ====================
+        ["Mario Keepsake | Super Star"] = "pack://application:,,,/Assets/CaseItems/MarioReal_SuperStar.png",
+        ["Mario Keepsake | Crown"] = "pack://application:,,,/Assets/CaseItems/MarioReal_Crown.png",
+        ["Mario Keepsake | Golden Mushroom"] = "pack://application:,,,/Assets/CaseItems/MarioReal_GoldenMushroom.png",
+        ["Mario Keepsake | F.L.U.D.D."] = "pack://application:,,,/Assets/CaseItems/MarioReal_FLUDD.png",
+        ["Mario Keepsake | Tanooki Suit"] = "pack://application:,,,/Assets/CaseItems/MarioReal_TanookiSuit.png",
+        ["Mario Keepsake | Fire Flower"] = "pack://application:,,,/Assets/CaseItems/MarioReal_FireFlower.png",
+        ["Mario Keepsake | Cape Feather"] = "pack://application:,,,/Assets/CaseItems/MarioReal_CapeFeather.png",
+        ["Mario Keepsake | 1-Up Mushroom"] = "pack://application:,,,/Assets/CaseItems/MarioReal_1UpMushroom.png",
+        ["Mario Keepsake | Super Bell"] = "pack://application:,,,/Assets/CaseItems/MarioReal_SuperBell.png",
+        ["Mario Keepsake | Coin"] = "pack://application:,,,/Assets/CaseItems/MarioReal_Coin.png",
+
+        // ==================== LEAGUE OF LEGENDS — HEXTECH MASTERWORK CHEST (Riot Data Dragon CDN) ====================
+        ["LoL Item | Rabadon's Deathcap"] = "pack://application:,,,/Assets/CaseItems/LolReal_Rabadon.png",
+        ["LoL Item | Infinity Edge"] = "pack://application:,,,/Assets/CaseItems/LolReal_InfinityEdge.png",
+        ["LoL Item | Trinity Force"] = "pack://application:,,,/Assets/CaseItems/LolReal_TrinityForce.png",
+        ["LoL Item | Zhonya's Hourglass"] = "pack://application:,,,/Assets/CaseItems/LolReal_Zhonyas.png",
+        ["LoL Item | Blade of the Ruined King"] = "pack://application:,,,/Assets/CaseItems/LolReal_BotRK.png",
+        ["LoL Item | Guardian Angel"] = "pack://application:,,,/Assets/CaseItems/LolReal_GuardianAngel.png",
+        ["LoL Item | Phantom Dancer"] = "pack://application:,,,/Assets/CaseItems/LolReal_PhantomDancer.png",
+        ["LoL Item | Bloodthirster"] = "pack://application:,,,/Assets/CaseItems/LolReal_Bloodthirster.png",
+        ["LoL Item | Doran's Blade"] = "pack://application:,,,/Assets/CaseItems/LolReal_DoransBlade.png",
+        ["LoL Item | Health Potion"] = "pack://application:,,,/Assets/CaseItems/LolReal_HealthPotion.png"
     };
 }

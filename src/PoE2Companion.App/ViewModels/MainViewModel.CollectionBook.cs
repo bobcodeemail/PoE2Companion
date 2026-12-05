@@ -211,6 +211,11 @@ public sealed partial class MainViewModel
     private static string ClassifyCollectionBookGame(CaseDefinition caseDefinition)
     {
         var source = $"{caseDefinition.Id} {caseDefinition.Name}";
+        if (source.Contains("zelda", StringComparison.OrdinalIgnoreCase)) return "The Legend of Zelda";
+        if (source.Contains("halo", StringComparison.OrdinalIgnoreCase)) return "Halo";
+        if (source.Contains("diablo", StringComparison.OrdinalIgnoreCase)) return "Diablo";
+        if (source.Contains("mario", StringComparison.OrdinalIgnoreCase)) return "Super Mario";
+        if (source.Contains("league of legends", StringComparison.OrdinalIgnoreCase) || source.Contains("lol_hextech", StringComparison.OrdinalIgnoreCase)) return "League of Legends";
         if (source.Contains("minecraft", StringComparison.OrdinalIgnoreCase)) return "Minecraft";
         if (source.Contains("osrs", StringComparison.OrdinalIgnoreCase) || source.Contains("runescape", StringComparison.OrdinalIgnoreCase)) return "Old School RuneScape";
         if (source.Contains("pc components", StringComparison.OrdinalIgnoreCase) || source.Contains("pc_master", StringComparison.OrdinalIgnoreCase)) return "PC Components";
