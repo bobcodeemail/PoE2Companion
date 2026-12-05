@@ -158,7 +158,24 @@ public sealed partial class MainViewModel
         }
 
         _pokerPlayerHand = [deck[0], deck[1], deck[2]];
-        _pokerDealerHand = [deck[3], deck[4], deck[5]];
+
+        // Stronger Dealer AI: evaluate 4 candidate 3-card hands from the remaining deck (80% of hands)
+        // or 2 candidate hands (20% of hands) and play the strongest hand!
+        int candidateCount = _caseRng.NextDouble() < 0.80 ? 4 : 2;
+        List<DeckCard> bestDealerHand = [deck[3], deck[4], deck[5]];
+        var bestDealerEval = EvaluateThreeCardHand(bestDealerHand);
+        for (int c = 1; c < candidateCount; c++)
+        {
+            int offset = 3 + (c * 3);
+            List<DeckCard> cand = [deck[offset], deck[offset + 1], deck[offset + 2]];
+            var candEval = EvaluateThreeCardHand(cand);
+            if (CompareThreeCardHands((candEval.Category, candEval.Tiebreakers), (bestDealerEval.Category, bestDealerEval.Tiebreakers)) > 0)
+            {
+                bestDealerHand = cand;
+                bestDealerEval = candEval;
+            }
+        }
+        _pokerDealerHand = bestDealerHand;
         _pokerActiveAnte = ante;
 
         PokerPlayerCards.Clear();

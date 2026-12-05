@@ -1661,6 +1661,7 @@ public sealed partial class MainViewModel
         CaseSimulatorService.SavePersistentState(state);
         RefreshProfileTrophies();
         SyncFriendsFolder();
+        _ = PublishSelfToCloudAsync();
         RefreshFriendsLeaderboard();
     }
 }

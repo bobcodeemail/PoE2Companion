@@ -1350,7 +1350,11 @@ public sealed partial class MainViewModel
     {
         _slotsTimer.Tick += OnSlotsTick;
         _luckBoostTimer.Tick += (_, _) => RefreshLuckBoostTicker();
-        _friendsAutoSyncTimer.Tick += (_, _) => SyncFriendsFolder();
+        _friendsAutoSyncTimer.Tick += (_, _) =>
+        {
+            SyncFriendsFolder();
+            _ = SyncFriendsCloudAsync();
+        };
         BuildPlinkoBoard();
         StartNewMemoryGame();
         RebuildFilteredUpgraderItems();
@@ -1460,6 +1464,7 @@ public sealed partial class MainViewModel
         RefreshTitleShop();
         RefreshProfileTrophies();
         SyncFriendsFolder();
+        _ = SyncFriendsCloudAsync(forcePublish: true);
         RefreshFriendsLeaderboard();
         _friendsAutoSyncTimer.Start();
     }
@@ -2016,11 +2021,125 @@ public sealed partial class MainViewModel
                 e.AvatarAccentHex,
                 e.FriendCode,
                 isSelf,
-                $"${e.NetWorthUsd:N2}",
-                $"${e.WalletBalanceUsd:N2}",
+                ProfileTitleDefinition.FormatCompactUsd(e.NetWorthUsd),
+                ProfileTitleDefinition.FormatCompactUsd(e.WalletBalanceUsd),
                 $"{e.CasesOpenedCount:N0} cases",
                 $"★ {e.GoldsHitCount}"));
             rank++;
+        }
+    }
+
+    private static readonly System.Net.Http.HttpClient CloudFriendsHttp = new() { Timeout = TimeSpan.FromSeconds(6) };
+    private static readonly System.Text.Json.JsonSerializerOptions CloudFriendsJsonOpts = new() { PropertyNameCaseInsensitive = true };
+    private DateTimeOffset _lastCloudPublishUtc = DateTimeOffset.MinValue;
+    private bool _isCloudSyncingFriends;
+
+    private static string BuildCloudFriendTopic(string friendCode)
+    {
+        var clean = new string(friendCode.Trim().ToUpperInvariant().Where(c => char.IsLetterOrDigit(c) || c == '-').ToArray());
+        return $"poe2comp-v1-{clean}";
+    }
+
+    private async Task PublishSelfToCloudAsync(bool force = false)
+    {
+        if (string.IsNullOrWhiteSpace(_myFriendCode)) return;
+        if (!force && (DateTimeOffset.UtcNow - _lastCloudPublishUtc).TotalSeconds < 20) return;
+
+        try
+        {
+            var self = BuildSelfFriendEntry();
+            var json = System.Text.Json.JsonSerializer.Serialize(self, CloudFriendsJsonOpts);
+            using var content = new System.Net.Http.StringContent(json, System.Text.Encoding.UTF8, "application/json");
+            var resp = await CloudFriendsHttp.PostAsync($"https://ntfy.sh/{BuildCloudFriendTopic(_myFriendCode)}", content);
+            if (resp.IsSuccessStatusCode)
+                _lastCloudPublishUtc = DateTimeOffset.UtcNow;
+        }
+        catch { }
+    }
+
+    private static async Task<FriendProfileEntry?> FetchFriendFromCloudAsync(string friendCode)
+    {
+        try
+        {
+            var url = $"https://ntfy.sh/{BuildCloudFriendTopic(friendCode)}/json?poll=1&since=12h";
+            var text = await CloudFriendsHttp.GetStringAsync(url);
+            if (string.IsNullOrWhiteSpace(text)) return null;
+
+            FriendProfileEntry? latest = null;
+            foreach (var rawLine in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                try
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(rawLine);
+                    if (doc.RootElement.TryGetProperty("event", out var ev) && ev.GetString() == "message"
+                        && doc.RootElement.TryGetProperty("message", out var msg))
+                    {
+                        var payload = msg.GetString();
+                        if (string.IsNullOrWhiteSpace(payload)) continue;
+                        var parsed = System.Text.Json.JsonSerializer.Deserialize<FriendProfileEntry>(payload, CloudFriendsJsonOpts);
+                        if (parsed is not null && !string.IsNullOrWhiteSpace(parsed.FriendCode))
+                        {
+                            if (latest is null || parsed.UpdatedAtUtc >= latest.UpdatedAtUtc)
+                                latest = parsed;
+                        }
+                    }
+                }
+                catch { }
+            }
+            return latest;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private async Task SyncFriendsCloudAsync(bool forcePublish = false)
+    {
+        if (_isCloudSyncingFriends || string.IsNullOrWhiteSpace(_myFriendCode)) return;
+        _isCloudSyncingFriends = true;
+        try
+        {
+            await PublishSelfToCloudAsync(forcePublish);
+            var snapshotCodes = _friends
+                .Select(f => f.FriendCode)
+                .Where(c => !string.IsNullOrWhiteSpace(c) && !c.Equals(_myFriendCode, StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            bool anyChanged = false;
+            foreach (var code in snapshotCodes)
+            {
+                var remote = await FetchFriendFromCloudAsync(code);
+                if (remote is null) continue;
+
+                int idx = _friends.FindIndex(f => f.FriendCode.Equals(code, StringComparison.OrdinalIgnoreCase));
+                if (idx >= 0)
+                {
+                    var cur = _friends[idx];
+                    if (remote.UpdatedAtUtc > cur.UpdatedAtUtc
+                        || Math.Abs(remote.NetWorthUsd - cur.NetWorthUsd) > 0.01
+                        || !string.Equals(remote.DisplayName, cur.DisplayName, StringComparison.Ordinal)
+                        || !string.Equals(remote.EquippedTitle, cur.EquippedTitle, StringComparison.Ordinal))
+                    {
+                        _friends[idx] = remote;
+                        anyChanged = true;
+                    }
+                }
+            }
+
+            if (anyChanged)
+            {
+                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                {
+                    RefreshFriendsLeaderboard();
+                    SaveCaseSimState();
+                });
+            }
+        }
+        finally
+        {
+            _isCloudSyncingFriends = false;
         }
     }
 
@@ -2029,46 +2148,93 @@ public sealed partial class MainViewModel
     {
         try
         {
-            var code = CaseSimulatorService.EncodeFriendShareCode(BuildSelfFriendEntry());
-            System.Windows.Clipboard.SetText(code);
-            FriendsStatusText = $"Copied your live Friend Share Code ({_myFriendCode})! Send it to friends so they can add/update you on their Leaderboard.";
+            System.Windows.Clipboard.SetText(_myFriendCode);
+            _ = PublishSelfToCloudAsync(force: true);
+            FriendsStatusText = $"Copied your live Friend Code ({_myFriendCode}) & synced to cloud! Send it to friends — your stats auto-update on their Leaderboard every 25s!";
         }
         catch (Exception ex)
         {
-            FriendsStatusText = $"Could not copy share code: {ex.Message}";
+            FriendsStatusText = $"Could not copy friend code: {ex.Message}";
         }
     }
 
     [RelayCommand]
-    private void AddOrUpdateFriend()
+    private async Task AddOrUpdateFriend()
     {
-        if (!CaseSimulatorService.TryDecodeFriendShareCode(AddFriendCodeInput, out var friend) || friend is null)
+        var raw = (AddFriendCodeInput ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(raw))
         {
-            FriendsStatusText = "Invalid Friend Share Code. Ask your friend to click 'Copy Share Code' in their Profile tab (starts with POE2F1:).";
+            FriendsStatusText = "Enter a Friend Code (e.g. EXILE-4F9A) to add a live auto-updating friend!";
             return;
         }
 
-        if (friend.FriendCode.Equals(_myFriendCode, StringComparison.OrdinalIgnoreCase))
+        // Support legacy POE2F1: snapshot codes as well as short live Friend Codes (EXILE-XXXX)
+        if (CaseSimulatorService.TryDecodeFriendShareCode(raw, out var decoded) && decoded is not null)
+        {
+            if (decoded.FriendCode.Equals(_myFriendCode, StringComparison.OrdinalIgnoreCase))
+            {
+                FriendsStatusText = "That's your own Friend Code — you're already on your Leaderboard!";
+                return;
+            }
+            UpsertFriendEntry(decoded);
+            AddFriendCodeInput = string.Empty;
+            FriendsStatusText = $"Added '{decoded.DisplayName}' ({decoded.FriendCode}) — will auto-update live every 25s!";
+            RefreshFriendsLeaderboard();
+            SaveCaseSimState();
+            _ = SyncFriendsCloudAsync();
+            return;
+        }
+
+        var normalizedCode = raw.ToUpperInvariant();
+        if (!normalizedCode.StartsWith("EXILE-", StringComparison.OrdinalIgnoreCase) || normalizedCode.Length < 8)
+        {
+            FriendsStatusText = "Invalid Friend Code. Ask your friend for their Friend Code (e.g. EXILE-4F9A) from the Profile tab.";
+            return;
+        }
+
+        if (normalizedCode.Equals(_myFriendCode, StringComparison.OrdinalIgnoreCase))
         {
             FriendsStatusText = "That's your own Friend Code — you're already on your Leaderboard!";
             return;
         }
 
-        int existingIdx = _friends.FindIndex(f => f.FriendCode.Equals(friend.FriendCode, StringComparison.OrdinalIgnoreCase));
-        if (existingIdx >= 0)
+        FriendsStatusText = $"Looking up live profile for {normalizedCode}...";
+        var liveFriend = await FetchFriendFromCloudAsync(normalizedCode);
+        if (liveFriend is not null)
         {
-            _friends[existingIdx] = friend;
-            FriendsStatusText = $"Updated friend '{friend.DisplayName}' ({friend.FriendCode}) on your Leaderboard!";
+            UpsertFriendEntry(liveFriend);
+            FriendsStatusText = $"✓ Added live friend '{liveFriend.DisplayName}' ({normalizedCode})! Auto-updates automatically every 25s.";
         }
         else
         {
-            _friends.Add(friend);
-            FriendsStatusText = $"Added friend '{friend.DisplayName}' ({friend.FriendCode}) to your Leaderboard!";
+            UpsertFriendEntry(new FriendProfileEntry(
+                normalizedCode,
+                normalizedCode,
+                "⏳ Waiting for live sync...",
+                "#94A3B8",
+                "⚔",
+                "#38BDF8",
+                0,
+                0,
+                0,
+                0,
+                0,
+                DateTimeOffset.MinValue));
+            FriendsStatusText = $"Added {normalizedCode}! Their live stats will populate & auto-update automatically as soon as they open the app.";
         }
 
         AddFriendCodeInput = string.Empty;
         RefreshFriendsLeaderboard();
         SaveCaseSimState();
+    }
+
+    private void UpsertFriendEntry(FriendProfileEntry entry)
+    {
+        int existingIdx = _friends.FindIndex(f => f.FriendCode.Equals(entry.FriendCode, StringComparison.OrdinalIgnoreCase));
+        if (existingIdx >= 0)
+            _friends[existingIdx] = entry;
+        else
+            _friends.Add(entry);
     }
 
     [RelayCommand]
