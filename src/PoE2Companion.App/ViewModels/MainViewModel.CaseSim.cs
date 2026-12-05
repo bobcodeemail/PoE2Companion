@@ -142,6 +142,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private int _caseReelColumns = 1;
     [ObservableProperty] private string _caseOpenButtonLabel = "Spin 1× ($3.34)";
     [ObservableProperty] private double _variantShimmerOpacity = 0.28;
+    [ObservableProperty] private double _variantShimmerSweepOffset = -0.9;
 
     // Temporary Dev Mode (Password: okok)
     [ObservableProperty] private string _devModePasswordInput = string.Empty;
@@ -747,7 +748,8 @@ public sealed partial class MainViewModel
 
         double elapsed = _caseSpinStopwatch.Elapsed.TotalSeconds;
         double stride = CaseCardWidth + CaseCardGap;
-        VariantShimmerOpacity = 0.20 + 0.34 * Math.Abs(Math.Sin(elapsed * 7.2));
+        VariantShimmerOpacity = 0.28 + 0.52 * Math.Abs(Math.Sin(elapsed * 7.2));
+        VariantShimmerSweepOffset = -0.9 + ((elapsed % 1.6) / 1.6 * 1.8);
         bool allDone = true;
         bool tickedThisFrame = false;
         double maxHypeProgress = 0.0;

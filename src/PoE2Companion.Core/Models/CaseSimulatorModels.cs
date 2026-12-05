@@ -184,6 +184,8 @@ public sealed record CaseReelCard(
     public bool HasSpecialVariant => Variant != CaseItemVariant.Normal || (ExtraVariants is { Count: > 0 });
     public bool IsBlackIce => Variant == CaseItemVariant.BlackIce || (ExtraVariants?.Contains(CaseItemVariant.BlackIce) ?? false);
     public bool IsMetaBreak => Variant == CaseItemVariant.MetaBreak || (ExtraVariants?.Contains(CaseItemVariant.MetaBreak) ?? false);
+    public bool IsHolographic => Variant == CaseItemVariant.Holographic || (ExtraVariants?.Contains(CaseItemVariant.Holographic) ?? false);
+    public bool IsPearlescent => Variant == CaseItemVariant.Pearlescent || (ExtraVariants?.Contains(CaseItemVariant.Pearlescent) ?? false);
     public bool IsFoilOrShiny => Variant is CaseItemVariant.Foil or CaseItemVariant.Shiny or CaseItemVariant.Holographic or CaseItemVariant.Glitter or CaseItemVariant.Pearlescent;
 
     public string FallbackEmblem => Weapon switch

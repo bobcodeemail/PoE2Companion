@@ -2918,6 +2918,51 @@
                                                                                             <TextBlock Text="{Binding Weapon}" FontSize="9.5" FontWeight="Bold" Foreground="#CBD5E1" TextTrimming="CharacterEllipsis"/>
                                                                                             <TextBlock Text="{Binding SkinName}" FontSize="10" FontWeight="SemiBold" Foreground="{Binding RarityColorHex}" TextTrimming="CharacterEllipsis"/>
                                                                                         </StackPanel>
+                                                                                        <!-- Premium variant finish: luminous rim, iridescent tint, and winner-only sweep -->
+                                                                                        <Grid Grid.RowSpan="2" Margin="-5,-3" IsHitTestVisible="False"
+                                                                                              Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}">
+                                                                                            <Border BorderBrush="{Binding CardBorderHex}" BorderThickness="4" CornerRadius="5"
+                                                                                                    Opacity="{Binding DataContext.VariantShimmerOpacity, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                                                            <Border BorderBrush="#CCFFFFFF" BorderThickness="0.8" CornerRadius="5" Opacity="0.72"/>
+                                                                                            <Rectangle Opacity="0.30" Visibility="{Binding IsHolographic, Converter={StaticResource BoolToVis}}">
+                                                                                                <Rectangle.Fill>
+                                                                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                                                        <GradientStop Color="#66F472B6" Offset="0.0"/>
+                                                                                                        <GradientStop Color="#4438E8FF" Offset="0.32"/>
+                                                                                                        <GradientStop Color="#66FDE68A" Offset="0.58"/>
+                                                                                                        <GradientStop Color="#447C3AED" Offset="0.82"/>
+                                                                                                        <GradientStop Color="#55F472B6" Offset="1.0"/>
+                                                                                                    </LinearGradientBrush>
+                                                                                                </Rectangle.Fill>
+                                                                                            </Rectangle>
+                                                                                            <Rectangle Opacity="0.34" Visibility="{Binding IsPearlescent, Converter={StaticResource BoolToVis}}">
+                                                                                                <Rectangle.Fill>
+                                                                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                                                        <GradientStop Color="#77FFF7FD" Offset="0.0"/>
+                                                                                                        <GradientStop Color="#55FBCFE8" Offset="0.28"/>
+                                                                                                        <GradientStop Color="#5538E8FF" Offset="0.52"/>
+                                                                                                        <GradientStop Color="#77FDE68A" Offset="0.76"/>
+                                                                                                        <GradientStop Color="#66FFFFFF" Offset="1.0"/>
+                                                                                                    </LinearGradientBrush>
+                                                                                                </Rectangle.Fill>
+                                                                                            </Rectangle>
+                                                                                            <Rectangle Opacity="{Binding DataContext.VariantShimmerOpacity, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                                                       Visibility="{Binding IsWinner, Converter={StaticResource BoolToVis}}">
+                                                                                                <Rectangle.Fill>
+                                                                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                                                                        <GradientStop Color="#00FFFFFF" Offset="0.0"/>
+                                                                                                        <GradientStop Color="#00FFFFFF" Offset="0.36"/>
+                                                                                                        <GradientStop Color="#BFFFFFFF" Offset="0.48"/>
+                                                                                                        <GradientStop Color="#77DDFBFF" Offset="0.53"/>
+                                                                                                        <GradientStop Color="#00FFFFFF" Offset="0.65"/>
+                                                                                                        <GradientStop Color="#00FFFFFF" Offset="1.0"/>
+                                                                                                        <LinearGradientBrush.RelativeTransform>
+                                                                                                            <TranslateTransform X="{Binding DataContext.VariantShimmerSweepOffset, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                                                                        </LinearGradientBrush.RelativeTransform>
+                                                                                                    </LinearGradientBrush>
+                                                                                                </Rectangle.Fill>
+                                                                                            </Rectangle>
+                                                                                        </Grid>
                                                                                     </Grid>
                                                                                 </DockPanel>
                                                                             </Border>
