@@ -443,9 +443,11 @@ public sealed record ProfileTitleDefinition(
     double PriceUsd,
     string ColorHex,
     string Description,
-    int DiamondPrice = 0)
+    int DiamondPrice = 0,
+    string? BannerImageUri = null)
 {
     public bool IsDiamondOnly => DiamondPrice > 0;
+    public bool HasBannerImage => !string.IsNullOrWhiteSpace(BannerImageUri);
     public string PriceDisplay => DiamondPrice > 0
         ? $"💎 {DiamondPrice:N0}"
         : PriceUsd <= 0 ? "FREE" : FormatCompactUsd(PriceUsd);
@@ -466,6 +468,21 @@ public sealed record ProfileTitleDefinition(
         }
         return $"{sign}${scaled:0.##}{suffixes[idx]}";
     }
+}
+
+public sealed record ProfileEmblemDefinition(
+    string Id,
+    string Name,
+    string ImageUri,
+    double PriceUsd,
+    string ColorHex,
+    string Description,
+    int DiamondPrice = 0)
+{
+    public bool IsDiamondOnly => DiamondPrice > 0;
+    public string PriceDisplay => DiamondPrice > 0
+        ? $"💎 {DiamondPrice:N0}"
+        : PriceUsd <= 0 ? "FREE" : ProfileTitleDefinition.FormatCompactUsd(PriceUsd);
 }
 
 public sealed record FriendProfileEntry(
@@ -578,7 +595,10 @@ public sealed record UserProfileState(
     DateTimeOffset? LastWheelSpinUtc = null,
     List<OwnedVentureEntry>? OwnedVentures = null,
     double TotalDonatedUsd = 0.0,
-    int PhilanthropyDiamondsAwarded = 0)
+    int PhilanthropyDiamondsAwarded = 0,
+    string? EquippedEmblemId = null,
+    List<string>? OwnedEmblemIds = null,
+    List<string>? OwnedMuseumExhibitIds = null)
 {
     public static UserProfileState Default() => new(
         "Exile",

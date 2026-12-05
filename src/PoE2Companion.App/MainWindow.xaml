@@ -717,8 +717,13 @@
                                     </EventTrigger>
                                 </Border.Triggers>
                                 <Grid ClipToBounds="True">
+                                    <!-- 1:1 MW2 Calling Card Animated Banner Background (when equipped) -->
+                                    <Image Source="{Binding EquippedTitleBannerImageUri}" Stretch="UniformToFill" Opacity="0.88" IsHitTestVisible="False"
+                                           Visibility="{Binding HasEquippedTitleBanner, Converter={StaticResource BoolToVis}}"/>
+                                    <Border Background="#66070910" CornerRadius="10" IsHitTestVisible="False"
+                                            Visibility="{Binding HasEquippedTitleBanner, Converter={StaticResource BoolToVis}}"/>
                                     <Border x:Name="TopNameplateAura" Background="{Binding EquippedTitleColorHex}" CornerRadius="10" Opacity="0.06" IsHitTestVisible="False"/>
-                                    <Rectangle Width="28" HorizontalAlignment="Left" Opacity="0.42" IsHitTestVisible="False">
+                                    <Rectangle Width="28" HorizontalAlignment="Left" Opacity="0.48" IsHitTestVisible="False">
                                         <Rectangle.Fill>
                                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                                 <GradientStop Color="#00FFFFFF" Offset="0"/>
@@ -729,6 +734,9 @@
                                         <Rectangle.RenderTransform><TranslateTransform x:Name="TopNameplateShimmerSlide" X="-90"/></Rectangle.RenderTransform>
                                     </Rectangle>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <!-- Equipped 1:1 MW2 Emblem Icon -->
+                                        <Image Source="{Binding EquippedEmblemImageUri}" Width="20" Height="20" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center"
+                                               Visibility="{Binding HasEquippedEmblem, Converter={StaticResource BoolToVis}}"/>
                                         <!-- Mini Avatar (Custom Uploaded Image or Badge Icon) -->
                                         <Grid Width="18" Height="18" Margin="0,0,4,0" VerticalAlignment="Center">
                                             <Border CornerRadius="10" Background="#161925" BorderBrush="{Binding ProfileAvatarAccentHex}" BorderThickness="1.2">
@@ -3290,6 +3298,48 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
+                                        <Button Content="🎴 Baccarat" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Baccarat" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Classic Casino Baccarat — Player (2×), Banker (1.95×), or Tie (8×)!">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsBaccaratViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="#38BDF8"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="⚔ War" Command="{Binding SelectMinigameViewCommand}" CommandParameter="CardWar" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Instant Casino War — higher card wins 2×, Go To War on Ties for 4×!">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsCardWarViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="#F59E0B"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="🖼 Museum" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Museum" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="The Sovereign Museum — deep money sink acquiring 8 priceless permanent artifacts (+8% Sell &amp; +5% Payouts each)!">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsMuseumViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="#FACC15"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
                                         <Button Content="Dice" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Dice" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Roll 2d6 — bet Exact Sum (up to 30×), Doubles, or High/Low!">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -5507,6 +5557,184 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- ==================== VIEW 3AA: BACCARAT MINIGAME ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsBaccaratViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <Border DockPanel.Dock="Right" Background="#122136" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="7" Padding="10,4" VerticalAlignment="Center">
+                                        <TextBlock Text="Player 2× · Banker 1.95× · Tie 8×" FontSize="11.5" FontWeight="Bold" Foreground="#7DD3FC"/>
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="🎴 High-Roller Baccarat" FontSize="16" FontWeight="Bold" Foreground="#38BDF8"/>
+                                        <TextBlock Text="Pick Player, Banker, or Tie! Closest total to 9 wins — authentic 3rd-card draw rules." FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
+                                    <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                                    <TextBox Text="{Binding BaccaratWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
+                                    <Button Content="10%" Command="{Binding SetBaccaratWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="25%" Command="{Binding SetBaccaratWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="35%" Command="{Binding SetBaccaratWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="50%" Command="{Binding SetBaccaratWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="75%" Command="{Binding SetBaccaratWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="All-In" Command="{Binding SetBaccaratWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,0,4"/>
+                                </WrapPanel>
+
+                                <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
+                                    <Button Content="Bet PLAYER (2×)" Command="{Binding SelectBaccaratSideCommand}" CommandParameter="Player" Background="#1E3A8A" BorderBrush="#38BDF8" Foreground="#FFFFFF" Padding="14,7" FontWeight="Bold" Margin="0,0,8,4" Cursor="Hand"/>
+                                    <Button Content="Bet BANKER (1.95×)" Command="{Binding SelectBaccaratSideCommand}" CommandParameter="Banker" Background="#78350F" BorderBrush="#F59E0B" Foreground="#FFFFFF" Padding="14,7" FontWeight="Bold" Margin="0,0,8,4" Cursor="Hand"/>
+                                    <Button Content="Bet TIE (8×)" Command="{Binding SelectBaccaratSideCommand}" CommandParameter="Tie" Background="#14532D" BorderBrush="#4ADE80" Foreground="#FFFFFF" Padding="14,7" FontWeight="Bold" Margin="0,0,12,4" Cursor="Hand"/>
+                                    <Button Content="🎴 DEAL BACCARAT" Command="{Binding DealBaccaratCommand}" Style="{StaticResource PrimaryButton}" Padding="18,7" FontWeight="Bold" Margin="0,0,0,4"/>
+                                </WrapPanel>
+
+                                <Border Background="#0B1F16" BorderBrush="#22C55E" BorderThickness="1.5" CornerRadius="12" Padding="16" Margin="0,0,0,10">
+                                    <UniformGrid Columns="2">
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <TextBlock Text="{Binding BaccaratPlayerScoreText}" FontSize="13.5" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                            <ItemsControl ItemsSource="{Binding BaccaratPlayerCards}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Width="76" Height="104" CornerRadius="8" Background="#161925" BorderBrush="{Binding BorderHex}" BorderThickness="2" Margin="0,0,8,0">
+                                                            <Grid Margin="6">
+                                                                <TextBlock Text="{Binding Rank}" FontSize="14" FontWeight="Bold" Foreground="{Binding ColorHex}" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                                                <TextBlock Text="{Binding Suit}" FontSize="30" Foreground="{Binding ColorHex}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding Rank}" FontSize="14" FontWeight="Bold" Foreground="{Binding ColorHex}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <TextBlock Text="{Binding BaccaratBankerScoreText}" FontSize="13.5" FontWeight="Bold" Foreground="#F59E0B" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                            <ItemsControl ItemsSource="{Binding BaccaratBankerCards}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Width="76" Height="104" CornerRadius="8" Background="#161925" BorderBrush="{Binding BorderHex}" BorderThickness="2" Margin="0,0,8,0">
+                                                            <Grid Margin="6">
+                                                                <TextBlock Text="{Binding Rank}" FontSize="14" FontWeight="Bold" Foreground="{Binding ColorHex}" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                                                <TextBlock Text="{Binding Suit}" FontSize="30" Foreground="{Binding ColorHex}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding Rank}" FontSize="14" FontWeight="Bold" Foreground="{Binding ColorHex}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </UniformGrid>
+                                </Border>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding BaccaratStatusColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="12,9">
+                                    <TextBlock Text="{Binding BaccaratStatusHeadline}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ==================== VIEW 3AB: CASINO WAR MINIGAME ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsCardWarViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="⚔ Instant Casino War — Higher Card Wins 2× (War for 4×!)" FontSize="16" FontWeight="Bold" Foreground="#F59E0B"/>
+                                <TextBlock Text="Draw one card against the Dealer — higher card wins 2× immediately. On a Tie, Go To War (double stakes for 4×) or Surrender!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,10"/>
+
+                                <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
+                                    <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                                    <TextBox Text="{Binding CardWarWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
+                                    <Button Content="10%" Command="{Binding SetCardWarWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="25%" Command="{Binding SetCardWarWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="35%" Command="{Binding SetCardWarWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="50%" Command="{Binding SetCardWarWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="75%" Command="{Binding SetCardWarWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="All-In" Command="{Binding SetCardWarWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,10,4"/>
+                                    <Button Content="⚔ DRAW CARD" Command="{Binding DealCardWarCommand}" Style="{StaticResource PrimaryButton}" Padding="16,7" FontWeight="Bold" Margin="0,0,0,4"/>
+                                </WrapPanel>
+
+                                <Border Background="#0B0D14" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1.5" CornerRadius="12" Padding="20" Margin="0,0,0,10">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,14">
+                                            <StackPanel Margin="0,0,36,0" HorizontalAlignment="Center">
+                                                <TextBlock Text="YOU" FontSize="12" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                                <Border Width="96" Height="132" CornerRadius="10" Background="#161925" BorderBrush="#38BDF8" BorderThickness="2.2">
+                                                    <Grid Margin="8">
+                                                        <TextBlock Text="{Binding CardWarPlayerRank}" FontSize="18" FontWeight="Bold" Foreground="{Binding CardWarPlayerColorHex}" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                                        <TextBlock Text="{Binding CardWarPlayerSuit}" FontSize="42" Foreground="{Binding CardWarPlayerColorHex}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding CardWarPlayerRank}" FontSize="18" FontWeight="Bold" Foreground="{Binding CardWarPlayerColorHex}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                                                    </Grid>
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Text="VS" FontSize="24" FontWeight="Bold" Foreground="#FACC15" VerticalAlignment="Center" Margin="0,16,36,0"/>
+                                            <StackPanel HorizontalAlignment="Center">
+                                                <TextBlock Text="DEALER" FontSize="12" FontWeight="Bold" Foreground="#F59E0B" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                                <Border Width="96" Height="132" CornerRadius="10" Background="#161925" BorderBrush="#F59E0B" BorderThickness="2.2">
+                                                    <Grid Margin="8">
+                                                        <TextBlock Text="{Binding CardWarDealerRank}" FontSize="18" FontWeight="Bold" Foreground="{Binding CardWarDealerColorHex}" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                                        <TextBlock Text="{Binding CardWarDealerSuit}" FontSize="42" Foreground="{Binding CardWarDealerColorHex}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding CardWarDealerRank}" FontSize="18" FontWeight="Bold" Foreground="{Binding CardWarDealerColorHex}" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                                                    </Grid>
+                                                </Border>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Visibility="{Binding IsCardWarTiePending, Converter={StaticResource BoolToVis}}">
+                                            <Button Content="🔥 GO TO WAR (4×!)" Command="{Binding GoToCardWarCommand}" Background="#B91C1C" BorderBrush="#FACC15" Foreground="#FFFFFF" Padding="18,8" FontSize="13" FontWeight="Bold" Margin="0,0,10,0" Cursor="Hand"/>
+                                            <Button Content="🏳 SURRENDER (50% Back)" Command="{Binding SurrenderCardWarCommand}" Padding="16,8" FontSize="12.5" FontWeight="Bold" Cursor="Hand"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding CardWarStatusColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="12,9">
+                                    <TextBlock Text="{Binding CardWarStatusHeadline}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ==================== VIEW 3AC: THE SOVEREIGN MUSEUM (MONEY SINK) ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsMuseumViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <Border DockPanel.Dock="Right" Background="#241B0A" BorderBrush="#FACC15" BorderThickness="1.5" CornerRadius="8" Padding="12,5" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding MuseumProgressBadge}" FontSize="12" FontWeight="Bold" Foreground="#FACC15"/>
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="🖼 The Sovereign Museum — Priceless Permanent Artifacts" FontSize="16" FontWeight="Bold" Foreground="#FACC15"/>
+                                        <TextBlock Text="Curate 8 legendary artifacts from $500M to $10Q. Each exhibit permanently adds +8% Sell Value &amp; +5% Minigame Payouts!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding MuseumStatusColorHex}" BorderThickness="1.2" CornerRadius="7" Padding="12,8" Margin="0,0,0,12">
+                                    <TextBlock Text="{Binding MuseumStatusHeadline}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+
+                                <ItemsControl ItemsSource="{Binding MuseumExhibits}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding Def.AccentHex}" BorderThickness="1.5" CornerRadius="9" Padding="13,11" Margin="0,0,10,10">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="{Binding ButtonLabel}"
+                                                            Command="{Binding DataContext.BuyMuseumExhibitCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            IsEnabled="{Binding CanBuy}"
+                                                            Style="{StaticResource PrimaryButton}" Padding="12,6" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                    <StackPanel>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding Def.Emoji}" FontSize="17" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding Def.Name}" FontSize="13.5" FontWeight="Bold" Foreground="{Binding Def.AccentHex}" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Def.Description}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
                         <!-- ==================== VIEW 3K: ANIMATED DICE MINIGAME ==================== -->
                         <Border Style="{StaticResource CardBorder}" Padding="16,14"
                                 Visibility="{Binding IsDiceViewActive, Converter={StaticResource BoolToVis}}">
@@ -6863,6 +7091,166 @@
                                     </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ==================== DEDICATED PROFILE CUSTOMIZATION TAB (EMBLEMS + MW2 CALLING CARDS & TITLES) ==================== -->
+            <TabItem Header="🎨 Customize">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Live Equipped Callsign Preview + Segment Switcher -->
+                    <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="14,12" Margin="0,0,0,10">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="🏅 Emblems (38 MW2 Icons)" Command="{Binding SelectCustomizeSegmentCommand}" CommandParameter="Emblems"
+                                        Padding="14,7" FontSize="12" FontWeight="Bold" Margin="0,0,8,0" Cursor="Hand">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsCustomizeEmblemsSegmentActive}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                    <Setter Property="BorderBrush" Value="#38E8FF"/>
+                                                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="🎖 Titles &amp; MW2 Calling Cards" Command="{Binding SelectCustomizeSegmentCommand}" CommandParameter="Titles"
+                                        Padding="14,7" FontSize="12" FontWeight="Bold" Cursor="Hand">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsCustomizeTitlesSegmentActive}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                    <Setter Property="BorderBrush" Value="#FFD700"/>
+                                                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <!-- Live MW2 Callsign Card Preview -->
+                                <Border Width="54" Height="54" Background="#101422" BorderBrush="{Binding EquippedTitleColorHex}" BorderThickness="1.8" CornerRadius="9" Margin="0,0,10,0" Padding="4">
+                                    <Image Source="{Binding EquippedEmblemImageUri}" Stretch="Uniform"/>
+                                </Border>
+                                <Border Width="260" Height="54" Background="#101422" BorderBrush="{Binding EquippedTitleColorHex}" BorderThickness="1.8" CornerRadius="9" ClipToBounds="True" Margin="0,0,14,0">
+                                    <Grid>
+                                        <Image Source="{Binding EquippedTitleBannerImageUri}" Stretch="UniformToFill" Opacity="0.92"
+                                               Visibility="{Binding HasEquippedTitleBanner, Converter={StaticResource BoolToVis}}"/>
+                                        <Border Background="#55070910" Visibility="{Binding HasEquippedTitleBanner, Converter={StaticResource BoolToVis}}"/>
+                                        <StackPanel VerticalAlignment="Center" Margin="10,0">
+                                            <TextBlock Text="{Binding EquippedTitleDisplay}" FontSize="12" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding ProfileDisplayName}" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="🎨 Profile Customization Studio" FontSize="15.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
+                                    <TextBlock Text="Switch between exact 1:1 MW2 Emblems and Animated Calling Cards / Prestige / Diamond Titles!" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- SEGMENT 1: EMBLEMS (38 Exact 1:1 MW2 Emblems) -->
+                    <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="14,12"
+                            Visibility="{Binding IsCustomizeEmblemsSegmentActive, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding EmblemShopStatus}" FontSize="11.5" FontWeight="SemiBold" Foreground="#4ADE80" VerticalAlignment="Center"/>
+                                <TextBlock Text="🏅 Emblems Collection — Exact 1:1 MW2 Emblems" FontSize="14.5" FontWeight="Bold" Foreground="#38E8FF"/>
+                            </DockPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding EmblemShopItems}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding ColorHex}" BorderThickness="1.3" CornerRadius="9" Padding="10,8" Margin="0,0,8,8">
+                                                <DockPanel>
+                                                    <Border DockPanel.Dock="Left" Width="50" Height="50" Background="#0D1018" BorderBrush="{Binding ColorHex}" BorderThickness="1" CornerRadius="7" Margin="0,0,9,0" Padding="3">
+                                                        <Image Source="{Binding ImageUri}" Stretch="Uniform"/>
+                                                    </Border>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="Bold" Foreground="{Binding ColorHex}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Description}" FontSize="9.5" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis" Margin="0,1,0,5"/>
+                                                        <Button Content="{Binding ActionLabel}"
+                                                                Command="{Binding DataContext.BuyOrEquipEmblemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                CommandParameter="{Binding}"
+                                                                Style="{StaticResource PrimaryButton}" Padding="8,3" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Left"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- SEGMENT 2: TITLES & ANIMATED 1:1 MW2 CALLING CARDS -->
+                    <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="14,12"
+                            Visibility="{Binding IsCustomizeTitlesSegmentActive, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding ProfileShopStatus}" FontSize="11.5" FontWeight="SemiBold" Foreground="#4ADE80" VerticalAlignment="Center"/>
+                                <TextBlock Text="🎖 Titles &amp; Animated 1:1 MW2 Calling Cards (Prestige · Godly · Diamond · MW2)" FontSize="14.5" FontWeight="Bold" Foreground="#FFD700"/>
+                            </DockPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding PrestigeTitleShopItems}">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding ColorHex}" BorderThickness="1.4" CornerRadius="9" Padding="10,8" Margin="0,0,8,8">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="{Binding ActionLabel}"
+                                                            Command="{Binding DataContext.BuyOrEquipTitleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            Style="{StaticResource PrimaryButton}" Padding="10,5" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <!-- Animated 1:1 MW2 Calling Card Preview (shown for MW2 Calling Card titles) -->
+                                                        <Border Height="38" CornerRadius="5" ClipToBounds="True" Margin="0,0,0,4" BorderBrush="{Binding ColorHex}" BorderThickness="1"
+                                                                Visibility="{Binding Def.HasBannerImage, Converter={StaticResource BoolToVis}}">
+                                                            <Grid>
+                                                                <Image Source="{Binding Def.BannerImageUri}" Stretch="UniformToFill"/>
+                                                                <Rectangle Width="36" HorizontalAlignment="Left" Opacity="0.45" IsHitTestVisible="False">
+                                                                    <Rectangle.Fill>
+                                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                                            <GradientStop Color="#00FFFFFF" Offset="0"/>
+                                                                            <GradientStop Color="#CCFFFFFF" Offset="0.5"/>
+                                                                            <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                                                        </LinearGradientBrush>
+                                                                    </Rectangle.Fill>
+                                                                    <Rectangle.RenderTransform><TranslateTransform X="-40"/></Rectangle.RenderTransform>
+                                                                    <Rectangle.Triggers>
+                                                                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                                                            <BeginStoryboard>
+                                                                                <Storyboard RepeatBehavior="Forever">
+                                                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="-40" To="340" Duration="0:0:2.4"/>
+                                                                                </Storyboard>
+                                                                            </BeginStoryboard>
+                                                                        </EventTrigger>
+                                                                    </Rectangle.Triggers>
+                                                                </Rectangle>
+                                                            </Grid>
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" Foreground="{Binding ColorHex}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Description}" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
                         </DockPanel>
                     </Border>
                 </Grid>

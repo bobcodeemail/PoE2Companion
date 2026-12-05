@@ -24,6 +24,8 @@
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\TempleRooms\*.png" />
     <Resource Include="Assets\CaseItems\*.png" />
+    <Resource Include="Assets\Emblems\*.png" />
+    <Resource Include="Assets\Callsigns\*.png" />
   </ItemGroup>
 
   <ItemGroup>

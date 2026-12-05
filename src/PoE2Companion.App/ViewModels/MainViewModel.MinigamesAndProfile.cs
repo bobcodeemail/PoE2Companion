@@ -1348,10 +1348,10 @@ public sealed partial class MainViewModel
         baseCost <= 0 ? 0 : Math.Round(baseCost * _rpgUpgrades.CaseCostMultiplier * Math.Pow(1.3, _rpgUpgrades.AscensionLevel), 2);
 
     public double GetEffectiveSellValue(double baseVal) =>
-        Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier * MonumentSellMultiplier * RefinerySellMultiplier * (1.0 + _rpgUpgrades.AscensionLevel * 0.10) * GetLiveEventMultiplier("Sell Value"), 2);
+        Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier * MonumentSellMultiplier * RefinerySellMultiplier * MuseumSellMultiplier * (1.0 + _rpgUpgrades.AscensionLevel * 0.10) * GetLiveEventMultiplier("Sell Value"), 2);
 
     public double GetMinigamePayoutMultiplier() =>
-        _rpgUpgrades.MinigamePayoutMultiplier * MonumentMinigameMultiplier * RefineryMinigameMultiplier * GetLiveEventMultiplier("Minigame Luck");
+        _rpgUpgrades.MinigamePayoutMultiplier * MonumentMinigameMultiplier * RefineryMinigameMultiplier * MuseumMinigameMultiplier * GetLiveEventMultiplier("Minigame Luck");
 
     private void InitializeProfileAndExtraMinigames(UserProfileState? savedProfile)
     {
@@ -1468,6 +1468,7 @@ public sealed partial class MainViewModel
         InitializeRealEstateAndWheel(prof);
         InitializeVentures(prof);
         InitializePhilanthropy(prof);
+        InitializeEmblemsAndMuseum(prof);
         RefreshHiLoStreakUpgradeUi();
 
         RefreshRpgUpgradesUi();
@@ -1512,7 +1513,10 @@ public sealed partial class MainViewModel
         _lastWheelSpinUtc,
         ExportOwnedVentures(),
         Math.Round(_totalDonatedUsd, 2),
-        _philanthropyDiamondsAwarded);
+        _philanthropyDiamondsAwarded,
+        _equippedEmblemId,
+        _ownedEmblemIds.ToList(),
+        _ownedMuseumExhibits.ToList());
 
     private void EnsureBankTimerStarted()
     {
@@ -2397,6 +2401,8 @@ public sealed partial class MainViewModel
             ?? allTitles[0];
         EquippedTitleDisplay = equippedDef.Title;
         EquippedTitleColorHex = equippedDef.ColorHex;
+        EquippedTitleBannerImageUri = equippedDef.BannerImageUri ?? string.Empty;
+        HasEquippedTitleBanner = equippedDef.HasBannerImage;
         EquippedTitleTierRank = ProfileTitleItemVm.GetTierRank(equippedDef.Id, equippedDef.PriceUsd);
         EquippedTitleTierLabel = ProfileTitleItemVm.GetTierLabel(EquippedTitleTierRank);
         IsDiamondTitleEquipped = equippedDef.IsDiamondOnly;
