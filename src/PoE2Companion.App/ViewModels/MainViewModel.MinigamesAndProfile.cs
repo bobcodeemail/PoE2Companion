@@ -134,37 +134,37 @@ public sealed record ProfileTitleItemVm(
     public string Title => Def.Title;
     public string ColorHex => Def.ColorHex;
     public string Description => Def.Description;
-    public int TierRank
-    {
-        get
-        {
-            if (Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase)
-                && int.TryParse(Id.AsSpan(4), out int ascension))
-            {
-                return ascension switch
-                {
-                    >= 18 => 6,
-                    >= 15 => 5,
-                    >= 11 => 4,
-                    >= 7 => 3,
-                    >= 4 => 2,
-                    _ => 1
-                };
-            }
+    public int TierRank => GetTierRank(Id, Def.PriceUsd);
 
-            return Def.PriceUsd switch
+    public static int GetTierRank(string id, double priceUsd)
+    {
+        if (id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase)
+            && int.TryParse(id.AsSpan(4), out int ascension))
+        {
+            return ascension switch
             {
-                <= 0 => 0,
-                < 50_000 => 1,
-                < 1_500_000 => 2,
-                < 7_500_000 => 3,
-                < 100_000_000_000 => 4,
-                < 1_000_000_000_000 => 5,
-                _ => 6
+                >= 18 => 6,
+                >= 15 => 5,
+                >= 11 => 4,
+                >= 7 => 3,
+                >= 4 => 2,
+                _ => 1
             };
         }
+
+        return priceUsd switch
+        {
+            <= 0 => 0,
+            < 50_000 => 1,
+            < 1_500_000 => 2,
+            < 7_500_000 => 3,
+            < 100_000_000_000 => 4,
+            < 1_000_000_000_000 => 5,
+            _ => 6
+        };
     }
-    public string TierLabel => TierRank switch
+
+    public static string GetTierLabel(int tierRank) => tierRank switch
     {
         0 => "STARTER",
         1 => "RARE",
@@ -174,6 +174,8 @@ public sealed record ProfileTitleItemVm(
         5 => "TRANSCENDENT",
         _ => "APEX"
     };
+
+    public string TierLabel => GetTierLabel(TierRank);
     public string PriceDisplay => IsOwned ? (IsEquipped ? "EQUIPPED" : "OWNED") : Def.PriceDisplay;
 }
 
@@ -1214,6 +1216,8 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _hasCustomProfileAvatar;
     [ObservableProperty] private string _equippedTitleDisplay = "Exile";
     [ObservableProperty] private string _equippedTitleColorHex = "#94A3B8";
+    [ObservableProperty] private int _equippedTitleTierRank;
+    [ObservableProperty] private string _equippedTitleTierLabel = "STARTER";
     [ObservableProperty] private bool _isMetaBreakTitleEquipped;
     [ObservableProperty] private bool _isTranscendentTitleEquipped;
     [ObservableProperty] private bool _isPrestigeTitleEquipped;
@@ -2016,6 +2020,8 @@ public sealed partial class MainViewModel
             ?? allTitles[0];
         EquippedTitleDisplay = equippedDef.Title;
         EquippedTitleColorHex = equippedDef.ColorHex;
+        EquippedTitleTierRank = ProfileTitleItemVm.GetTierRank(equippedDef.Id, equippedDef.PriceUsd);
+        EquippedTitleTierLabel = ProfileTitleItemVm.GetTierLabel(EquippedTitleTierRank);
         IsTranscendentTitleEquipped = equippedDef.PriceUsd >= 500_000_000
             || (equippedDef.Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase) && int.TryParse(equippedDef.Id[4..], out int ascN) && ascN >= 11);
         IsMetaBreakTitleEquipped = equippedDef.PriceUsd >= 250_000_000

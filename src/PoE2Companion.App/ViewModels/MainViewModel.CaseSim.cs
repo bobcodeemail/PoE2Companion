@@ -52,7 +52,8 @@ public sealed class CaseReelCardVm : ObservableObject
             OnPropertyChanged(nameof(RarityColorHex)); OnPropertyChanged(nameof(ImageUrl));
             OnPropertyChanged(nameof(HasImage)); OnPropertyChanged(nameof(NeedsFallbackEmblem));
             OnPropertyChanged(nameof(FallbackEmblem)); OnPropertyChanged(nameof(IsGoldMysteryTile));
-            OnPropertyChanged(nameof(CardBorderHex)); OnPropertyChanged(nameof(HasSpecialVariant));
+            OnPropertyChanged(nameof(CardBorderHex)); OnPropertyChanged(nameof(CardBackgroundHex));
+            OnPropertyChanged(nameof(IsBlackIce)); OnPropertyChanged(nameof(HasSpecialVariant));
             OnPropertyChanged(nameof(VariantBadge)); OnPropertyChanged(nameof(IsStatTrak));
             OnPropertyChanged(nameof(IsHolographic)); OnPropertyChanged(nameof(IsPearlescent));
             OnPropertyChanged(nameof(IsWinner));
@@ -67,6 +68,8 @@ public sealed class CaseReelCardVm : ObservableObject
     public string FallbackEmblem => Card.FallbackEmblem;
     public bool IsGoldMysteryTile => Card.IsGoldMysteryTile;
     public string CardBorderHex => Card.CardBorderHex;
+    public string CardBackgroundHex => Card.CardBackgroundHex;
+    public bool IsBlackIce => Card.IsBlackIce;
     public bool HasSpecialVariant => Card.HasSpecialVariant;
     public string VariantBadge => Card.VariantBadge;
     public bool IsStatTrak => Card.IsStatTrak;
@@ -878,19 +881,28 @@ public sealed partial class MainViewModel
             _lastSpinItems.Clear();
             _lastSpinItems.AddRange(_currentSpinWinners);
 
+            bool hasGoldOrMetaBreak = _currentSpinWinners.Any(w =>
+                w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.IsMetaBreak);
+            bool protectRareDrops = CaseShowPopups && hasGoldOrMetaBreak;
+            if (protectRareDrops && IsAutoSpinActive)
+                StopAutoSpin();
+
             if (CaseAutoSell && _lastSpinItems.Count > 0)
             {
                 double autoProceeds = 0;
                 int autoCount = 0;
-                foreach (var wonItem in _lastSpinItems)
+                foreach (var wonItem in _currentSpinWinners)
                 {
+                    bool isProtectedDrop = wonItem.Item.Rarity == CaseItemRarity.ExceedinglyRare || wonItem.IsMetaBreak;
+                    if (protectRareDrops && isProtectedDrop)
+                        continue;
                     if (CaseInventory.Remove(wonItem))
                     {
+                        _lastSpinItems.Remove(wonItem);
                         autoProceeds += GetEffectiveSellValue(wonItem.ValueUsd);
                         autoCount++;
                     }
                 }
-                _lastSpinItems.Clear();
                 autoProceeds = Math.Round(autoProceeds, 2);
                 if (autoCount > 0)
                 {
@@ -900,7 +912,6 @@ public sealed partial class MainViewModel
                     RefreshCaseKpis();
                 }
             }
-
             RefreshLastSpinSellState();
 
             var best = _currentSpinWinners.OrderByDescending(w => w.ValueUsd).FirstOrDefault();
@@ -922,20 +933,20 @@ public sealed partial class MainViewModel
             // Check if any item in this spin warrants a celebration popup
             bool hasSpecialDrop = _currentSpinWinners.Any(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.HasSpecialVariant);
             // For multi-spins (> 1x), ALWAYS showcase the most valuable item pulled instead of the rarest-variant one
-            var showcaseItem = _currentSpinWinners.Count > 1
+            var protectedShowcaseItem = protectRareDrops
+                ? _currentSpinWinners.FirstOrDefault(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.IsMetaBreak)
+                : null;
+            var showcaseItem = protectedShowcaseItem ?? (_currentSpinWinners.Count > 1
                 ? best
                 : _currentSpinWinners
                     .Where(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.HasSpecialVariant)
                     .OrderByDescending(w => w.ValueUsd)
-                    .FirstOrDefault();
-
+                    .FirstOrDefault());
             bool showedPopup = false;
             if (hasSpecialDrop && showcaseItem is not null)
             {
                 _caseAudio.PlayReveal(showcaseItem.Item.Rarity, showcaseItem.Variant);
-                bool isGoldOrMetaBreak = showcaseItem.Item.Rarity == CaseItemRarity.ExceedinglyRare || showcaseItem.IsMetaBreak;
-                // Gold & MetaBreak ALWAYS show their celebration cutscene even when Quick Spin is ON and Pop-ups are OFF!
-                if (EnableCelebrationAnimations && (CaseShowPopups || isGoldOrMetaBreak))
+                if (EnableCelebrationAnimations && CaseShowPopups)
                 {
                     showedPopup = true;
                     GoldItemUnboxedRequested?.Invoke(this, new CaseRevealEventArgs(showcaseItem, _currentSpinWinners.Count, batchTotal));
@@ -948,7 +959,7 @@ public sealed partial class MainViewModel
 
             // 1-in-1,000 Rare Mystery Jackpot Event: Double-or-Nothing OR Free 20x Spin!
             bool triggeredJackpotEvent = false;
-            if (!_isCurrentSpinFreeBonus && _currentSpinWinners.Count > 0 && _caseRng.Next(1000) == 0)
+            if (!_isCurrentSpinFreeBonus && _currentSpinWinners.Count > 0 && _caseRng.Next(1000) == 0 && CaseShowPopups)
             {
                 triggeredJackpotEvent = true;
                 _jackpotSpinValueUsd = Math.Round(batchTotal, 2);
