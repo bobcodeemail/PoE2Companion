@@ -3,7 +3,7 @@ namespace PoE2Companion.Core.Services;
 /// <summary>
 /// Verified direct asset URLs from official/community game databases:
 /// valorant-api.com, images.pokemontcg.io, terraria.wiki.gg, oldschool.runescape.wiki,
-/// fortnite.fandom.com (wikia CDN), eldenring.wiki.fextralife.com, enka.network, and poewiki.net.
+/// fortnite.fandom.com (wikia CDN), Elden Ring fan item database, enka.network, and poewiki.net.
 /// </summary>
 public static class CaseRealAssetCatalog
 {
@@ -106,6 +106,7 @@ public static class CaseRealAssetCatalog
         ["Roadster | Porsche 718 Boxster"] = "pack://application:,,,/Assets/CaseItems/CarReal_Boxster718.png",
 
         // ==================== FORTNITE CHAPTER 1 (Embedded Official Chapter 1 PNGs) ====================
+        ["★ Pirate Shop Access | Pirate Shop Access Token (2026 + 2027)"] = "pack://application:,,,/Assets/CaseItems/Fn_PirateShopToken.png",
         ["★ Ch1 Mythic | Infinity Blade (Polar Peak)"] = "pack://application:,,,/Assets/CaseItems/FnReal_InfinityBlade.png",
         ["★ Ch1 Gold | Gold SCAR (Assault Rifle)"] = "pack://application:,,,/Assets/CaseItems/FnReal_Scar.png",
         ["★ Ch1 Gold | Gold Pump Shotgun (220 Headshot)"] = "pack://application:,,,/Assets/CaseItems/FnReal_Pump.png",
@@ -250,14 +251,36 @@ public static class CaseRealAssetCatalog
         ["Card | Magikarp (Splash)"] = "https://images.pokemontcg.io/base1/35.png",
         ["Card | Fire Energy Card"] = "https://images.pokemontcg.io/base1/98.png",
 
-        // ==================== ELDEN RING (eldenring.wiki.fextralife.com) ====================
-        ["★ Remembrance | Hand of Malenia (+10)"] = "https://eldenring.wiki.fextralife.com/file/Elden-Ring/hand_of_malenia_katana_weapon_elden_ring_wiki_guide_200px.png",
-        ["★ Remembrance | Dark Moon Greatsword (+10)"] = "https://eldenring.wiki.fextralife.com/file/Elden-Ring/dark_moon_greatsword_weapon_elden_ring_wiki_guide_200px.png",
-        ["Legendary | Rivers of Blood Katana"] = "https://eldenring.wiki.fextralife.com/file/Elden-Ring/rivers_of_blood_katana_weapon_elden_ring_wiki_guide_200px.png",
-        ["Legendary | Moonveil Katana"] = "https://eldenring.wiki.fextralife.com/file/Elden-Ring/moonveil_katana_weapon_elden_ring_wiki_guide_200px.png",
-        ["Remembrance | Bloodhound's Fang"] = "https://eldenring.wiki.fextralife.com/file/Elden-Ring/bloodhounds_fang_curved_greatsword_weapon_elden_ring_wiki_guide_200px.png",
-        ["Talisman | Shard of Alexander"] = "https://eldenring.wiki.fextralife.com/file/Elden-Ring/shard_of_alexander_talisman_elden_ring_wiki_guide_200px.png",
-        ["Consumable | Flask of Crimson Tears"] = "https://eldenring.wiki.fextralife.com/file/Elden-Ring/flask_of_crimson_tears_elden_ring_wiki_guide_200px.png",
+        // ==================== ELDEN RING (Elden Ring fan item database icons) ====================
+        ["★ Remembrance | Hand of Malenia (+10)"] = "https://eldenring.fanapis.com/images/weapons/17f69667faal0i1pezui5k6y6r0fin.png",
+        ["★ Remembrance | Dark Moon Greatsword (+10)"] = "https://eldenring.fanapis.com/images/weapons/17f69aa76b3l0i1p5w4xa7tbhq0qit.png",
+        ["★ Remembrance | Sacred Relic Sword (Wave of Gold)"] = "https://eldenring.fanapis.com/images/weapons/17f6971ad09l0i1p698i6hg5fqq3ir.png",
+        ["★ Remembrance | Blasphemous Blade (+10)"] = "https://eldenring.fanapis.com/images/weapons/17f69a18c12l0i1p6irjv6m8ue2f5.png",
+        ["★ Remembrance | Starscourge Greatsword"] = "https://eldenring.fanapis.com/images/weapons/17f69d917e2l0i1omllp8sfqfor6g.png",
+        ["Legendary | Rivers of Blood Katana"] = "https://eldenring.fanapis.com/images/weapons/17f6946d08bl0i1pfb4sevs913hvu.png",
+        ["Legendary | Moonveil Katana"] = "https://eldenring.fanapis.com/images/weapons/17f69a10accl0i1pfj7uwvc9kzei7d.png",
+        ["Legendary | Mohgwyn's Sacred Spear"] = "https://eldenring.fanapis.com/images/weapons/17f696abc5el0i1p3mxdl2nf7g3wsu.png",
+        ["Legendary | Maliketh's Black Blade"] = "https://eldenring.fanapis.com/images/weapons/17f6946481al0i1olr8v9h8hxdx439.png",
+        ["Legendary | Bolt of Gransax"] = "https://eldenring.fanapis.com/images/weapons/17f6993e936l0i1pjyhfk7vfpgc8ce.png",
+        ["Remembrance | Bloodhound's Fang"] = "https://eldenring.fanapis.com/images/weapons/17f697d9a68l0i1oqeay5e8bb4oc3g.png",
+        ["Remembrance | Sword of Night and Flame"] = "https://eldenring.fanapis.com/images/weapons/17f69dcdeb9l0i1pmay6pw29q0kz9j.png",
+        ["Remembrance | Eleonora's Poleblade"] = "https://eldenring.fanapis.com/images/weapons/17f69d7ad55l0i1pqhdj20wzeg63ts.png",
+        ["Remembrance | Mimic Tear Ashes (+10)"] = "https://eldenring.fanapis.com/images/spirits/17f69b5bc8dl0i2redg5p2ojmuksvu.png",
+        ["Remembrance | Black Knife Tiche Ashes"] = "https://eldenring.fanapis.com/images/spirits/17f6970a4e0l0i2rcxy5mhe8469uy7.png",
+        ["Remembrance | Rotten Winged Sword Insignia"] = "https://patchwiki.biligame.com/images/eldenring/b/bc/e55tbbnz7rydx8vjpioex3fyn78eq36.png",
+        ["Weapon | Greatsword (Colossal)"] = "https://eldenring.fanapis.com/images/weapons/17f6974feb9l0i1olnp61dvex8ugut.png",
+        ["Weapon | Uchigatana"] = "https://eldenring.fanapis.com/images/weapons/17f69cd8a23l0i1peugvwepjdkaqh.png",
+        ["Weapon | Nagakiba"] = "https://eldenring.fanapis.com/images/weapons/17f69728e6al0i1peyh4scwxfhl357.png",
+        ["Weapon | Giant-Crusher Hammer"] = "https://eldenring.fanapis.com/images/weapons/17f698d50ael0i1ooor7m3e3wm1ksn.png",
+        ["Talisman | Shard of Alexander"] = "https://eldenring.fanapis.com/images/talismans/17f698e1ea9l0i2sy8csbpc3y128lo.png",
+        ["Talisman | Erdtree's Favor +2"] = "https://eldenring.fanapis.com/images/talismans/17f69f205a0l0i2svmo2djg04dhvj4.png",
+        ["Consumable | Hero's Rune [5]"] = "https://eldenring.fanapis.com/images/items/17f695791c0l0i201jpwndb2ziv7rs.png",
+        ["Consumable | Flask of Crimson Tears"] = "https://eldenring.fanapis.com/images/items/17f69aa268al0i1zj0rfdsne7y1g1w.png",
+        ["Consumable | Somber Smithing Stone [7]"] = "https://eldenring.fanapis.com/images/items/17f69ae2e0el0i1z4s9cuuv3okbw3.png",
+        ["Consumable | Furlcalling Finger Remedy"] = "https://eldenring.fanapis.com/images/items/17f69bc7c03l0i1z0m2oonn1paf7l9.png",
+        ["Consumable | Boiled Crab"] = "https://www.eldenringguide.com/assets/imported/items/boiled-crab.png",
+        ["Consumable | Golden Rune [1]"] = "https://eldenring.fanapis.com/images/items/17f69d9db08l0i1znvqfeg973qx3p.png",
+        ["Consumable | Rowa Fruit"] = "https://www.gamerguides.com/assets/media/14/192/rowa_fruit.png",
 
         // ==================== 5★ CELESTIAL WISH BANNER (enka.network) ====================
         ["★ 5★ Wish | Staff of Homa (R5)"] = "https://enka.network/ui/UI_EquipIcon_Pole_Homa.png",

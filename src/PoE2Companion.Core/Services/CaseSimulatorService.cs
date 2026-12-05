@@ -395,12 +395,24 @@ public sealed class CaseSimulatorService
     public CaseRolledItem RollSingleItem(CaseDefinition caseDef, Random rng, double luckMultiplier = 1.0, double variantOddsMultiplier = 1.0)
     {
         double effectiveLuck = Math.Max(0.25, luckMultiplier * caseDef.RareOddsScale);
-        var rarity = RollRarity(rng, effectiveLuck);
-        var pool = caseDef.Items.Where(i => i.Rarity == rarity).ToList();
+        CaseItemDefinition? independentDrop = null;
+        foreach (var candidate in caseDef.Items.Where(i => i.IndependentDropChance is > 0))
+        {
+            if (rng.NextDouble() < Math.Clamp(candidate.IndependentDropChance!.Value, 0, 1))
+            {
+                independentDrop = candidate;
+                break;
+            }
+        }
+
+        var rarity = independentDrop?.Rarity ?? RollRarity(rng, effectiveLuck);
+        var pool = caseDef.Items.Where(i => i.Rarity == rarity && i.IndependentDropChance is null).ToList();
+        if (pool.Count == 0)
+            pool = caseDef.Items.Where(i => i.IndependentDropChance is null).ToList();
         if (pool.Count == 0)
             pool = caseDef.Items.ToList();
 
-        var item = pool[rng.Next(pool.Count)];
+        var item = independentDrop ?? pool[rng.Next(pool.Count)];
         bool isStatTrak = caseDef.HasStatTrak && item.CanBeStatTrak && rng.NextDouble() < 0.10;
         var (variant, extraVariants) = RollVariants(rng, luckMultiplier, variantOddsMultiplier);
 

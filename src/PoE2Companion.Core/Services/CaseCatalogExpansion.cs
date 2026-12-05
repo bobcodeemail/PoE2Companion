@@ -351,8 +351,9 @@ public static class CaseCatalogExpansion
         ]),
 
         // 3. Fortnite Chapter 1 Supply Drop (Strictly Chapter 1 Weapons & Consumables!)
-        new("fortnite_ch1", "Fortnite Chapter 1 Supply Drop", "OG Ch1 Only · Infinity Blade · Gold SCAR · Gold Pump · Heavy Sniper · Chug Jug", 6.99, false,
+        new("fortnite_ch1", "Fortnite Chapter 1 Supply Drop", "OG Ch1 · Infinity Blade · Gold SCAR · Gold Pump · Pirate Shop Access (1 in 137,500)", 6.99, false,
         [
+            new("★ Pirate Shop Access", "Pirate Shop Access Token (2026 + 2027)", CaseItemRarity.ExceedinglyRare, 100_000, 0.00, 0.00, false, IndependentDropChance: 1.0 / 137_500.0),
             new("★ Ch1 Mythic", "Infinity Blade (Polar Peak)", CaseItemRarity.ExceedinglyRare, 2400, 0.00, 0.08, false),
             new("★ Ch1 Gold", "Gold SCAR (Assault Rifle)", CaseItemRarity.ExceedinglyRare, 1950, 0.00, 0.10, false),
             new("★ Ch1 Gold", "Gold Pump Shotgun (220 Headshot)", CaseItemRarity.ExceedinglyRare, 2150, 0.00, 0.10, false),

@@ -28,7 +28,8 @@ public sealed record CaseItemDefinition(
     double BaseFieldTestedValueUsd,
     double MinFloat = 0.00,
     double MaxFloat = 0.85,
-    bool CanBeStatTrak = true)
+    bool CanBeStatTrak = true,
+    double? IndependentDropChance = null)
 {
     public string FullName => $"{Weapon} | {SkinName}";
 }
