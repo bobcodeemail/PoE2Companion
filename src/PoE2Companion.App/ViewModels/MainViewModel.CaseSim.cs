@@ -355,7 +355,11 @@ public sealed partial class MainViewModel
         IsLootPoolViewActive = viewName.Equals("LootPool", StringComparison.OrdinalIgnoreCase);
         IsModifierCaseViewActive = viewName.Equals("ModifierCase", StringComparison.OrdinalIgnoreCase);
         IsCollectionBookViewActive = viewName.Equals("CollectionBook", StringComparison.OrdinalIgnoreCase);
+        IsMarketViewActive = viewName.Equals("Market", StringComparison.OrdinalIgnoreCase);
+        IsMonumentViewActive = viewName.Equals("Monument", StringComparison.OrdinalIgnoreCase);
         if (IsCollectionBookViewActive) RefreshCollectionBookItems();
+        if (IsMarketViewActive) EnsureMarketInitialized();
+        if (IsMonumentViewActive) RefreshMonumentUi();
         IsDiceViewActive = viewName.Equals("Dice", StringComparison.OrdinalIgnoreCase);
         IsPlinkoViewActive = viewName.Equals("Plinko", StringComparison.OrdinalIgnoreCase);
         if (IsCryptoViewActive) EnsureCryptoMarketInitialized();
@@ -1521,6 +1525,8 @@ public sealed partial class MainViewModel
         CaseProfitKpi = net >= 0 ? $"Net: +${net:N2}" : $"Net: -${Math.Abs(net):N2}";
         CaseGoldsKpi = $"★ Golds: {_caseGoldsHitCount}";
         InventoryCountBadge = $"Inventory ({CaseInventory.Count:N0})";
+        RefreshMarketRerollLabel();
+        RefreshHiLoStreakUpgradeUi();
     }
 
     private void SaveCaseSimState()

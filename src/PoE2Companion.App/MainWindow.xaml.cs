@@ -687,7 +687,8 @@ public partial class MainWindow : Window
         Color[] sparkPalette;
         int sparkCount = 110;
         bool useHeavyImpactFrames = item.Item.Rarity == CaseItemRarity.ExceedinglyRare || item.IsMetaBreak || item.IsHolographic || item.IsBlackIce || item.IsMultiVariant
-            || item.IsVoid || item.IsDark || item.IsGlitch || item.IsOmnipotent;
+            || item.IsVoid || item.IsDark || item.IsGlitch || item.IsOmnipotent
+            || item.IsMythic || item.IsPrimordial || item.IsOneAboveAll || item.IsImagineDying;
 
         if (MetaBreakShardLayer is not null)
             MetaBreakShardLayer.Visibility = item.IsMetaBreak ? Visibility.Visible : Visibility.Collapsed;
@@ -697,7 +698,39 @@ public partial class MainWindow : Window
             MetaBreakShardLayer.BeginAnimation(OpacityProperty, new DoubleAnimation(0.62, 1.0, TimeSpan.FromMilliseconds(360)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
         }
 
-        if (item.IsOmnipotent)
+        if (item.IsImagineDying)
+        {
+            GoldCelebrateBannerText.Text = $"💀⚡  I M A G I N E D Y I N G  (1,000×)  ·  {item.VariantBadge}  ⚡💀";
+            accentColor = Color.FromRgb(255, 0, 85);
+            sparkPalette = [Color.FromRgb(255, 0, 85), Color.FromRgb(255, 255, 255), Color.FromRgb(0, 245, 255), Color.FromRgb(255, 215, 0), Color.FromRgb(168, 85, 247)];
+            sparkCount = 650;
+            _shakeMagnitude = 54.0;
+        }
+        else if (item.IsOneAboveAll)
+        {
+            GoldCelebrateBannerText.Text = $"👑☀️  ONE ABOVE ALL  (500×)  ·  {item.VariantBadge}  ☀️👑";
+            accentColor = Color.FromRgb(255, 251, 235);
+            sparkPalette = [Color.FromRgb(255, 251, 235), Color.FromRgb(255, 215, 0), Color.FromRgb(255, 255, 255), Color.FromRgb(56, 232, 255)];
+            sparkCount = 600;
+            _shakeMagnitude = 50.0;
+        }
+        else if (item.IsPrimordial)
+        {
+            GoldCelebrateBannerText.Text = $"🔥🌋  PRIMORDIAL FIRST FLAME  (250×)  ·  {item.VariantBadge}  🌋🔥";
+            accentColor = Color.FromRgb(255, 87, 34);
+            sparkPalette = [Color.FromRgb(255, 87, 34), Color.FromRgb(255, 193, 7), Color.FromRgb(255, 255, 255), Color.FromRgb(239, 68, 68)];
+            sparkCount = 560;
+            _shakeMagnitude = 46.0;
+        }
+        else if (item.IsMythic)
+        {
+            GoldCelebrateBannerText.Text = $"🌟✨  MYTHIC ANOMALY  (150×)  ·  {item.VariantBadge}  ✨🌟";
+            accentColor = Color.FromRgb(255, 122, 245);
+            sparkPalette = [Color.FromRgb(255, 122, 245), Color.FromRgb(168, 85, 247), Color.FromRgb(255, 255, 255), Color.FromRgb(56, 232, 255)];
+            sparkCount = 540;
+            _shakeMagnitude = 44.0;
+        }
+        else if (item.IsOmnipotent)
         {
             GoldCelebrateBannerText.Text = $"👑  OMNIPOTENT — 1 IN 200,000  ·  {item.VariantBadge}  👑";
             accentColor = Color.FromRgb(255, 241, 168);

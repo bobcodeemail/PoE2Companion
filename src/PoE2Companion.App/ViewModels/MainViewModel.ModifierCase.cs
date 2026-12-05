@@ -62,8 +62,9 @@ public sealed partial class MainViewModel
         }
 
         int applied = item.AllVariants.Count;
+        int totalMods = Enum.GetValues<CaseItemVariant>().Length - 1;
         double lossChance = GetModifierCaseLossChance(item);
-        ModifierCaseRiskSummary = $"{item.ModifierForgeAttempts + 1}{GetOrdinalSuffix(item.ModifierForgeAttempts + 1)} attempt · {1.0 - lossChance:P0} chance to add a modifier · {lossChance:P0} item-loss chance · {applied}/16 modifiers";
+        ModifierCaseRiskSummary = $"{item.ModifierForgeAttempts + 1}{GetOrdinalSuffix(item.ModifierForgeAttempts + 1)} attempt · {1.0 - lossChance:P0} chance to add a modifier · {lossChance:P0} item-loss chance · {applied}/{totalMods} modifiers";
     }
 
     private double GetModifierCaseLossChance(CaseRolledItem item) =>

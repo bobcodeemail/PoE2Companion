@@ -687,8 +687,10 @@ public sealed partial class MainViewModel
     [ObservableProperty] private double _hiLoCurrentMultiplier = 1.0;
     [ObservableProperty] private string _hiLoMultiplierDisplay = "1.00×";
     [ObservableProperty] private string _hiLoCashOutLabel = "💰 CASH OUT";
-    [ObservableProperty] private string _hiLoStreakBadge = "Streak: 0";
-    [ObservableProperty] private string _hiLoStatusHeadline = "Deal a card and guess Higher or Lower! Each correct guess in a row boosts your multiplier — one wrong guess loses it all!";
+    [ObservableProperty] private string _hiLoStreakBadge = "Streak: 0 / 3";
+    [ObservableProperty] private string _hiLoMaxStreakLabel = "Max Streak: 3 (Upgrade for +1!)";
+    [ObservableProperty] private string _hiLoStreakUpgradeLabel = "⬆ +1 Max Streak (45% Wallet: $0.00)";
+    [ObservableProperty] private string _hiLoStatusHeadline = "Deal a card and guess Higher or Lower! Max streak starts at 3 — upgrade to go higher!";
     [ObservableProperty] private string _hiLoStatusColorHex = "#64748B";
     [ObservableProperty] private double _hiLoCardScale = 1.0;
 
@@ -697,6 +699,44 @@ public sealed partial class MainViewModel
     private int _hiLoCurrentValue = 7;
     private double _hiLoActiveWager;
     private int _hiLoStreak;
+    private int _hiLoMaxStreakBonus;
+    public int HiLoMaxStreak => 3 + _hiLoMaxStreakBonus;
+
+    private void RefreshHiLoStreakUpgradeUi()
+    {
+        double cost = Math.Round(Math.Max(0, _walletBalanceUsd * 0.45), 2);
+        string costStr = cost >= 1e15 ? ProfileTitleDefinition.FormatCompactUsd(cost) : $"${cost:N2}";
+        HiLoMaxStreakLabel = $"Max Streak Limit: {HiLoMaxStreak} (+{_hiLoMaxStreakBonus} upgraded · Uncapped)";
+        HiLoStreakUpgradeLabel = $"⬆ +1 Max Streak (45% Wallet: {costStr})";
+        HiLoStreakBadge = _hiLoStreak > 0
+            ? $"🔥 Streak: {_hiLoStreak} / {HiLoMaxStreak}"
+            : $"Streak: 0 / {HiLoMaxStreak}";
+    }
+
+    [RelayCommand]
+    private void BuyHiLoStreakUpgrade()
+    {
+        double cost = Math.Round(Math.Max(0, _walletBalanceUsd * 0.45), 2);
+        if (!IsDevInfiniteMoneyActive)
+        {
+            if (_walletBalanceUsd <= 0.001)
+            {
+                HiLoStatusHeadline = "Wallet is empty ($0.00) — earn funds before buying a Max Streak upgrade.";
+                HiLoStatusColorHex = "#F87171";
+                return;
+            }
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - cost), 2);
+        }
+
+        _hiLoMaxStreakBonus++;
+        string costStr = cost >= 1e15 ? ProfileTitleDefinition.FormatCompactUsd(cost) : $"${cost:N2}";
+        HiLoStatusHeadline = $"⬆ Max Streak upgraded to {HiLoMaxStreak}! (Paid {costStr} = 45% of Wallet · No cap!)";
+        HiLoStatusColorHex = "#FACC15";
+        _caseAudio.PlaySlotWin();
+        RefreshHiLoStreakUpgradeUi();
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
 
     private static (string Rank, string Suit, string Hex) FormatPlayingCard(int val, int suitIdx)
     {
@@ -763,7 +803,7 @@ public sealed partial class MainViewModel
         HiLoCurrentCardColorHex = hex;
         HiLoCurrentMultiplier = 1.0;
         HiLoMultiplierDisplay = "1.00×";
-        HiLoStreakBadge = "Streak: 0";
+        HiLoStreakBadge = $"Streak: 0 / {HiLoMaxStreak}";
         HiLoCashOutLabel = $"💰 CASH OUT (${wager:N2})";
         HiLoCardHistory.Clear();
         HiLoCardHistory.Add($"{rank}{suit}");
@@ -779,6 +819,13 @@ public sealed partial class MainViewModel
     {
         if (!IsHiLoRoundActive || string.IsNullOrWhiteSpace(direction))
             return;
+
+        if (_hiLoStreak >= HiLoMaxStreak)
+        {
+            HiLoStatusHeadline = $"🔒 Streak Limit Reached ({_hiLoStreak}/{HiLoMaxStreak})! Cash Out now or buy +1 Max Streak (45% Wallet) to push higher!";
+            HiLoStatusColorHex = "#FACC15";
+            return;
+        }
 
         bool guessedHigher = direction.Equals("Higher", StringComparison.OrdinalIgnoreCase);
 
@@ -819,11 +866,13 @@ public sealed partial class MainViewModel
             double stepFactor = Math.Clamp(12.2 / Math.Max(1, favorable), 1.22, 2.85);
             HiLoCurrentMultiplier = Math.Round(HiLoCurrentMultiplier * stepFactor, 2);
             HiLoMultiplierDisplay = $"{HiLoCurrentMultiplier:0.00}×";
-            HiLoStreakBadge = $"🔥 Streak: {_hiLoStreak}";
+            HiLoStreakBadge = $"🔥 Streak: {_hiLoStreak} / {HiLoMaxStreak}";
             double cashVal = Math.Round(_hiLoActiveWager * HiLoCurrentMultiplier * GetMinigamePayoutMultiplier(), 2);
             HiLoCashOutLabel = $"💰 CASH OUT (${cashVal:N2})";
             HiLoCanCashOut = true;
-            HiLoStatusHeadline = $"✓ CORRECT! Drew {rank}{suit} → {HiLoCurrentMultiplier:0.00}× (${cashVal:N2})! Keep going or Cash Out!";
+            HiLoStatusHeadline = _hiLoStreak >= HiLoMaxStreak
+                ? $"🏆 MAX STREAK REACHED ({_hiLoStreak}/{HiLoMaxStreak})! Drew {rank}{suit} → {HiLoCurrentMultiplier:0.00}× (${cashVal:N2})! Cash Out or Upgrade Max Streak!"
+                : $"✓ CORRECT! Drew {rank}{suit} → {HiLoCurrentMultiplier:0.00}× (${cashVal:N2})! Keep going or Cash Out!";
             HiLoStatusColorHex = "#4ADE80";
             _caseAudio.PlaySlotWin();
         }

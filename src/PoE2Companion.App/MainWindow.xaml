@@ -496,10 +496,57 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- Top-Middle: User Profile Nameplate + Equipped Title & Animated METABREAKER / TRANSCENDENT Wings -->
+                    <!-- Top-Middle: User Profile Nameplate + Equipped Title & Animated GODLY Wings, Lightning Strikes & Blazing Fire -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0">
-                        <!-- Left Transcendent Spinning Star & Outer Cosmic Wing (for the 7 Titles BEYOND MetaBreaker!) -->
-                        <TextBlock Text="✦" FontSize="15" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}" VerticalAlignment="Center" Margin="0,0,2,0"
+                        <!-- Left Crackling Lightning Bolt (MetaBreak / Transcendent / Godly) -->
+                        <Path Data="M 10,0 L 3,12 L 8,12 L 2,26 L 14,10 L 8,10 Z"
+                              Fill="#38E8FF" Stroke="#FFFFFF" StrokeThickness="0.8"
+                              Width="14" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,-2,0"
+                              Visibility="{Binding IsMetaBreakTitleEquipped, Converter={StaticResource BoolToVis}}">
+                            <Path.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard RepeatBehavior="Forever">
+                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:1.6">
+                                                <DiscreteDoubleKeyFrame Value="0.15" KeyTime="0:0:0.0"/>
+                                                <DiscreteDoubleKeyFrame Value="1.0" KeyTime="0:0:0.12"/>
+                                                <DiscreteDoubleKeyFrame Value="0.2" KeyTime="0:0:0.20"/>
+                                                <DiscreteDoubleKeyFrame Value="1.0" KeyTime="0:0:0.28"/>
+                                                <DiscreteDoubleKeyFrame Value="0.1" KeyTime="0:0:0.42"/>
+                                                <DiscreteDoubleKeyFrame Value="0.95" KeyTime="0:0:1.15"/>
+                                                <DiscreteDoubleKeyFrame Value="0.12" KeyTime="0:0:1.28"/>
+                                            </DoubleAnimationUsingKeyFrames>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Path.Triggers>
+                        </Path>
+                        <!-- Left Blazing Fire Plume (Transcendent / Godly) -->
+                        <Path Data="M 8,24 C 2,20 1,13 5,8 C 5,11 7,12 8,10 C 7,5 10,1 13,0 C 12,5 15,7 16,11 C 18,9 18,7 18,6 C 21,11 20,19 14,24 Z"
+                              Width="16" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,-4,0"
+                              RenderTransformOrigin="0.5,1.0"
+                              Visibility="{Binding IsTranscendentTitleEquipped, Converter={StaticResource BoolToVis}}">
+                            <Path.Fill>
+                                <LinearGradientBrush StartPoint="0.5,1" EndPoint="0.5,0">
+                                    <GradientStop Color="#FF1E56" Offset="0"/>
+                                    <GradientStop Color="#F97316" Offset="0.5"/>
+                                    <GradientStop Color="#FEF08A" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Path.Fill>
+                            <Path.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Path.RenderTransform>
+                            <Path.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.82" To="1.22" Duration="0:0:0.32"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.65" To="1.0" Duration="0:0:0.28"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Path.Triggers>
+                        </Path>
+                        <!-- Left Transcendent Spinning Star & Huge Multi-Feathered Seraphim Outer Wing -->
+                        <TextBlock Text="✦" FontSize="16" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}" VerticalAlignment="Center" Margin="0,0,1,0"
                                    RenderTransformOrigin="0.5,0.5"
                                    Visibility="{Binding IsTranscendentTitleEquipped, Converter={StaticResource BoolToVis}}">
                             <TextBlock.RenderTransform><RotateTransform Angle="0"/></TextBlock.RenderTransform>
@@ -507,15 +554,15 @@
                                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                                     <BeginStoryboard>
                                         <Storyboard RepeatBehavior="Forever">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:2.2"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1.9"/>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </EventTrigger>
                             </TextBlock.Triggers>
                         </TextBlock>
-                        <Path Data="M 28,12 C 20,2 10,0 0,3 C 6,7 10,9 15,10 C 8,11 3,13 0,16 C 7,17 13,16 18,15 C 12,18 7,20 4,23 C 12,23 20,20 28,15 Z"
-                              Fill="{Binding EquippedTitleColorHex}" Stroke="#FFFFFF" StrokeThickness="1.0"
-                              Width="34" Height="28" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,-10,0" Opacity="0.88"
+                        <Path Data="M 38,16 C 28,2 14,-2 0,2 C 9,7 15,10 22,11 C 12,12 4,14 0,18 C 9,19 17,18 24,16 C 15,20 7,23 3,27 C 13,27 22,24 30,20 C 23,25 16,29 12,32 C 22,31 32,26 38,19 Z"
+                              Fill="{Binding EquippedTitleColorHex}" Stroke="#FFFFFF" StrokeThickness="1.1"
+                              Width="44" Height="34" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,-14,0" Opacity="0.94"
                               RenderTransformOrigin="1.0,0.5"
                               Visibility="{Binding IsTranscendentTitleEquipped, Converter={StaticResource BoolToVis}}">
                             <Path.RenderTransform><RotateTransform Angle="0"/></Path.RenderTransform>
@@ -523,7 +570,7 @@
                                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                                     <BeginStoryboard>
                                         <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="-22" To="18" Duration="0:0:0.65">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="-24" To="20" Duration="0:0:0.62">
                                                 <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                         </Storyboard>
@@ -531,10 +578,10 @@
                                 </EventTrigger>
                             </Path.Triggers>
                         </Path>
-                        <!-- Left Animated METABREAKER Wing -->
-                        <Path Data="M 28,12 C 20,2 10,0 0,3 C 6,7 10,9 15,10 C 8,11 3,13 0,16 C 7,17 13,16 18,15 C 12,18 7,20 4,23 C 12,23 20,20 28,15 Z"
-                              Fill="#FF1E56" Stroke="#00F5FF" StrokeThickness="0.9"
-                              Width="28" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,4,0"
+                        <!-- Left Animated METABREAKER Wing (Bigger & Sharper!) -->
+                        <Path Data="M 34,14 C 24,2 12,0 0,3 C 8,8 13,10 19,11 C 10,12 4,15 0,19 C 9,20 16,19 22,17 C 14,21 8,24 5,28 C 15,28 25,24 34,17 Z"
+                              Fill="#FF1E56" Stroke="#00F5FF" StrokeThickness="1.0"
+                              Width="34" Height="28" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,3,0"
                               RenderTransformOrigin="1.0,0.5"
                               Visibility="{Binding IsMetaBreakTitleEquipped, Converter={StaticResource BoolToVis}}">
                             <Path.RenderTransform>
@@ -544,7 +591,7 @@
                                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                                     <BeginStoryboard>
                                         <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="-12" To="10" Duration="0:0:0.85">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="-15" To="13" Duration="0:0:0.80">
                                                 <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                         </Storyboard>
@@ -608,10 +655,10 @@
                             </Grid>
                         </Border>
 
-                        <!-- Right Animated METABREAKER Wing -->
-                        <Path Data="M 0,12 C 8,2 18,0 28,3 C 22,7 18,9 13,10 C 20,11 25,13 28,16 C 21,17 15,16 10,15 C 16,18 21,20 24,23 C 16,23 8,20 0,15 Z"
-                              Fill="#00F5FF" Stroke="#FF1E56" StrokeThickness="0.9"
-                              Width="28" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="4,0,0,0"
+                        <!-- Right Animated METABREAKER Wing (Bigger & Sharper!) -->
+                        <Path Data="M 0,14 C 10,2 22,0 34,3 C 26,8 21,10 15,11 C 24,12 30,15 34,19 C 25,20 18,19 12,17 C 20,21 26,24 29,28 C 19,28 9,24 0,17 Z"
+                              Fill="#00F5FF" Stroke="#FF1E56" StrokeThickness="1.0"
+                              Width="34" Height="28" Stretch="Uniform" VerticalAlignment="Center" Margin="3,0,0,0"
                               RenderTransformOrigin="0.0,0.5"
                               Visibility="{Binding IsMetaBreakTitleEquipped, Converter={StaticResource BoolToVis}}">
                             <Path.RenderTransform>
@@ -621,7 +668,7 @@
                                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                                     <BeginStoryboard>
                                         <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="12" To="-10" Duration="0:0:0.85">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="15" To="-13" Duration="0:0:0.80">
                                                 <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                         </Storyboard>
@@ -629,10 +676,10 @@
                                 </EventTrigger>
                             </Path.Triggers>
                         </Path>
-                        <!-- Right Transcendent Outer Cosmic Wing & Spinning Star -->
-                        <Path Data="M 0,12 C 8,2 18,0 28,3 C 22,7 18,9 13,10 C 20,11 25,13 28,16 C 21,17 15,16 10,15 C 16,18 21,20 24,23 C 16,23 8,20 0,15 Z"
-                              Fill="{Binding EquippedTitleColorHex}" Stroke="#FFFFFF" StrokeThickness="1.0"
-                              Width="34" Height="28" Stretch="Uniform" VerticalAlignment="Center" Margin="-10,0,2,0" Opacity="0.88"
+                        <!-- Right Transcendent Huge Multi-Feathered Seraphim Wing & Spinning Star -->
+                        <Path Data="M 0,16 C 10,2 24,-2 38,2 C 29,7 23,10 16,11 C 26,12 34,14 38,18 C 29,19 21,18 14,16 C 23,20 31,23 35,27 C 25,27 16,24 8,20 C 15,25 22,29 26,32 C 16,31 6,26 0,19 Z"
+                              Fill="{Binding EquippedTitleColorHex}" Stroke="#FFFFFF" StrokeThickness="1.1"
+                              Width="44" Height="34" Stretch="Uniform" VerticalAlignment="Center" Margin="-14,0,1,0" Opacity="0.94"
                               RenderTransformOrigin="0.0,0.5"
                               Visibility="{Binding IsTranscendentTitleEquipped, Converter={StaticResource BoolToVis}}">
                             <Path.RenderTransform><RotateTransform Angle="0"/></Path.RenderTransform>
@@ -640,7 +687,7 @@
                                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                                     <BeginStoryboard>
                                         <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="22" To="-18" Duration="0:0:0.65">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="24" To="-20" Duration="0:0:0.62">
                                                 <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                         </Storyboard>
@@ -648,7 +695,7 @@
                                 </EventTrigger>
                             </Path.Triggers>
                         </Path>
-                        <TextBlock Text="✦" FontSize="15" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}" VerticalAlignment="Center"
+                        <TextBlock Text="✦" FontSize="16" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}" VerticalAlignment="Center"
                                    RenderTransformOrigin="0.5,0.5"
                                    Visibility="{Binding IsTranscendentTitleEquipped, Converter={StaticResource BoolToVis}}">
                             <TextBlock.RenderTransform><RotateTransform Angle="0"/></TextBlock.RenderTransform>
@@ -656,12 +703,59 @@
                                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                                     <BeginStoryboard>
                                         <Storyboard RepeatBehavior="Forever">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="360" To="0" Duration="0:0:2.2"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="360" To="0" Duration="0:0:1.9"/>
                                         </Storyboard>
                                     </BeginStoryboard>
                                 </EventTrigger>
                             </TextBlock.Triggers>
                         </TextBlock>
+                        <!-- Right Blazing Fire Plume (Transcendent / Godly) -->
+                        <Path Data="M 8,24 C 2,20 1,13 5,8 C 5,11 7,12 8,10 C 7,5 10,1 13,0 C 12,5 15,7 16,11 C 18,9 18,7 18,6 C 21,11 20,19 14,24 Z"
+                              Width="16" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="-4,0,0,0"
+                              RenderTransformOrigin="0.5,1.0"
+                              Visibility="{Binding IsTranscendentTitleEquipped, Converter={StaticResource BoolToVis}}">
+                            <Path.Fill>
+                                <LinearGradientBrush StartPoint="0.5,1" EndPoint="0.5,0">
+                                    <GradientStop Color="#FF1E56" Offset="0"/>
+                                    <GradientStop Color="#F97316" Offset="0.5"/>
+                                    <GradientStop Color="#FEF08A" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Path.Fill>
+                            <Path.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Path.RenderTransform>
+                            <Path.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="1.22" To="0.82" Duration="0:0:0.32"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1.0" To="0.65" Duration="0:0:0.28"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Path.Triggers>
+                        </Path>
+                        <!-- Right Crackling Lightning Bolt (MetaBreak / Transcendent / Godly) -->
+                        <Path Data="M 10,0 L 3,12 L 8,12 L 2,26 L 14,10 L 8,10 Z"
+                              Fill="#FFD700" Stroke="#FFFFFF" StrokeThickness="0.8"
+                              Width="14" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="-2,0,0,0"
+                              Visibility="{Binding IsMetaBreakTitleEquipped, Converter={StaticResource BoolToVis}}">
+                            <Path.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard RepeatBehavior="Forever">
+                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:1.6">
+                                                <DiscreteDoubleKeyFrame Value="0.12" KeyTime="0:0:0.0"/>
+                                                <DiscreteDoubleKeyFrame Value="0.95" KeyTime="0:0:0.45"/>
+                                                <DiscreteDoubleKeyFrame Value="0.15" KeyTime="0:0:0.55"/>
+                                                <DiscreteDoubleKeyFrame Value="1.0" KeyTime="0:0:0.65"/>
+                                                <DiscreteDoubleKeyFrame Value="0.1" KeyTime="0:0:0.78"/>
+                                                <DiscreteDoubleKeyFrame Value="1.0" KeyTime="0:0:1.35"/>
+                                                <DiscreteDoubleKeyFrame Value="0.12" KeyTime="0:0:1.48"/>
+                                            </DoubleAnimationUsingKeyFrames>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Path.Triggers>
+                        </Path>
                     </StackPanel>
 
                     <!-- Right: Controls + Window Chrome -->
@@ -2804,6 +2898,34 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
+                                        <Button Content="🛒 Market" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Market" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Random Weapon Marketplace — refreshes every 5 minutes or reroll for 20% of your Wallet!">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsMarketViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="#38BDF8"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="🏛 Monument" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Monument" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="The Eternal Monument — deep endgame money sink granting infinite permanent power + Mythic relics every 5 levels!">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsMonumentViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="#FF7AF5"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
                                         <Button Content="Dice" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Dice" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Roll 2d6 — bet Exact Sum (up to 30×), Doubles, or High/Low!">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -3362,7 +3484,7 @@
 
                                 <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
                                     <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
-                                    <TextBox Text="{Binding CoinFlipWagerText, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,8,4"/>
+                                    <TextBox Text="{Binding CoinFlipWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
                                     <Button Content="$10" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="10" Padding="9,4" Margin="0,0,5,4"/>
                                     <Button Content="$25" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="25" Padding="9,4" Margin="0,0,5,4"/>
                                     <Button Content="$100" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="100" Padding="9,4" Margin="0,0,5,4"/>
@@ -3552,7 +3674,7 @@
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
                                             <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
-                                            <TextBox Text="{Binding RouletteWagerText, UpdateSourceTrigger=PropertyChanged}" Width="105" Margin="0,0,8,4"/>
+                                            <TextBox Text="{Binding RouletteWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
                                             <Button Content="$10" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="10" Padding="9,4" Margin="0,0,5,4"/>
                                             <Button Content="$25" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="25" Padding="9,4" Margin="0,0,5,4"/>
                                             <Button Content="$100" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="100" Padding="9,4" Margin="0,0,5,4"/>
@@ -3622,7 +3744,7 @@
 
                                 <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
                                     <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
-                                    <TextBox Text="{Binding CrashWagerText, UpdateSourceTrigger=PropertyChanged}" Width="105" Margin="0,0,8,4"/>
+                                    <TextBox Text="{Binding CrashWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
                                     <Button Content="$10" Command="{Binding SetCrashWagerPresetCommand}" CommandParameter="10" Padding="9,4" Margin="0,0,5,4"/>
                                     <Button Content="$25" Command="{Binding SetCrashWagerPresetCommand}" CommandParameter="25" Padding="9,4" Margin="0,0,5,4"/>
                                     <Button Content="$100" Command="{Binding SetCrashWagerPresetCommand}" CommandParameter="100" Padding="9,4" Margin="0,0,5,4"/>
@@ -3758,7 +3880,7 @@
 
                                 <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
                                     <TextBlock Text="Custom Card Amount ($):" VerticalAlignment="Center" Margin="0,0,8,4"/>
-                                    <TextBox Text="{Binding ScratchCustomAmountText, UpdateSourceTrigger=PropertyChanged}" Width="105" Margin="0,0,8,4"/>
+                                    <TextBox Text="{Binding ScratchCustomAmountText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
                                     <Button Content="$10" Command="{Binding SetScratchAmountPresetCommand}" CommandParameter="10" Padding="8,4" Margin="0,0,5,4"/>
                                     <Button Content="$25" Command="{Binding SetScratchAmountPresetCommand}" CommandParameter="25" Padding="8,4" Margin="0,0,5,4"/>
                                     <Button Content="$100" Command="{Binding SetScratchAmountPresetCommand}" CommandParameter="100" Padding="8,4" Margin="0,0,5,4"/>
@@ -3826,14 +3948,19 @@
 
                                 <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
                                     <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
-                                    <TextBox Text="{Binding HiLoWagerText, UpdateSourceTrigger=PropertyChanged}" Width="105" Margin="0,0,8,4"/>
+                                    <TextBox Text="{Binding HiLoWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
                                     <Button Content="$10" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="10" Padding="9,4" Margin="0,0,5,4"/>
                                     <Button Content="$25" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="25" Padding="9,4" Margin="0,0,5,4"/>
                                     <Button Content="$100" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="100" Padding="9,4" Margin="0,0,5,4"/>
                                     <Button Content="Half" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="Half" Padding="9,4" Margin="0,0,5,4"/>
                                     <Button Content="All-In" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,10,4"/>
-                                    <Button Content="🃏 Deal Card" Command="{Binding StartHiLoRoundCommand}" Style="{StaticResource PrimaryButton}" Padding="16,7" FontWeight="Bold" Margin="0,0,0,4"/>
+                                    <Button Content="🃏 Deal Card" Command="{Binding StartHiLoRoundCommand}" Style="{StaticResource PrimaryButton}" Padding="16,7" FontWeight="Bold" Margin="0,0,10,4"/>
+                                    <Button Content="{Binding HiLoStreakUpgradeLabel}" Command="{Binding BuyHiLoStreakUpgradeCommand}"
+                                            Background="#3B1D5E" BorderBrush="#C084FC" Foreground="#FFFFFF"
+                                            Padding="12,7" FontSize="11.5" FontWeight="Bold" Margin="0,0,0,4" Cursor="Hand"
+                                            ToolTip="Uncapped upgrade: permanently raises your Higher/Lower max streak by +1 for 45% of your current Wallet!"/>
                                 </WrapPanel>
+                                <TextBlock Text="{Binding HiLoMaxStreakLabel}" FontSize="11" FontWeight="SemiBold" Foreground="#C084FC" Margin="0,-6,0,10"/>
 
                                 <!-- Animated Playing Card Stage -->
                                 <Border Background="#0B0D13" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1.5" CornerRadius="10" Padding="18" Margin="0,0,0,12">
@@ -4173,6 +4300,140 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- ==================== VIEW 3L: RANDOM WEAPON MARKETPLACE ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsMarketViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Background="#132238" BorderBrush="#38BDF8" BorderThickness="1.2" CornerRadius="7" Padding="10,5" Margin="0,0,8,0">
+                                            <TextBlock FontSize="12" FontWeight="Bold" Foreground="#38BDF8">
+                                                <Run Text="⏱ Refresh: "/><Run Text="{Binding MarketCountdownDisplay}"/>
+                                            </TextBlock>
+                                        </Border>
+                                        <Button Content="{Binding MarketRerollCostLabel}" Command="{Binding RerollMarketCommand}"
+                                                Background="#422006" BorderBrush="#FACC15" Foreground="#FEF08A"
+                                                Padding="14,6" FontSize="12" FontWeight="Bold" Cursor="Hand"
+                                                ToolTip="Instantly reroll all 8 listings for 20% of your current Wallet (never goes negative)."/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="🛒 Black Market — Random Weapon Exchange" FontSize="16" FontWeight="Bold" Foreground="#38BDF8"/>
+                                        <TextBlock Text="8 random weapons from across all cases with random rarity &amp; 0–7 stacked modifiers. Auto-refreshes every 5 minutes!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding MarketStatusColorHex}" BorderThickness="1.2" CornerRadius="7" Padding="12,8" Margin="0,0,0,12">
+                                    <TextBlock Text="{Binding MarketStatusHeadline}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+
+                                <ItemsControl ItemsSource="{Binding MarketListings}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding Item.VariantAccentHex}" BorderThickness="1.5" CornerRadius="9" Padding="12,10" Margin="0,0,10,10">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="{Binding BuyButtonLabel}"
+                                                            Command="{Binding DataContext.BuyMarketItemCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            IsEnabled="{Binding CanBuy}"
+                                                            Style="{StaticResource PrimaryButton}" Padding="12,6" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                    <Border DockPanel.Dock="Left" Width="54" Height="44" Background="#0D1018" BorderBrush="{Binding Item.RarityColorHex}" BorderThickness="1.2" CornerRadius="6" Margin="0,0,10,0">
+                                                        <Image Source="{Binding Item.ImageUrl}" Stretch="Uniform" Margin="3"/>
+                                                    </Border>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Border Background="#1E293B" BorderBrush="{Binding Item.VariantAccentHex}" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="0,0,6,0">
+                                                                <TextBlock Text="{Binding ModCountBadge}" FontSize="9.5" FontWeight="Bold" Foreground="{Binding Item.VariantAccentHex}"/>
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Item.RarityLabel}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding Item.RarityColorHex}" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Item.DisplayTitle}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                                        <TextBlock Text="{Binding Item.VariantBadge}" FontSize="10" FontWeight="SemiBold" Foreground="{Binding Item.VariantAccentHex}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,1,0,0">
+                                                            <Run Text="{Binding Item.WearShort, Mode=OneWay}"/><Run Text=" · Est. Value: "/><Run Text="{Binding Item.ValueDisplay, Mode=OneWay}" Foreground="#4ADE80" FontWeight="SemiBold"/>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ==================== VIEW 3M: THE ETERNAL MONUMENT (DEEP REWARDING MONEY SINK) ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsMonumentViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <Border DockPanel.Dock="Right" Background="#2A0C36" BorderBrush="#FF7AF5" BorderThickness="1.5" CornerRadius="8" Padding="12,6" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding MonumentTotalLevelBadge}" FontSize="12" FontWeight="Bold" Foreground="#FF7AF5"/>
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="🏛 The Eternal Monument — Infinite Prestige Money Sink" FontSize="16" FontWeight="Bold" Foreground="#FF7AF5"/>
+                                        <TextBlock Text="Fund the 4 Eternal Pillars for uncapped permanent multipliers. Every 5 combined levels forges a FREE guaranteed Mythic / Primordial / OneAboveAll / ImagineDying Relic!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding MonumentStatusColorHex}" BorderThickness="1.2" CornerRadius="7" Padding="12,8" Margin="0,0,0,12">
+                                    <TextBlock Text="{Binding MonumentHeadline}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+
+                                <UniformGrid Columns="2">
+                                    <!-- Pillar 1: Fortune -->
+                                    <Border Background="#131926" BorderBrush="#38BDF8" BorderThickness="1.5" CornerRadius="10" Padding="14" Margin="0,0,10,10">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,6">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding MonumentFortuneLevelText}" FontSize="13" FontWeight="Bold" Foreground="#38BDF8"/>
+                                                <TextBlock Text="🍀 Pillar of Fortune" FontSize="14" FontWeight="Bold" Foreground="#38BDF8"/>
+                                            </DockPanel>
+                                            <TextBlock Text="Permanently amplifies Case &amp; Rare Drop Luck (+0.35× per level, uncapped)." FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{Binding MonumentFortuneBonusText}" FontSize="12.5" FontWeight="Bold" Foreground="#4ADE80" Margin="0,0,0,10"/>
+                                            <Button Content="{Binding MonumentFortuneCostText}" Command="{Binding UpgradeMonumentPillarCommand}" CommandParameter="Fortune" Style="{StaticResource PrimaryButton}" Padding="14,7" FontWeight="Bold"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <!-- Pillar 2: Anomalies -->
+                                    <Border Background="#1D1226" BorderBrush="#FF7AF5" BorderThickness="1.5" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,6">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding MonumentAnomalyLevelText}" FontSize="13" FontWeight="Bold" Foreground="#FF7AF5"/>
+                                                <TextBlock Text="⚡ Pillar of Anomalies" FontSize="14" FontWeight="Bold" Foreground="#FF7AF5"/>
+                                            </DockPanel>
+                                            <TextBlock Text="Permanently boosts Variant &amp; Ultra-Modifier odds (+35% per level, uncapped)." FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{Binding MonumentAnomalyBonusText}" FontSize="12.5" FontWeight="Bold" Foreground="#FF7AF5" Margin="0,0,0,10"/>
+                                            <Button Content="{Binding MonumentAnomalyCostText}" Command="{Binding UpgradeMonumentPillarCommand}" CommandParameter="Anomaly" Style="{StaticResource PrimaryButton}" Padding="14,7" FontWeight="Bold"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <!-- Pillar 3: Midas -->
+                                    <Border Background="#241B0D" BorderBrush="#FACC15" BorderThickness="1.5" CornerRadius="10" Padding="14" Margin="0,0,10,0">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,6">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding MonumentMidasLevelText}" FontSize="13" FontWeight="Bold" Foreground="#FACC15"/>
+                                                <TextBlock Text="👑 Pillar of Midas" FontSize="14" FontWeight="Bold" Foreground="#FACC15"/>
+                                            </DockPanel>
+                                            <TextBlock Text="Permanently boosts all Item Sell Values (+20%/lv) &amp; Minigame Payouts (+12%/lv)." FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{Binding MonumentMidasBonusText}" FontSize="12.5" FontWeight="Bold" Foreground="#FACC15" Margin="0,0,0,10"/>
+                                            <Button Content="{Binding MonumentMidasCostText}" Command="{Binding UpgradeMonumentPillarCommand}" CommandParameter="Midas" Style="{StaticResource PrimaryButton}" Padding="14,7" FontWeight="Bold"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <!-- Pillar 4: Eternity -->
+                                    <Border Background="#0F2321" BorderBrush="#2DD4BF" BorderThickness="1.5" CornerRadius="10" Padding="14" Margin="0">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,6">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding MonumentEternityLevelText}" FontSize="13" FontWeight="Bold" Foreground="#2DD4BF"/>
+                                                <TextBlock Text="🏦 Pillar of Eternity" FontSize="14" FontWeight="Bold" Foreground="#2DD4BF"/>
+                                            </DockPanel>
+                                            <TextBlock Text="Permanently expands Vault Bank Deposit Cap (+50%/lv) &amp; Interest Rate (+1.5%/lv)." FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                            <TextBlock Text="{Binding MonumentEternityBonusText}" FontSize="12.5" FontWeight="Bold" Foreground="#2DD4BF" Margin="0,0,0,10"/>
+                                            <Button Content="{Binding MonumentEternityCostText}" Command="{Binding UpgradeMonumentPillarCommand}" CommandParameter="Eternity" Style="{StaticResource PrimaryButton}" Padding="14,7" FontWeight="Bold"/>
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+
                         <!-- ==================== VIEW 3K: ANIMATED DICE MINIGAME ==================== -->
                         <Border Style="{StaticResource CardBorder}" Padding="16,14"
                                 Visibility="{Binding IsDiceViewActive, Converter={StaticResource BoolToVis}}">
@@ -4189,7 +4450,7 @@
 
                                 <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
                                     <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
-                                    <TextBox Text="{Binding DiceWagerText, UpdateSourceTrigger=PropertyChanged}" Width="105" Margin="0,0,8,4"/>
+                                    <TextBox Text="{Binding DiceWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
                                     <Button Content="$10" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="10" Padding="9,4" Margin="0,0,5,4"/>
                                     <Button Content="$25" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="25" Padding="9,4" Margin="0,0,5,4"/>
                                     <Button Content="$100" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="100" Padding="9,4" Margin="0,0,5,4"/>
@@ -4258,7 +4519,7 @@
 
                                 <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
                                     <TextBlock Text="Wager/Ball ($):" VerticalAlignment="Center" Margin="0,0,6,4"/>
-                                    <TextBox Text="{Binding PlinkoWagerText, UpdateSourceTrigger=PropertyChanged}" Width="88" Margin="0,0,10,4"/>
+                                    <TextBox Text="{Binding PlinkoWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,10,4"/>
                                     <TextBlock Text="Balls (1-10):" VerticalAlignment="Center" Margin="0,0,6,4"/>
                                     <ComboBox ItemsSource="{Binding AvailablePlinkoBallCounts}" SelectedItem="{Binding SelectedPlinkoBallCount}" Width="60" Margin="0,0,10,4"/>
                                     <TextBlock Text="Risk:" VerticalAlignment="Center" Margin="0,0,6,4"/>
@@ -4366,7 +4627,7 @@
 
                                 <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
                                     <TextBlock Text="Wager ($):" VerticalAlignment="Center" Margin="0,0,6,4"/>
-                                    <TextBox Text="{Binding BlackjackWagerText, UpdateSourceTrigger=PropertyChanged}" Width="105" Margin="0,0,10,4"/>
+                                    <TextBox Text="{Binding BlackjackWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,10,4"/>
                                     <Button Content="Deal" Command="{Binding DealBlackjackCommand}" Style="{StaticResource PrimaryButton}" Padding="16,6" FontWeight="Bold" Margin="0,0,6,4"/>
                                     <Button Content="Hit" Command="{Binding HitBlackjackCommand}" Padding="14,6" Margin="0,0,6,4"/>
                                     <Button Content="Stand" Command="{Binding StandBlackjackCommand}" Padding="14,6" Margin="0,0,6,4"/>
@@ -4437,7 +4698,7 @@
 
                                 <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
                                     <TextBlock Text="Wager ($):" VerticalAlignment="Center" Margin="0,0,6,4"/>
-                                    <TextBox Text="{Binding SlotsWagerText, UpdateSourceTrigger=PropertyChanged}" Width="105" Margin="0,0,10,4"/>
+                                    <TextBox Text="{Binding SlotsWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,10,4"/>
                                     <Button Content="SPIN SLOTS" Command="{Binding SpinSlotsCommand}" Style="{StaticResource PrimaryButton}" Padding="22,7" FontSize="13" FontWeight="Bold" Margin="0,0,0,4"/>
                                 </WrapPanel>
 
@@ -5032,7 +5293,7 @@
                                             <Border Background="#102033" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="7" Padding="10,5" Margin="0,0,8,4" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding BankWithdrawableDisplay}" FontSize="11" FontWeight="Bold" Foreground="#7DD3FC" VerticalAlignment="Center"/>
                                             </Border>
-                                            <TextBox Text="{Binding BankAmountInput, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,6,4" ToolTip="Custom deposit or withdrawal amount"/>
+                                            <TextBox Text="{Binding BankAmountInput, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,6,4" ToolTip="Custom deposit or withdrawal amount"/>
                                             <Button Content="Deposit" Command="{Binding DepositBankCommand}" Background="#15803D" Foreground="#FFFFFF" FontWeight="Bold" Padding="11,5" Margin="0,0,5,4"/>
                                             <Button Content="+$10K" Command="{Binding DepositBankCommand}" CommandParameter="10000" Padding="9,5" Margin="0,0,5,4"/>
                                             <Button Content="+$50K" Command="{Binding DepositBankCommand}" CommandParameter="50000" Padding="9,5" Margin="0,0,5,4"/>

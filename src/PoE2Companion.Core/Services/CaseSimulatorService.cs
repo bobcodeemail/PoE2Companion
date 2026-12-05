@@ -39,7 +39,11 @@ public sealed class CaseSimulatorService
         ("⚡ METABREAK", "18.0×", "0.04%", "#FF1E56"),
         ("🌑 DARK", "30.0×", "0.025%", "#64748B"),
         ("▧ GLITCH", "50.0×", "0.012%", "#00F5D4"),
-        ("👑 OMNIPOTENT", "100×", "0.0005%", "#FFF1A8")
+        ("👑 OMNIPOTENT", "100×", "0.0005%", "#FFF1A8"),
+        ("🌟 MYTHIC", "150×", "0.00035%", "#FF7AF5"),
+        ("🔥 PRIMORDIAL", "250×", "0.00020%", "#FF5722"),
+        ("👑 ONE ABOVE ALL", "500×", "0.00010%", "#FFFBEB"),
+        ("💀 IMAGINEDYING", "1,000×", "0.00004%", "#FF0055")
     ];
 
     private static readonly JsonSerializerOptions StateJsonOptions = new()
@@ -121,7 +125,11 @@ public sealed class CaseSimulatorService
         return CaseItemRarity.MilSpec;
     }
 
-    // Base odds are before title/luck bonuses. Omnipotent is the rarest at 1 in 200,000.
+    // Base odds are before title/luck bonuses. ImagineDying is the absolute rarest at 1 in 2,500,000.
+    public const double ProbImagineDying = 0.0000004;
+    public const double ProbOneAboveAll = 0.0000010;
+    public const double ProbPrimordial = 0.0000020;
+    public const double ProbMythic = 0.0000035;
     public const double ProbOmnipotent = 0.000005;
     public const double ProbGlitch = 0.00012;
     public const double ProbDark = 0.00025;
@@ -171,7 +179,38 @@ public sealed class CaseSimulatorService
         new("paradox_crown", "🌀 PARADOX CROWN: REALITY UNBOUND 🌀", 500_000_000_000_000, "#2DD4BF", "Mirrored timelines orbit a fractured crown. +900% variant odds!"),
         new("voidstar_eternal", "🌌 VOIDSTAR ETERNAL: NIGHT INFINITE 🌌", 1_000_000_000_000_000, "#C084FC", "A radiant singularity eclipses the title frame. +950% variant odds!"),
         new("worlds_unmade", "💫 WORLDS UNMADE: MULTIVERSE END 💫", 2_500_000_000_000_000, "#FACC15", "A cascade of collapsing worlds follows your name. +1000% variant odds!"),
-        new("omni_finality", "👑∞ OMNIPOTENT FINALITY: LAST LIGHT ∞👑", 5_000_000_000_000_000, "#FFFFFF", "The final crown beyond every known tier. +1100% variant odds!")
+        new("omni_finality", "👑∞ OMNIPOTENT FINALITY: LAST LIGHT ∞👑", 5_000_000_000_000_000, "#FFFFFF", "The final crown beyond every known tier. +1100% variant odds!"),
+        // 30 Ultra-Endgame Godly Titles ($15Q -> $100 No)
+        new("god_01", "⚡🔥 THUNDERBORN SOVEREIGN 🔥⚡", 1.5e16, "#38BDF8", "GODLY TIER I — Crackling sky-fire & storm wings. +1200% variant odds!"),
+        new("god_02", "🌋👑 MAGMA TITAN OF THE CORE 👑🌋", 4.0e16, "#FB7045", "GODLY TIER II — Erupting planetary flame mantle. +1300% variant odds!"),
+        new("god_03", "❄️⚡ ABSOLUTE ZERO EMPEROR ⚡❄️", 1.0e17, "#67E8F9", "GODLY TIER III — Shatters galaxies in eternal permafrost. +1400% variant odds!"),
+        new("god_04", "🌌🔥 ECLIPSE HARBINGER 🔥🌌", 2.5e17, "#C084FC", "GODLY TIER IV — Swallows twin suns behind a violet halo. +1500% variant odds!"),
+        new("god_05", "⚔️⚡ VALKYRIE OVERLORD ⚡⚔️", 6.0e17, "#FDE047", "GODLY TIER V — Golden seraphic wings & thunder strikes. +1650% variant odds!"),
+        new("god_06", "🩸👑 CRIMSON ABYSS MONARCH 👑🩸", 1.5e18, "#FF1E56", "GODLY TIER VI — Crimson plasma storm & blood-moon crown. +1800% variant odds!"),
+        new("god_07", "💎🌌 DIAMOND NEBULA DEITY 🌌💎", 4.0e18, "#38E8FF", "GODLY TIER VII — Crystallized starlight wings & prism flares. +1950% variant odds!"),
+        new("god_08", "🐉🔥 CELESTIAL WYRM EMPEROR 🔥🐉", 1.0e19, "#F97316", "GODLY TIER VIII — Ancient dragonfire inferno & twin wings. +2100% variant odds!"),
+        new("god_09", "⏳⚡ ETERNITY WEAVER ⚡⏳", 2.5e19, "#A78BFA", "GODLY TIER IX — Rewrites every spin across all timelines. +2250% variant odds!"),
+        new("god_10", "🌠👑 STARLIGHT ASCENDANT 👑🌠", 6.0e19, "#F472B6", "GODLY TIER X — Radiant supernova wings & cosmic sparks. +2400% variant odds!"),
+        new("god_11", "🌀🔥 RIFT DEVOURER PRIME 🔥🌀", 1.5e20, "#2DD4BF", "GODLY TIER XI — Tears open dimensional vaults at will. +2600% variant odds!"),
+        new("god_12", "⚡👑 STORMFORGED ARCHON 👑⚡", 4.0e20, "#60A5FA", "GODLY TIER XII — Endless chain-lightning corona. +2800% variant odds!"),
+        new("god_13", "🔥💀 HELLFIRE SERAPHIM 💀🔥", 1.0e21, "#EF4444", "GODLY TIER XIII — Blazing underworld wings & ember storm. +3000% variant odds!"),
+        new("god_14", "🌈⚡ PRISMATIC GOD-EMPEROR ⚡🌈", 2.5e21, "#E879F9", "GODLY TIER XIV — Full-spectrum chromatic overdrive. +3200% variant odds!"),
+        new("god_15", "👑🌌 GALACTIC SINGULARITY 🌌👑", 6.0e21, "#FACC15", "GODLY TIER XV — Gravity bends around your nameplate. +3400% variant odds!"),
+        new("god_16", "☄️🔥 COMET SOVEREIGN 🔥☄️", 1.5e22, "#FB923C", "GODLY TIER XVI — Impact-crater flames & solar flares. +3600% variant odds!"),
+        new("god_17", "💠⚡ QUANTUM DEMIURGE ⚡💠", 4.0e22, "#22D3EE", "GODLY TIER XVII — Exists in every jackpot simultaneously. +3800% variant odds!"),
+        new("god_18", "🌑👑 SHADOW OF CREATION 👑🌑", 1.0e23, "#94A3B8", "GODLY TIER XVIII — Dark-matter wings & void lightning. +4000% variant odds!"),
+        new("god_19", "✨🔥 SOLARIS IMMORTALIS 🔥✨", 2.5e23, "#FDE68A", "GODLY TIER XIX — Blinding twin-star aureole. +4200% variant odds!"),
+        new("god_20", "⚡🌌 THUNDER OF THE COSMOS 🌌⚡", 6.0e23, "#818CF8", "GODLY TIER XX — Multi-bolt celestial thunderhead. +4400% variant odds!"),
+        new("god_21", "🔥👑 PRIMORDIAL FLAME LORD 👑🔥", 1.5e24, "#FF5722", "GODLY TIER XXI — First Fire that ignited the universe. +4600% variant odds!"),
+        new("god_22", "🌟⚡ MYTHIC HYPER-SOVEREIGN ⚡🌟", 4.0e24, "#FF7AF5", "GODLY TIER XXII — Mythic radiance beyond mortal comprehension. +4800% variant odds!"),
+        new("god_23", "🌀👑 OMNIVERSAL ARCHITECT 👑🌀", 1.0e25, "#34D399", "GODLY TIER XXIII — Builds entire multiverses for loot. +5000% variant odds!"),
+        new("god_24", "⚡🔥 APOCALYPSE SERAPH 🔥⚡", 3.0e25, "#F43F5E", "GODLY TIER XXIV — Six-winged cataclysmic storm aura. +5200% variant odds!"),
+        new("god_25", "💎👑 INFINITE TREASURY GOD 👑💎", 1.0e26, "#FFD700", "GODLY TIER XXV — Infinite liquid-gold vortex. +5400% variant odds!"),
+        new("god_26", "🌌⚡ BEYOND THE EVENT HORIZON ⚡🌌", 3.0e26, "#A855F7", "GODLY TIER XXVI — Pure singularity halo & cosmic lightning. +5600% variant odds!"),
+        new("god_27", "🔥👑 ALPHA & OMEGA INCARNATE 👑🔥", 1.0e27, "#FB7185", "GODLY TIER XXVII — Beginning and end of every case. +5800% variant odds!"),
+        new("god_28", "☀️👑 RADIANT ONE ABOVE ALL 👑☀️", 5.0e27, "#FFFBEB", "GODLY TIER XXVIII — Blinding supreme creator radiance. +6000% variant odds!"),
+        new("god_29", "💀⚡ IMAGINEDYING ASCENDED ⚡💀", 2.5e28, "#FF0055", "GODLY TIER XXIX — Reality-shattering crimson-void storm. +6250% variant odds!"),
+        new("god_30", "👑💀∞ THE UNDISPUTED ABSOLUTE ∞💀👑", 1.0e29, "#FFFFFF", "ULTIMATE APEX — Max wings, fire, lightning & +6500% variant odds!")
     ];
 
     public static ProfileTitleDefinition GetAscensionTitle(int ascensionLevel) => ascensionLevel switch
@@ -239,6 +278,12 @@ public sealed class CaseSimulatorService
         "voidstar_eternal" => 9.50,
         "worlds_unmade" => 10.00,
         "omni_finality" => 11.00,
+        "god_01" => 12.00, "god_02" => 13.00, "god_03" => 14.00, "god_04" => 15.00, "god_05" => 16.50,
+        "god_06" => 18.00, "god_07" => 19.50, "god_08" => 21.00, "god_09" => 22.50, "god_10" => 24.00,
+        "god_11" => 26.00, "god_12" => 28.00, "god_13" => 30.00, "god_14" => 32.00, "god_15" => 34.00,
+        "god_16" => 36.00, "god_17" => 38.00, "god_18" => 40.00, "god_19" => 42.00, "god_20" => 44.00,
+        "god_21" => 46.00, "god_22" => 48.00, "god_23" => 50.00, "god_24" => 52.00, "god_25" => 54.00,
+        "god_26" => 56.00, "god_27" => 58.00, "god_28" => 60.00, "god_29" => 62.50, "god_30" => 65.00,
         "asc_1" => 0.06,
         "asc_2" => 0.12,
         "asc_3" => 0.18,
@@ -274,6 +319,10 @@ public sealed class CaseSimulatorService
 
     public static double GetVariantMultiplier(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.ImagineDying => 1000.0,
+        CaseItemVariant.OneAboveAll => 500.0,
+        CaseItemVariant.Primordial => 250.0,
+        CaseItemVariant.Mythic => 150.0,
         CaseItemVariant.Omnipotent => 100.0,
         CaseItemVariant.Glitch => 50.0,
         CaseItemVariant.Dark => 30.0,
@@ -324,6 +373,10 @@ public sealed class CaseSimulatorService
 
     private static readonly (CaseItemVariant Variant, double Probability)[] VariantProbabilities =
     [
+        (CaseItemVariant.ImagineDying, ProbImagineDying),
+        (CaseItemVariant.OneAboveAll, ProbOneAboveAll),
+        (CaseItemVariant.Primordial, ProbPrimordial),
+        (CaseItemVariant.Mythic, ProbMythic),
         (CaseItemVariant.Omnipotent, ProbOmnipotent),
         (CaseItemVariant.Glitch, ProbGlitch),
         (CaseItemVariant.Dark, ProbDark),
@@ -355,15 +408,14 @@ public sealed class CaseSimulatorService
         var rolled = new List<CaseItemVariant> { first };
         double stackLuck = Math.Sqrt(Math.Clamp(luckMultiplier, 1.0, 4.0));
 
-        // Every variant is eligible to stack. Each successive layer gets rarer,
-        // while still allowing any of the catalog variants to coexist.
-        double nextStackChance = 0.14 * stackLuck;
-        while (rolled.Count < Enum.GetValues<CaseItemVariant>().Length - 1 && rng.NextDouble() < nextStackChance)
+        // Allow up to 7 distinct variants to stack on a single item at once.
+        double nextStackChance = 0.18 * stackLuck;
+        while (rolled.Count < 7 && rng.NextDouble() < nextStackChance)
         {
             var second = RollDistinctBonusVariant(rng, rolled);
             if (second == CaseItemVariant.Normal) break;
             rolled.Add(second);
-            nextStackChance *= 0.48;
+            nextStackChance *= 0.56;
         }
 
         // Keep the rarest variant primary for color, badges, and celebration styling.
@@ -382,7 +434,9 @@ public sealed class CaseSimulatorService
             (CaseItemVariant.Holographic, 5.0), (CaseItemVariant.Desecrated, 4.0),
             (CaseItemVariant.Enlightened, 3.0), (CaseItemVariant.Void, 2.0),
             (CaseItemVariant.Dark, 1.5), (CaseItemVariant.MetaBreak, 1.2),
-            (CaseItemVariant.Glitch, 0.35), (CaseItemVariant.Omnipotent, 0.02)
+            (CaseItemVariant.Glitch, 0.35), (CaseItemVariant.Omnipotent, 0.05),
+            (CaseItemVariant.Mythic, 0.025), (CaseItemVariant.Primordial, 0.012),
+            (CaseItemVariant.OneAboveAll, 0.005), (CaseItemVariant.ImagineDying, 0.002)
         }.Where(x => !exclude.Contains(x.Item1)).ToList();
 
         if (pool.Count == 0) return CaseItemVariant.Normal;

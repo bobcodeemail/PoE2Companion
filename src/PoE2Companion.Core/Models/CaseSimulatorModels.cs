@@ -27,13 +27,21 @@ public enum CaseItemVariant
     Void = 13,
     Dark = 14,
     Glitch = 15,
-    Omnipotent = 16
+    Omnipotent = 16,
+    Mythic = 17,
+    Primordial = 18,
+    OneAboveAll = 19,
+    ImagineDying = 20
 }
 
 public static class CaseItemVariantPresentation
 {
     public static int Tier(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.ImagineDying => 20,
+        CaseItemVariant.OneAboveAll => 19,
+        CaseItemVariant.Primordial => 18,
+        CaseItemVariant.Mythic => 17,
         CaseItemVariant.Omnipotent => 16,
         CaseItemVariant.Glitch => 15,
         CaseItemVariant.Dark => 14,
@@ -54,6 +62,10 @@ public static class CaseItemVariantPresentation
 
     public static string Badge(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.ImagineDying => "💀 IMAGINEDYING",
+        CaseItemVariant.OneAboveAll => "👑 ONE ABOVE ALL",
+        CaseItemVariant.Primordial => "🔥 PRIMORDIAL",
+        CaseItemVariant.Mythic => "🌟 MYTHIC",
         CaseItemVariant.Omnipotent => "👑 OMNIPOTENT",
         CaseItemVariant.Glitch => "▧ GLITCH",
         CaseItemVariant.Dark => "🌑 DARK",
@@ -75,6 +87,10 @@ public static class CaseItemVariantPresentation
 
     public static string ShortBadge(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.ImagineDying => "IMAGINEDYING",
+        CaseItemVariant.OneAboveAll => "ONE ABOVE ALL",
+        CaseItemVariant.Primordial => "PRIMORDIAL",
+        CaseItemVariant.Mythic => "MYTHIC",
         CaseItemVariant.Omnipotent => "OMNI",
         CaseItemVariant.Glitch => "GLITCH",
         CaseItemVariant.Dark => "DARK",
@@ -96,6 +112,10 @@ public static class CaseItemVariantPresentation
 
     public static string Accent(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.ImagineDying => "#FF0055",
+        CaseItemVariant.OneAboveAll => "#FFFBEB",
+        CaseItemVariant.Primordial => "#FF5722",
+        CaseItemVariant.Mythic => "#FF7AF5",
         CaseItemVariant.Omnipotent => "#FFF1A8",
         CaseItemVariant.Glitch => "#00F5D4",
         CaseItemVariant.Dark => "#64748B",
@@ -117,6 +137,10 @@ public static class CaseItemVariantPresentation
 
     public static string Background(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.ImagineDying => "#2A0414",
+        CaseItemVariant.OneAboveAll => "#3A2E08",
+        CaseItemVariant.Primordial => "#381006",
+        CaseItemVariant.Mythic => "#2D0C33",
         CaseItemVariant.Omnipotent => "#342609",
         CaseItemVariant.Glitch => "#210E30",
         CaseItemVariant.Dark => "#111318",
@@ -138,6 +162,10 @@ public static class CaseItemVariantPresentation
 
     public static string Sigil(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.ImagineDying => "☠",
+        CaseItemVariant.OneAboveAll => "☀",
+        CaseItemVariant.Primordial => "✺",
+        CaseItemVariant.Mythic => "★",
         CaseItemVariant.Omnipotent => "♛",
         CaseItemVariant.Glitch => "▰ ▱ ▰",
         CaseItemVariant.Dark => "◐",
@@ -239,6 +267,10 @@ public sealed record CaseRolledItem(
     public bool IsDark => HasVariant(CaseItemVariant.Dark);
     public bool IsGlitch => HasVariant(CaseItemVariant.Glitch);
     public bool IsOmnipotent => HasVariant(CaseItemVariant.Omnipotent);
+    public bool IsMythic => HasVariant(CaseItemVariant.Mythic);
+    public bool IsPrimordial => HasVariant(CaseItemVariant.Primordial);
+    public bool IsOneAboveAll => HasVariant(CaseItemVariant.OneAboveAll);
+    public bool IsImagineDying => HasVariant(CaseItemVariant.ImagineDying);
     public bool HasSpecialVariant => Variant != CaseItemVariant.Normal || ExtraVariants?.Any(v => v != CaseItemVariant.Normal) == true;
 
     public string VariantBadge => AllVariants.Count == 0
@@ -395,7 +427,24 @@ public sealed record ProfileTitleDefinition(
     string ColorHex,
     string Description)
 {
-    public string PriceDisplay => PriceUsd <= 0 ? "FREE" : $"${PriceUsd:N0}";
+    public string PriceDisplay => PriceUsd <= 0 ? "FREE" : FormatCompactUsd(PriceUsd);
+
+    public static string FormatCompactUsd(double value)
+    {
+        if (double.IsNaN(value) || double.IsInfinity(value)) return "$∞";
+        double abs = Math.Abs(value);
+        if (abs < 1_000_000_000_000_000.0) return $"${value:N0}";
+        string[] suffixes = ["Q", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd"];
+        double scaled = abs / 1e15;
+        int idx = 0;
+        while (scaled >= 1000.0 && idx < suffixes.Length - 1)
+        {
+            scaled /= 1000.0;
+            idx++;
+        }
+        string sign = value < 0 ? "-" : "";
+        return $"{sign}${scaled:0.##}{suffixes[idx]}";
+    }
 }
 
 public sealed record FriendProfileEntry(
@@ -474,7 +523,12 @@ public sealed record UserProfileState(
     double? BankPrincipalUsd = null,
     List<CaseRolledItem>? AllTimeBestPulls = null,
     List<CollectionBookEntry>? CollectionBookEntries = null,
-    List<CaseRolledItem>? Last30CasePulls = null)
+    List<CaseRolledItem>? Last30CasePulls = null,
+    int HiLoMaxStreakBonus = 0,
+    int MonumentFortuneLevel = 0,
+    int MonumentAnomalyLevel = 0,
+    int MonumentMidasLevel = 0,
+    int MonumentEternityLevel = 0)
 {
     public static UserProfileState Default() => new(
         "Exile",

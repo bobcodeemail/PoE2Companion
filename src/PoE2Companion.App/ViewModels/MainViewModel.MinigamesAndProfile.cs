@@ -1318,11 +1318,11 @@ public sealed partial class MainViewModel
     partial void OnSelectedLeaderboardSortChanged(string value) => RefreshFriendsLeaderboard();
 
     public double GetTotalLuckMultiplier() =>
-        Math.Round((GetActiveLuckMultiplier() + _rpgUpgrades.PermanentLuckBonus + CollectionBookLuckBonus) * GetLiveEventMultiplier("Luck"), 2);
+        Math.Round((GetActiveLuckMultiplier() + _rpgUpgrades.PermanentLuckBonus + CollectionBookLuckBonus + MonumentLuckBonus) * GetLiveEventMultiplier("Luck"), 2);
 
     public double GetTitleVariantOddsMultiplier()
     {
-        double bonus = 0.0;
+        double bonus = MonumentVariantOddsBonus;
         foreach (var tid in _ownedTitleIds)
             bonus += CaseSimulatorService.GetTitleVariantOddsBonus(tid);
         return Math.Round((1.0 + bonus) * GetLiveEventMultiplier("Variant Chance"), 2);
@@ -1332,10 +1332,10 @@ public sealed partial class MainViewModel
         baseCost <= 0 ? 0 : Math.Round(baseCost * _rpgUpgrades.CaseCostMultiplier * Math.Pow(1.3, _rpgUpgrades.AscensionLevel), 2);
 
     public double GetEffectiveSellValue(double baseVal) =>
-        Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier * (1.0 + _rpgUpgrades.AscensionLevel * 0.10) * GetLiveEventMultiplier("Sell Value"), 2);
+        Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier * MonumentSellMultiplier * (1.0 + _rpgUpgrades.AscensionLevel * 0.10) * GetLiveEventMultiplier("Sell Value"), 2);
 
     public double GetMinigamePayoutMultiplier() =>
-        _rpgUpgrades.MinigamePayoutMultiplier * GetLiveEventMultiplier("Minigame Luck");
+        _rpgUpgrades.MinigamePayoutMultiplier * MonumentMinigameMultiplier * GetLiveEventMultiplier("Minigame Luck");
 
     private void InitializeProfileAndExtraMinigames(UserProfileState? savedProfile)
     {
@@ -1409,8 +1409,15 @@ public sealed partial class MainViewModel
 
         _bankBalanceUsd = Math.Max(0, prof.BankBalanceUsd);
         _bankPrincipalUsd = Math.Clamp(prof.BankPrincipalUsd ?? _bankBalanceUsd, 0, _bankBalanceUsd);
+        _hiLoMaxStreakBonus = Math.Max(0, prof.HiLoMaxStreakBonus);
+        _monumentFortuneLevel = Math.Max(0, prof.MonumentFortuneLevel);
+        _monumentAnomalyLevel = Math.Max(0, prof.MonumentAnomalyLevel);
+        _monumentMidasLevel = Math.Max(0, prof.MonumentMidasLevel);
+        _monumentEternityLevel = Math.Max(0, prof.MonumentEternityLevel);
         EnsureBankTimerStarted();
         RefreshBankUi();
+        RefreshMonumentUi();
+        RefreshHiLoStreakUpgradeUi();
 
         RefreshRpgUpgradesUi();
         RefreshTitleShop();
@@ -1436,7 +1443,12 @@ public sealed partial class MainViewModel
         Math.Round(_bankPrincipalUsd, 2),
         ProfileAllTimePulls.ToList(),
         _collectionBookRecords.Values.ToList(),
-        _recentCasePullHistory.OrderByDescending(i => i.RolledAtUtc).Take(30).ToList());
+        _recentCasePullHistory.OrderByDescending(i => i.RolledAtUtc).Take(30).ToList(),
+        _hiLoMaxStreakBonus,
+        _monumentFortuneLevel,
+        _monumentAnomalyLevel,
+        _monumentMidasLevel,
+        _monumentEternityLevel);
 
     private void EnsureBankTimerStarted()
     {
@@ -1456,12 +1468,13 @@ public sealed partial class MainViewModel
             if (_bankSecondsRemaining <= 0)
             {
                 _bankSecondsRemaining = 180;
-                double rate = _rpgUpgrades.BankInterestRatePercent / 100.0;
+                double effectiveBankRatePercent = _rpgUpgrades.BankInterestRatePercent + MonumentBankRateBonus;
+                double rate = effectiveBankRatePercent / 100.0;
                 double earned = Math.Round(_bankBalanceUsd * rate, 2);
                 if (earned > 0)
                 {
                     _bankBalanceUsd = Math.Round(_bankBalanceUsd + earned, 2);
-                    BankStatusText = $"🏦 Interest paid! +${earned:N2} ({_rpgUpgrades.BankInterestRatePercent:0}% rate) → Bank: ${_bankBalanceUsd:N2}";
+                    BankStatusText = $"🏦 Interest paid! +${earned:N2} ({effectiveBankRatePercent:0.#}% rate) → Bank: ${_bankBalanceUsd:N2}";
                     SaveCaseSimState();
                 }
             }
@@ -1474,8 +1487,10 @@ public sealed partial class MainViewModel
     {
         BankBalanceDisplay = $"${_bankBalanceUsd:N2}";
         BankWithdrawableDisplay = $"Available interest: ${Math.Max(0, _bankBalanceUsd - _bankPrincipalUsd):N2}";
-        BankCapDisplay = $"Max Deposit: ${_rpgUpgrades.MaxBankDepositUsd:N0}";
-        BankInterestRateDisplay = $"Rate: {_rpgUpgrades.BankInterestRatePercent:0}% / 3 min";
+        double effectiveBankCap = Math.Round(_rpgUpgrades.MaxBankDepositUsd * MonumentBankCapMultiplier, 0);
+        double effectiveBankRate = _rpgUpgrades.BankInterestRatePercent + MonumentBankRateBonus;
+        BankCapDisplay = $"Max Deposit: {ProfileTitleDefinition.FormatCompactUsd(effectiveBankCap)}";
+        BankInterestRateDisplay = $"Rate: {effectiveBankRate:0.#}% / 3 min";
         int mins = _bankSecondsRemaining / 60;
         int secs = _bankSecondsRemaining % 60;
         BankCountdownDisplay = _bankBalanceUsd > 0.001
@@ -1486,7 +1501,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void DepositBank(string? preset)
     {
-        double maxCap = _rpgUpgrades.MaxBankDepositUsd;
+        double maxCap = Math.Round(_rpgUpgrades.MaxBankDepositUsd * MonumentBankCapMultiplier, 0);
         double headroom = Math.Max(0, Math.Round(maxCap - _bankPrincipalUsd, 2));
         if (headroom < 1.0)
         {
