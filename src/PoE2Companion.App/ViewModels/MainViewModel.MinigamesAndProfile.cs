@@ -134,6 +134,46 @@ public sealed record ProfileTitleItemVm(
     public string Title => Def.Title;
     public string ColorHex => Def.ColorHex;
     public string Description => Def.Description;
+    public int TierRank
+    {
+        get
+        {
+            if (Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase)
+                && int.TryParse(Id.AsSpan(4), out int ascension))
+            {
+                return ascension switch
+                {
+                    >= 18 => 6,
+                    >= 15 => 5,
+                    >= 11 => 4,
+                    >= 7 => 3,
+                    >= 4 => 2,
+                    _ => 1
+                };
+            }
+
+            return Def.PriceUsd switch
+            {
+                <= 0 => 0,
+                < 50_000 => 1,
+                < 1_500_000 => 2,
+                < 7_500_000 => 3,
+                < 100_000_000_000 => 4,
+                < 1_000_000_000_000 => 5,
+                _ => 6
+            };
+        }
+    }
+    public string TierLabel => TierRank switch
+    {
+        0 => "STARTER",
+        1 => "RARE",
+        2 => "EPIC",
+        3 => "LEGENDARY",
+        4 => "MYTHIC",
+        5 => "TRANSCENDENT",
+        _ => "APEX"
+    };
     public string PriceDisplay => IsOwned ? (IsEquipped ? "EQUIPPED" : "OWNED") : Def.PriceDisplay;
 }
 
