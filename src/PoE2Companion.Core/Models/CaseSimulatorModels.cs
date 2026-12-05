@@ -195,7 +195,8 @@ public sealed record CaseRolledItem(
     DateTimeOffset RolledAtUtc,
     string? ImageUrl = null,
     CaseItemVariant Variant = CaseItemVariant.Normal,
-    IReadOnlyList<CaseItemVariant>? ExtraVariants = null)
+    IReadOnlyList<CaseItemVariant>? ExtraVariants = null,
+    int ModifierForgeAttempts = 0)
 {
     public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
 

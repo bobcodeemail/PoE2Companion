@@ -978,7 +978,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void ToggleUpgraderItemSelection(UpgraderCardVm? card)
     {
-        if (card is null || IsUpgraderRolling) return;
+        if (card is null || IsUpgraderRolling || IsModifierCaseItemLocked(card.Item)) return;
         if (card.IsSelected)
         {
             card.IsSelected = false;
@@ -1104,9 +1104,9 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void RollItemUpgrade()
     {
-        if (IsUpgraderRolling || IsCaseSpinning || _selectedUpgraderItems.Count == 0) return;
+        if (IsUpgraderRolling || IsCaseSpinning || IsModifierCaseSpinning || _selectedUpgraderItems.Count == 0) return;
 
-        var staked = _selectedUpgraderItems.Where(i => CaseInventory.Contains(i)).ToList();
+        var staked = _selectedUpgraderItems.Where(i => CaseInventory.Contains(i) && !IsModifierCaseItemLocked(i)).ToList();
         if (staked.Count == 0) return;
 
         var (mult, effectiveChance, _) = ComputeEffectiveUpgraderOdds();
@@ -1634,6 +1634,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void PerformAscensionReset()
     {
+        if (IsModifierCaseSpinning) return;
         if (!_rpgUpgrades.CanAscend)
         {
             RpgUpgradeStatusText = "Max all 5 RPG upgrades to Level 5 before Ascending!";
@@ -1658,7 +1659,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private async Task AscendWithInventoryCoinflipAsync()
     {
-        if (!_rpgUpgrades.CanAscend || AscensionModalFlipping || AscensionModalDone)
+        if (!_rpgUpgrades.CanAscend || AscensionModalFlipping || AscensionModalDone || IsModifierCaseSpinning)
             return;
 
         AscensionModalFlipping = true;
@@ -1686,7 +1687,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void AscendResetAll()
     {
-        if (!_rpgUpgrades.CanAscend || AscensionModalFlipping || AscensionModalDone)
+        if (!_rpgUpgrades.CanAscend || AscensionModalFlipping || AscensionModalDone || IsModifierCaseSpinning)
             return;
 
         ExecuteAscension(keepInventory: false);
@@ -1707,6 +1708,7 @@ public sealed partial class MainViewModel
 
     private void ExecuteAscension(bool keepInventory)
     {
+        if (IsModifierCaseSpinning) return;
         int nextAsc = _rpgUpgrades.AscensionLevel + 1;
         _rpgUpgrades = new RpgUpgradeState(0, 0, 0, 0, 0, nextAsc);
         var ascTitle = CaseSimulatorService.GetAscensionTitle(nextAsc);

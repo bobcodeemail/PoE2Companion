@@ -36,9 +36,9 @@ public sealed class CaseSimulatorService
         ("☠ DESECRATED", "10.0×", "0.12%", "#A3E635"),
         ("✨ ENLIGHTENED", "12.0×", "0.07%", "#FDE68A"),
         ("🌀 VOID", "20.0×", "0.04%", "#A78BFA"),
+        ("⚡ METABREAK", "18.0×", "0.04%", "#FF1E56"),
         ("🌑 DARK", "30.0×", "0.025%", "#64748B"),
         ("▧ GLITCH", "50.0×", "0.012%", "#00F5D4"),
-        ("⚡ METABREAK", "18.0×", "0.04%", "#FF1E56"),
         ("👑 OMNIPOTENT", "100×", "0.0005%", "#FFF1A8")
     ];
 
@@ -271,6 +271,21 @@ public sealed class CaseSimulatorService
             if (r < acc) return variant;
         }
         return CaseItemVariant.Normal;
+    }
+
+    public CaseItemVariant RollModifierVariant(Random rng, IReadOnlyCollection<CaseItemVariant> alreadyApplied)
+    {
+        var available = VariantProbabilities.Where(x => !alreadyApplied.Contains(x.Variant)).ToArray();
+        double total = available.Sum(x => x.Probability);
+        if (total <= 0) return CaseItemVariant.Normal;
+
+        double roll = rng.NextDouble() * total;
+        foreach (var (variant, probability) in available)
+        {
+            roll -= probability;
+            if (roll < 0) return variant;
+        }
+        return available[^1].Variant;
     }
 
     private static readonly (CaseItemVariant Variant, double Probability)[] VariantProbabilities =

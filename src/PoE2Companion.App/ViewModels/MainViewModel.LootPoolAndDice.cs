@@ -48,6 +48,21 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _lootPoolHeadline = "Select up to 25 items from your Inventory to enter the Jackpot Loot Pool! Fake players fill the pool — win the entire pool if the reel lands on YOU!";
     [ObservableProperty] private string _lootPoolHeadlineColorHex = "#38BDF8";
     [ObservableProperty] private string _lootPoolPotSummary = "Total Pool Value: $0.00 · Your Win Chance: 0.0%";
+    [ObservableProperty] private string _selectedLootPoolDifficulty = "Standard";
+    [ObservableProperty] private string _lootPoolDifficultySummary = "Rivals choose from the more expensive half of cases.";
+
+    public IReadOnlyList<string> LootPoolDifficultyOptions { get; } = ["Easy", "Standard", "Hard", "Nightmare"];
+
+    partial void OnSelectedLootPoolDifficultyChanged(string value)
+    {
+        LootPoolDifficultySummary = value switch
+        {
+            "Easy" => "Rivals choose from the cheaper half of cases.",
+            "Hard" => "Rivals choose from the top quarter of case prices.",
+            "Nightmare" => "Rivals choose from the top 10% of case prices with boosted luck.",
+            _ => "Rivals choose from the more expensive half of cases."
+        };
+    }
 
     public ObservableCollection<LootPoolSelectableItemVm> LootPoolSelectableItems { get; } = [];
     public ObservableCollection<LootPoolParticipantVm> LootPoolParticipants { get; } = [];
@@ -91,7 +106,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void ToggleLootPoolItem(LootPoolSelectableItemVm? vm)
     {
-        if (vm is null || IsLootPoolSpinning) return;
+        if (vm is null || IsLootPoolSpinning || IsModifierCaseItemLocked(vm.Item)) return;
         if (!vm.IsSelected && LootPoolSelectableItems.Count(x => x.IsSelected) >= 25)
         {
             LootPoolHeadline = "Maximum of 25 items can be submitted to the Loot Pool!";
@@ -105,7 +120,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void AutoSelectLootPoolItems()
     {
-        if (IsLootPoolSpinning) return;
+        if (IsLootPoolSpinning || IsModifierCaseSpinning) return;
         int added = 0;
         foreach (var vm in LootPoolSelectableItems)
         {
@@ -122,7 +137,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void ClearLootPoolSelection()
     {
-        if (IsLootPoolSpinning) return;
+        if (IsLootPoolSpinning || IsModifierCaseSpinning) return;
         foreach (var vm in LootPoolSelectableItems)
             vm.IsSelected = false;
         UpdateLootPoolSelectionSummary();
@@ -131,9 +146,10 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void StartLootPoolSpin()
     {
-        if (IsLootPoolSpinning) return;
+        if (IsLootPoolSpinning || IsModifierCaseSpinning) return;
 
-        var selectedVms = LootPoolSelectableItems.Where(x => x.IsSelected).Take(25).ToList();
+        if (IsModifierCaseSpinning) return;
+        var selectedVms = LootPoolSelectableItems.Where(x => x.IsSelected && !IsModifierCaseItemLocked(x.Item)).Take(25).ToList();
         if (selectedVms.Count == 0)
         {
             LootPoolHeadline = "Select at least 1 item from your inventory (up to 25) to enter the Loot Pool!";
@@ -144,7 +160,7 @@ public sealed partial class MainViewModel
         var userItems = new List<CaseRolledItem>();
         foreach (var vm in selectedVms)
         {
-            if (CaseInventory.Remove(vm.Item))
+            if (!IsModifierCaseItemLocked(vm.Item) && CaseInventory.Remove(vm.Item))
                 userItems.Add(vm.Item);
         }
         if (userItems.Count == 0)
@@ -164,23 +180,47 @@ public sealed partial class MainViewModel
         };
 
         int rivalCount = _caseRng.Next(3, 5);
-        var shuffledRivals = FakePoolPlayers.OrderBy(_ => _caseRng.Next()).Take(rivalCount).ToList();
+        var shuffledRivals = FakePoolPlayers.ToArray();
+        for (int i = shuffledRivals.Length - 1; i > 0; i--)
+        {
+            int swap = _caseRng.Next(i + 1);
+            (shuffledRivals[i], shuffledRivals[swap]) = (shuffledRivals[swap], shuffledRivals[i]);
+        }
+
+        // Filter and sort cases once per spin. Reusing this pool avoids allocating
+        // a new case list for every one of up to 24 rival item rolls.
+        var pricedCases = AvailableCases.Where(c => c.OpenCostUsd > 0).OrderBy(c => c.OpenCostUsd).ToArray();
+        int startCaseIndex = SelectedLootPoolDifficulty switch
+        {
+            "Easy" => 0,
+            "Hard" => (int)Math.Floor(pricedCases.Length * 0.75),
+            "Nightmare" => (int)Math.Floor(pricedCases.Length * 0.90),
+            _ => pricedCases.Length / 2
+        };
+        var rivalCasePool = pricedCases.Skip(Math.Min(startCaseIndex, Math.Max(0, pricedCases.Length - 1))).ToArray();
+        if (rivalCasePool.Length == 0) rivalCasePool = AvailableCases.Take(1).ToArray();
+        double rivalLuck = SelectedLootPoolDifficulty switch
+        {
+            "Hard" => 1.25,
+            "Nightmare" => 1.5,
+            "Standard" => 1.15,
+            _ => 1.0
+        };
+
         int remainingSlots = Math.Max(rivalCount, 25 - userItems.Count);
 
-        for (int r = 0; r < shuffledRivals.Count; r++)
+        for (int r = 0; r < shuffledRivals.Length && r < rivalCount; r++)
         {
-            int slotsForThisRival = r == shuffledRivals.Count - 1
+            int slotsForThisRival = r == rivalCount - 1
                 ? Math.Max(1, remainingSlots)
-                : Math.Max(1, _caseRng.Next(1, Math.Max(2, remainingSlots - (shuffledRivals.Count - r - 1))));
+                : Math.Max(1, _caseRng.Next(1, Math.Max(2, remainingSlots - (rivalCount - r - 1))));
             remainingSlots = Math.Max(0, remainingSlots - slotsForThisRival);
 
-            var rivalItems = new List<CaseRolledItem>();
+            var rivalItems = new List<CaseRolledItem>(slotsForThisRival);
             for (int k = 0; k < slotsForThisRival; k++)
             {
-                // Pick a random case whose scale matches or exceeds the user's stake so rival inventories feel authentic
-                var poolCases = AvailableCases.Where(c => c.OpenCostUsd > 0).ToList();
-                var chosenCase = poolCases.Count > 0 ? poolCases[_caseRng.Next(poolCases.Count)] : AvailableCases[0];
-                var rolled = _caseSimService.RollSingleItem(chosenCase, _caseRng, luckMultiplier: 1.15);
+                var chosenCase = rivalCasePool[_caseRng.Next(rivalCasePool.Length)];
+                var rolled = _caseSimService.RollSingleItem(chosenCase, _caseRng, luckMultiplier: rivalLuck);
                 rivalItems.Add(rolled);
                 _lootPoolAllItems.Add(rolled);
             }
@@ -292,7 +332,7 @@ public sealed partial class MainViewModel
 
             if (_lootPoolUserWon)
             {
-                foreach (var item in _lootPoolAllItems)
+            foreach (var item in _lootPoolAllItems)
                     CaseInventory.Insert(0, item);
                 while (CaseInventory.Count > MaxStoredInventoryItems)
                     CaseInventory.RemoveAt(CaseInventory.Count - 1);

@@ -334,7 +334,8 @@ public partial class MainWindow : Window
         bool isSakura = weather.Contains("Sakura", StringComparison.OrdinalIgnoreCase);
         bool isEmbers = weather.Contains("Embers", StringComparison.OrdinalIgnoreCase);
 
-        int count = isRain ? 115 : (isChristmas ? 95 : 78);
+        // Keep ambient weather decorative without building a large per-particle WPF visual tree.
+        int count = isRain ? 80 : (isChristmas ? 66 : 54);
         Color[] xmasColors = [Color.FromRgb(239, 68, 68), Color.FromRgb(34, 197, 94), Color.FromRgb(250, 204, 21), Color.FromRgb(255, 255, 255)];
         Color[] sakuraColors = [Color.FromRgb(251, 182, 206), Color.FromRgb(244, 114, 182), Color.FromRgb(254, 205, 211), Color.FromRgb(255, 228, 236)];
         Color[] emberColors = [Color.FromRgb(255, 215, 0), Color.FromRgb(255, 140, 0), Color.FromRgb(255, 80, 20), Color.FromRgb(254, 240, 138)];

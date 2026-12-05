@@ -352,11 +352,14 @@ public sealed partial class MainViewModel
         IsHiLoViewActive = viewName.Equals("HiLo", StringComparison.OrdinalIgnoreCase);
         IsSingularityViewActive = viewName.Equals("Singularity", StringComparison.OrdinalIgnoreCase);
         IsLootPoolViewActive = viewName.Equals("LootPool", StringComparison.OrdinalIgnoreCase);
+        IsModifierCaseViewActive = viewName.Equals("ModifierCase", StringComparison.OrdinalIgnoreCase);
         IsDiceViewActive = viewName.Equals("Dice", StringComparison.OrdinalIgnoreCase);
         IsPlinkoViewActive = viewName.Equals("Plinko", StringComparison.OrdinalIgnoreCase);
         if (IsCryptoViewActive) EnsureCryptoMarketInitialized();
         if (IsScratchViewActive) EnsureScratchBoardInitialized();
         if (IsLootPoolViewActive) RefreshLootPoolSelectableInventory();
+        if (IsModifierCaseViewActive) RefreshModifierCaseItems();
+        else if (!IsModifierCaseSpinning) ModifierCaseAvailableItems.Clear();
         IsBlackjackViewActive = viewName.Equals("Blackjack", StringComparison.OrdinalIgnoreCase);
         IsSlotsViewActive = viewName.Equals("Slots", StringComparison.OrdinalIgnoreCase);
         IsUpgraderViewActive = viewName.Equals("Upgrader", StringComparison.OrdinalIgnoreCase);
@@ -808,7 +811,7 @@ public sealed partial class MainViewModel
 
         double elapsed = _caseSpinStopwatch.Elapsed.TotalSeconds;
         double stride = CaseCardWidth + CaseCardGap;
-        if (elapsed - _lastCaseShimmerUpdate >= 1.0 / 30.0)
+        if (elapsed - _lastCaseShimmerUpdate >= 1.0 / 24.0)
         {
             _lastCaseShimmerUpdate = elapsed;
             VariantShimmerOpacity = 0.28 + 0.52 * Math.Abs(Math.Sin(elapsed * 7.2));
@@ -1005,7 +1008,12 @@ public sealed partial class MainViewModel
 
         CaseInventory.Insert(0, rolled);
         while (CaseInventory.Count > MaxStoredInventoryItems)
-            CaseInventory.RemoveAt(CaseInventory.Count - 1);
+        {
+            int removable = CaseInventory.Count - 1;
+            while (removable >= 0 && IsModifierCaseItemLocked(CaseInventory[removable])) removable--;
+            if (removable < 0) break;
+            CaseInventory.RemoveAt(removable);
+        }
 
         var lifetimePulls = ProfileAllTimePulls
             .Append(rolled)
@@ -1034,7 +1042,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void SellCaseItem(CaseRolledItem? item)
     {
-        if (item is null || IsCaseSpinning)
+        if (item is null || IsCaseSpinning || IsModifierCaseItemLocked(item))
             return;
 
         if (!CaseInventory.Remove(item))
@@ -1074,7 +1082,7 @@ public sealed partial class MainViewModel
         if (IsCaseSpinning || _lastSpinItems.Count == 0)
             return;
 
-        var toSell = _lastSpinItems.Where(i => CaseInventory.Contains(i)).ToList();
+        var toSell = _lastSpinItems.Where(i => CaseInventory.Contains(i) && !IsModifierCaseItemLocked(i)).ToList();
         if (toSell.Count == 0)
         {
             RefreshLastSpinSellState();
@@ -1119,7 +1127,7 @@ public sealed partial class MainViewModel
             int removed = 0;
             foreach (var item in _lastSpinItems.ToList())
             {
-                if (CaseInventory.Remove(item))
+                if (!IsModifierCaseItemLocked(item) && CaseInventory.Remove(item))
                     removed++;
             }
             _lastSpinItems.Clear();
@@ -1158,7 +1166,7 @@ public sealed partial class MainViewModel
             return;
 
         var toSell = CaseInventory
-            .Where(i => i.Item.Rarity is CaseItemRarity.MilSpec or CaseItemRarity.Restricted)
+            .Where(i => !IsModifierCaseItemLocked(i) && (i.Item.Rarity is CaseItemRarity.MilSpec or CaseItemRarity.Restricted))
             .ToList();
 
         if (toSell.Count == 0)
@@ -1188,9 +1196,13 @@ public sealed partial class MainViewModel
         if (IsCaseSpinning || CaseInventory.Count == 0)
             return;
 
-        double gained = CaseInventory.Sum(i => GetEffectiveSellValue(i.ValueUsd));
-        int count = CaseInventory.Count;
-        CaseInventory.Clear();
+        var toSell = CaseInventory.Where(i => !IsModifierCaseItemLocked(i)).ToList();
+        double gained = toSell.Sum(i => GetEffectiveSellValue(i.ValueUsd));
+        int count = toSell.Count;
+        foreach (var item in toSell)
+            CaseInventory.Remove(item);
+
+        if (count == 0) return;
 
         _walletBalanceUsd = Math.Round(_walletBalanceUsd + gained, 2);
         _caseSoldProceedsUsd = Math.Round(_caseSoldProceedsUsd + gained, 2);

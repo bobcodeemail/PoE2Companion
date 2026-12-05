@@ -2501,6 +2501,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         StopCrashRenderLoop();
         StopSingularityRenderLoop();
         StopLootPoolRenderLoop();
+        StopModifierCaseSpin();
         StopDiceRenderLoop();
         StopPlinkoRenderLoop();
         StopUpgraderRenderLoop();
