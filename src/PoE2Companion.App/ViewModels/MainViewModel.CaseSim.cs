@@ -271,6 +271,10 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _stopAutoSpinOnHypeZoom = true;
     [ObservableProperty] private bool _isMultiColumnReels;
     private bool _hypeZoomActiveThisSpin;
+    // True while a reveal pop-up (Continue / Sell) is on screen and auto-spin must wait for the player.
+    private bool _autoSpinPausedForPopup;
+    public ObservableCollection<CaseReelTrackVm> CaseReelTracksLeft { get; } = [];
+    public ObservableCollection<CaseReelTrackVm> CaseReelTracksRight { get; } = [];
     partial void OnStopAutoSpinOnHypeZoomChanged(bool value) => SaveCaseSimState();
     [ObservableProperty] private bool _caseShowPopups = true;
     [ObservableProperty] private bool _caseAutoSell;
@@ -423,6 +427,23 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void SelectMinigameView(string? viewName)
     {
+        try
+        {
+            SelectMinigameViewCore(viewName);
+        }
+        catch (Exception ex)
+        {
+            // Never let one broken minigame take the whole app down; the details land in crash.log.
+            PoE2Companion.App.Services.CrashLog.Write($"SelectMinigameView('{viewName}')", ex);
+            if (!string.Equals(viewName, "CaseSim", StringComparison.OrdinalIgnoreCase))
+            {
+                try { SelectMinigameViewCore("CaseSim"); } catch { }
+            }
+        }
+    }
+
+    private void SelectMinigameViewCore(string? viewName)
+    {
         if (string.IsNullOrWhiteSpace(viewName)) return;
         SelectedMinigameView = viewName;
         IsCaseSimViewActive = viewName.Equals("CaseSim", StringComparison.OrdinalIgnoreCase);
@@ -456,6 +477,8 @@ public sealed partial class MainViewModel
         IsMuseumViewActive = viewName.Equals("Museum", StringComparison.OrdinalIgnoreCase);
         IsOverUnderViewActive = viewName.Equals("OverUnder", StringComparison.OrdinalIgnoreCase);
         IsMysteryBoxViewActive = viewName.Equals("MysteryBox", StringComparison.OrdinalIgnoreCase);
+        IsSinkHallViewActive = viewName.Equals("SinkHall", StringComparison.OrdinalIgnoreCase);
+        if (IsSinkHallViewActive) RefreshSinkHallUi();
         if (IsCollectionBookViewActive) RefreshCollectionBookItems();
         if (IsMarketViewActive) EnsureMarketInitialized();
         if (IsDiamondMarketViewActive) EnsureDiamondMarketInitialized();
@@ -590,6 +613,7 @@ public sealed partial class MainViewModel
             CaseReelTracks.Clear();
             CaseReelTracks.Add(track);
             RecalculateTrackScale();
+            RebuildReelColumnCollections();
         }
 
         SaveCaseSimState();
@@ -650,6 +674,7 @@ public sealed partial class MainViewModel
     {
         int count = Math.Max(1, CaseReelTracks.Count);
         CaseReelColumns = count >= 6 ? 2 : 1;
+        IsMultiColumnReels = CaseReelColumns == 2;
         int rows = CaseReelColumns == 2 ? (int)Math.Ceiling(count / 2.0) : count;
         double availableHeight = Math.Max(260.0, CaseWindowHeight - 365.0);
         double headerAndMargin = rows >= 4 ? 22.0 : 27.0;
@@ -665,6 +690,28 @@ public sealed partial class MainViewModel
         CaseCardWidth = Math.Round(cardW, 1);
         CaseCardImageHeight = Math.Round(imgH, 1);
         CaseCardTopOffset = Math.Round(topOff, 1);
+    }
+
+    /// <summary>
+    /// Splits the live reel tracks into a left box and a right box (5 + 5 for a 10x spin).
+    /// Collections are only touched when their contents actually change so recycled tracks keep their visuals.
+    /// </summary>
+    private void RebuildReelColumnCollections()
+    {
+        int total = CaseReelTracks.Count;
+        int leftCount = CaseReelColumns == 2 ? (int)Math.Ceiling(total / 2.0) : total;
+        SyncTrackCollection(CaseReelTracksLeft, CaseReelTracks.Take(leftCount).ToList());
+        SyncTrackCollection(CaseReelTracksRight, CaseReelTracks.Skip(leftCount).ToList());
+    }
+
+    private static void SyncTrackCollection(ObservableCollection<CaseReelTrackVm> target, IReadOnlyList<CaseReelTrackVm> desired)
+    {
+        bool same = target.Count == desired.Count;
+        for (int i = 0; same && i < desired.Count; i++)
+            same = ReferenceEquals(target[i], desired[i]);
+        if (same) return;
+        target.Clear();
+        foreach (var t in desired) target.Add(t);
     }
 
     private void RebuildSelectedCaseContents(CaseDefinition caseDef)
@@ -695,6 +742,7 @@ public sealed partial class MainViewModel
 
     public void StopAutoSpin()
     {
+        _autoSpinPausedForPopup = false;
         if (IsAutoSpinActive)
         {
             IsAutoSpinActive = false;
@@ -712,10 +760,20 @@ public sealed partial class MainViewModel
             return;
         }
 
+        _autoSpinPausedForPopup = false;
         IsAutoSpinActive = true;
         AutoSpinButtonLabel = "Stop Auto Spin ■";
         if (!IsCaseSpinning)
             StartMultiTrackSpin(Math.Clamp(SelectedSpinCount, 1, 10));
+    }
+
+    /// <summary>Called by the window when the reveal pop-up is closed via Continue, Sell or a backdrop click.</summary>
+    public void NotifyRevealPopupClosed()
+    {
+        if (!_autoSpinPausedForPopup) return;
+        _autoSpinPausedForPopup = false;
+        if (IsAutoSpinActive && !IsCaseSpinning && !IsJackpotEventOpen && !IsOmniverseVaultEventOpen)
+            ScheduleNextAutoSpin(false);
     }
 
     private void ScheduleNextAutoSpin(bool showedPopup)
@@ -892,7 +950,7 @@ public sealed partial class MainViewModel
         IsMultiColumnReels = CaseReelColumns == 2;
         int rows = CaseReelColumns == 2 ? (int)Math.Ceiling(trackCount / 2.0) : trackCount;
         double effectiveHalfWidth = CaseReelColumns == 2
-            ? Math.Max(140.0, (CaseReelViewportHalfWidth / 2.0) - 14.0)
+            ? Math.Max(140.0, (CaseReelViewportHalfWidth / 2.0) - 24.0)
             : Math.Max(180.0, CaseReelViewportHalfWidth - 10.0);
 
         double availableHeight = Math.Max(260.0, CaseWindowHeight - 355.0);
@@ -993,6 +1051,7 @@ public sealed partial class MainViewModel
             }
         }
 
+        RebuildReelColumnCollections();
         _caseAudio.PlayUnlock();
         IsCaseSpinning = true;
         CaseLastPullHeadline = trackCount > 1
@@ -1063,7 +1122,7 @@ public sealed partial class MainViewModel
                 if (!_hypeZoomActiveThisSpin)
                 {
                     _hypeZoomActiveThisSpin = true;
-                    if (StopAutoSpinOnHypeZoom && IsAutoSpinActive)
+                    if (StopAutoSpinOnHypeZoom && IsAutoSpinActive && !CaseShowPopups)
                         StopAutoSpin();
                 }
             }
@@ -1119,7 +1178,9 @@ public sealed partial class MainViewModel
         {
             StopCaseSpinRenderLoop();
             IsCaseSpinning = false;
-            // Intentionally keep ReelHypeDimOpacity & ReelHypeZoomScale active if _hypeZoomActiveThisSpin so the rare hit breathes until next spin!
+            // The suspense zoom + darken ends as soon as the spin finishes (the reveal pop-up appears at the same moment).
+            ReelHypeDimOpacity = 0.0;
+            ReelHypeZoomScale = 1.0;
 
             _lastSpinItems.Clear();
             _lastSpinItems.AddRange(_currentSpinWinners);
@@ -1127,8 +1188,6 @@ public sealed partial class MainViewModel
             bool hasGoldOrMetaBreak = _currentSpinWinners.Any(w =>
                 w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.IsMetaBreak);
             bool protectRareDrops = CaseShowPopups && hasGoldOrMetaBreak;
-            if (protectRareDrops && IsAutoSpinActive)
-                StopAutoSpin();
 
             if (CaseAutoSell && _lastSpinItems.Count > 0)
             {
@@ -1247,7 +1306,12 @@ public sealed partial class MainViewModel
             SaveCaseSimState();
 
             if (IsAutoSpinActive && !triggeredJackpotEvent)
-                ScheduleNextAutoSpin(showedPopup);
+            {
+                if (showedPopup)
+                    _autoSpinPausedForPopup = true; // resumes in NotifyRevealPopupClosed() after Continue / Sell
+                else
+                    ScheduleNextAutoSpin(false);
+            }
         }
     }
 

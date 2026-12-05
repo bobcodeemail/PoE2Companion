@@ -668,7 +668,10 @@ public partial class MainWindow : Window
     private async void PlayGoldCelebration(CaseRevealEventArgs args)
     {
         if (GoldCelebrationOverlay is null)
+        {
+            _vm.NotifyRevealPopupClosed();
             return;
+        }
 
         var item = args.Item;
         var primaryVar = item.PrimaryVariant;
@@ -1562,6 +1565,9 @@ public partial class MainWindow : Window
             MetaBreakShardLayer.Visibility = Visibility.Collapsed;
         }
         GoldCelebrationOverlay.Visibility = Visibility.Collapsed;
+
+        // Auto-spin waits for Continue / Sell on the pop-up; resume it now that the player has answered.
+        _vm.NotifyRevealPopupClosed();
     }
 
     private void CloseApp_Click(object sender, RoutedEventArgs e)

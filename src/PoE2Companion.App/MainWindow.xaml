@@ -3341,6 +3341,20 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
+                                        <Button Content="🏦 Sink Hall" Command="{Binding SelectMinigameViewCommand}" CommandParameter="SinkHall" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Five repeatable money sinks — permanent Luck, Sell Value, Payouts, Variant Odds and cheaper cases!">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSinkHallViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="#FACC15"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
                                         <Button Content="🎲 Over/Under" Command="{Binding SelectMinigameViewCommand}" CommandParameter="OverUnder" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Roll-Over Percentage Die (0–100) — win up to 18.8×!">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -3485,44 +3499,65 @@
                                 </Border.RenderTransform>
                                 <StackPanel SizeChanged="CaseReelViewport_SizeChanged">
                                     <Grid>
-                                        <ItemsControl ItemsSource="{Binding CaseReelTracks}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <UniformGrid Columns="{Binding CaseReelColumns}"/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Border Background="#090B12"
-                                                            BorderBrush="{Binding StatusColorHex}"
-                                                            BorderThickness="2"
-                                                            CornerRadius="8"
-                                                            Margin="10,6"
-                                                            Height="{Binding DataContext.CaseTrackHeight, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                            ClipToBounds="True">
-                                                        <Grid>
-                                                            <ctrl:CaseReelStripControl
-                                                                Cards="{Binding RawCards}"
-                                                                OffsetX="{Binding OffsetX}"
-                                                                CardWidth="{Binding DataContext.CaseCardWidth, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                CardHeight="{Binding DataContext.CaseCardHeight, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                IsSpinCompleted="{Binding IsSpinCompleted}"
-                                                                WinnerSummary="{Binding WinnerSummary}"
-                                                                WinnerValueText="{Binding WinnerValueText}"
-                                                                WinnerAccentHex="{Binding StatusColorHex}"/>
+                                        <Grid.Resources>
+                                            <!-- One reel track: gold center line (4px) + arrow caps, shared by the left and right boxes -->
+                                            <DataTemplate x:Key="CaseReelTrackTemplate">
+                                                <Border Background="#090B12"
+                                                        BorderBrush="{Binding StatusColorHex}"
+                                                        BorderThickness="2"
+                                                        CornerRadius="8"
+                                                        Margin="10,6"
+                                                        Height="{Binding DataContext.CaseTrackHeight, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        ClipToBounds="True">
+                                                    <Grid>
+                                                        <ctrl:CaseReelStripControl
+                                                            Cards="{Binding RawCards}"
+                                                            OffsetX="{Binding OffsetX}"
+                                                            CardWidth="{Binding DataContext.CaseCardWidth, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CardHeight="{Binding DataContext.CaseCardHeight, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            IsSpinCompleted="{Binding IsSpinCompleted}"
+                                                            WinnerSummary="{Binding WinnerSummary}"
+                                                            WinnerValueText="{Binding WinnerValueText}"
+                                                            WinnerAccentHex="{Binding StatusColorHex}"/>
 
-                                                            <Border Width="2.5" Background="#FFD700" HorizontalAlignment="Center" IsHitTestVisible="False"/>
-                                                            <Polygon Points="0,0 10,0 5,6" Fill="#FFD700" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"/>
-                                                            <Polygon Points="0,6 10,6 5,0" Fill="#FFD700" HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
-                                                        </Grid>
-                                                    </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <!-- Pronounced vertical separator between the two 5-stack columns on 10x / multi-column spins -->
-                                        <Border Width="3" HorizontalAlignment="Center" Margin="0,6" CornerRadius="2" IsHitTestVisible="False"
-                                                Background="#55FACC15"
+                                                        <Border Width="4" Background="#FFD700" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+                                                        <Polygon Points="0,0 13,0 6.5,8" Fill="#FFD700" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"/>
+                                                        <Polygon Points="0,8 13,8 6.5,0" Fill="#FFD700" HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </Grid.Resources>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- LEFT BOX (tracks 1-5 on a 10x spin). Spans the full width when there is only one column. -->
+                                        <Border Grid.Column="0" Background="#0D1019" BorderBrush="#FACC15" BorderThickness="3" CornerRadius="10" Padding="4">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Grid.ColumnSpan" Value="3"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsMultiColumnReels}" Value="True">
+                                                            <Setter Property="Grid.ColumnSpan" Value="1"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <ItemsControl ItemsSource="{Binding CaseReelTracksLeft}" ItemTemplate="{StaticResource CaseReelTrackTemplate}"/>
+                                        </Border>
+
+                                        <!-- THICK DIVIDER between the two boxes -->
+                                        <Border Grid.Column="1" Width="8" Margin="6,6" CornerRadius="4" IsHitTestVisible="False"
+                                                Background="#FACC15"
                                                 Visibility="{Binding IsMultiColumnReels, Converter={StaticResource BoolToVis}}"/>
+
+                                        <!-- RIGHT BOX (tracks 6-10 on a 10x spin) -->
+                                        <Border Grid.Column="2" Background="#0D1019" BorderBrush="#FACC15" BorderThickness="3" CornerRadius="10" Padding="4"
+                                                Visibility="{Binding IsMultiColumnReels, Converter={StaticResource BoolToVis}}">
+                                            <ItemsControl ItemsSource="{Binding CaseReelTracksRight}" ItemTemplate="{StaticResource CaseReelTrackTemplate}"/>
+                                        </Border>
                                     </Grid>
 
                                     <!-- Last Unboxed Result Banner with Real Skin Image -->
@@ -5670,6 +5705,51 @@
                                                             <TextBlock Text="{Binding Def.Name}" FontSize="13.5" FontWeight="Bold" Foreground="{Binding Def.AccentHex}" VerticalAlignment="Center"/>
                                                         </StackPanel>
                                                         <TextBlock Text="{Binding Def.Description}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ==================== VIEW 3AC2: SINK HALL (5 REPEATABLE MONEY SINKS) ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsSinkHallViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <Border DockPanel.Dock="Right" Background="#241B0A" BorderBrush="#FACC15" BorderThickness="1.5" CornerRadius="8" Padding="12,5" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding SinkHallProgressBadge}" FontSize="12" FontWeight="Bold" Foreground="#FACC15"/>
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="🏦 Sink Hall — Repeatable Permanent Upgrades" FontSize="16" FontWeight="Bold" Foreground="#FACC15"/>
+                                        <TextBlock Text="Five endless-feeling money sinks. Each level costs more than the last and the bonuses stack with everything else." FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding SinkHallStatusColorHex}" BorderThickness="1.2" CornerRadius="7" Padding="12,8" Margin="0,0,0,12">
+                                    <TextBlock Text="{Binding SinkHallStatusHeadline}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+
+                                <ItemsControl ItemsSource="{Binding SinkHallItems}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding Def.AccentHex}" BorderThickness="1.5" CornerRadius="9" Padding="13,11" Margin="0,0,0,10">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="{Binding ButtonLabel}"
+                                                            Command="{Binding DataContext.BuySinkUpgradeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            IsEnabled="{Binding CanBuy}"
+                                                            Style="{StaticResource PrimaryButton}" Padding="12,6" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                    <StackPanel>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding Def.Emoji}" FontSize="17" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding Def.Name}" FontSize="13.5" FontWeight="Bold" Foreground="{Binding Def.AccentHex}" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding LevelText}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Def.Description}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                        <TextBlock Text="{Binding EffectText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,2,0,0"/>
                                                     </StackPanel>
                                                 </DockPanel>
                                             </Border>

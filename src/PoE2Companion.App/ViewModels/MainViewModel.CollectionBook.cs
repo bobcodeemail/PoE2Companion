@@ -81,7 +81,7 @@ public sealed partial class MainViewModel
             _collectionBookRecords[key] = new CollectionBookEntry(key, item.ValueUsd, 1, now, now);
         }
         if (newlyDiscovered) UpdateCollectionBookRowProgress(key);
-        if (IsCollectionBookViewActive || SelectedMainTabIndex == 3) RefreshCollectionBookItems();
+        if (IsCollectionBookViewActive || SelectedMainTabIndex == CollectionBookTabIndex) RefreshCollectionBookItems();
     }
 
     private void RefreshCollectionBookItems()

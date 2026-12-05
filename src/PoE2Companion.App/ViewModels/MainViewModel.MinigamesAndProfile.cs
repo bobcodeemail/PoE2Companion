@@ -1343,24 +1343,24 @@ public sealed partial class MainViewModel
     partial void OnSelectedLeaderboardSortChanged(string value) => RefreshFriendsLeaderboard();
 
     public double GetTotalLuckMultiplier() =>
-        Math.Round((GetActiveLuckMultiplier() + _rpgUpgrades.PermanentLuckBonus + CollectionBookLuckBonus + MonumentLuckBonus + PhilanthropyLuckBonus) * GetLiveEventMultiplier("Luck"), 2);
+        Math.Round((GetActiveLuckMultiplier() + _rpgUpgrades.PermanentLuckBonus + CollectionBookLuckBonus + MonumentLuckBonus + PhilanthropyLuckBonus + SinkHallLuckBonus) * GetLiveEventMultiplier("Luck"), 2);
 
     public double GetTitleVariantOddsMultiplier()
     {
-        double bonus = MonumentVariantOddsBonus + PhilanthropyVariantBonus;
+        double bonus = MonumentVariantOddsBonus + PhilanthropyVariantBonus + SinkHallVariantBonus;
         foreach (var tid in _ownedTitleIds)
             bonus += CaseSimulatorService.GetTitleVariantOddsBonus(tid);
         return Math.Round((1.0 + bonus) * GetLiveEventMultiplier("Variant Chance"), 2);
     }
 
     public double GetEffectiveCaseCost(double baseCost) =>
-        baseCost <= 0 ? 0 : Math.Round(baseCost * _rpgUpgrades.CaseCostMultiplier * Math.Pow(1.3, _rpgUpgrades.AscensionLevel), 2);
+        baseCost <= 0 ? 0 : Math.Round(baseCost * _rpgUpgrades.CaseCostMultiplier * SinkHallCaseCostMultiplier * Math.Pow(1.3, _rpgUpgrades.AscensionLevel), 2);
 
     public double GetEffectiveSellValue(double baseVal) =>
-        Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier * MonumentSellMultiplier * RefinerySellMultiplier * MuseumSellMultiplier * (1.0 + _rpgUpgrades.AscensionLevel * 0.10) * GetLiveEventMultiplier("Sell Value"), 2);
+        Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier * MonumentSellMultiplier * RefinerySellMultiplier * MuseumSellMultiplier * SinkHallSellMultiplier * (1.0 + _rpgUpgrades.AscensionLevel * 0.10) * GetLiveEventMultiplier("Sell Value"), 2);
 
     public double GetMinigamePayoutMultiplier() =>
-        _rpgUpgrades.MinigamePayoutMultiplier * MonumentMinigameMultiplier * RefineryMinigameMultiplier * MuseumMinigameMultiplier * GetLiveEventMultiplier("Minigame Luck");
+        _rpgUpgrades.MinigamePayoutMultiplier * MonumentMinigameMultiplier * RefineryMinigameMultiplier * MuseumMinigameMultiplier * SinkHallPayoutMultiplier * GetLiveEventMultiplier("Minigame Luck");
 
     private void InitializeProfileAndExtraMinigames(UserProfileState? savedProfile)
     {
@@ -1489,6 +1489,7 @@ public sealed partial class MainViewModel
         InitializeVentures(prof);
         InitializePhilanthropy(prof);
         InitializeEmblemsAndMuseum(prof);
+        InitializeSinkHall(prof);
         InitializeSocialInbox(prof);
         StopAutoSpinOnHypeZoom = prof.StopAutoSpinOnHypeZoom ?? true;
         RefreshHiLoStreakUpgradeUi();
@@ -1541,7 +1542,8 @@ public sealed partial class MainViewModel
         _ownedEmblemIds.ToList(),
         _ownedMuseumExhibits.ToList(),
         ExportProcessedSocialIds(),
-        StopAutoSpinOnHypeZoom);
+        StopAutoSpinOnHypeZoom,
+        ExportSinkHallLevels());
 
     private void EnsureBankTimerStarted()
     {
@@ -1726,7 +1728,7 @@ public sealed partial class MainViewModel
         RpgUpgradeItems.Add(new RpgUpgradeItemVm("venture_tycoon", "🚀 Venture Tycoon", "+12% Galactic Ventures cash dividends per level", _rpgUpgrades.VentureTycoonLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(11000, _rpgUpgrades.VentureTycoonLevel, asc), $"Current: +{_rpgUpgrades.VentureTycoonLevel * 12}% venture dividends", "#A855F7"));
 
         OnPropertyChanged(nameof(CollectionBookLuckBonus));
-        if (IsCollectionBookViewActive || SelectedMainTabIndex == 3) RefreshCollectionBookItems();
+        if (IsCollectionBookViewActive || SelectedMainTabIndex == CollectionBookTabIndex) RefreshCollectionBookItems();
         CanAscendNow = _rpgUpgrades.CanAscend;
         CanFreshStart = asc >= RpgUpgradeState.MaxAscensionLevel;
         FreshStartCycleBadge = $"Fresh Start Cycle #{_freshStartCount + 1} · Ascensions {asc} / {RpgUpgradeState.MaxAscensionLevel} · 💎 {_diamonds:N0} Diamonds";

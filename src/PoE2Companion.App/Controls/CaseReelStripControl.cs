@@ -152,6 +152,8 @@ public sealed class CaseReelStripControl : FrameworkElement
         if (viewW <= 2 || viewH <= 2) return;
 
         double cardW = Math.Max(40, CardWidth);
+        // Guard: a Rect with a negative size throws, which used to be possible while the control was still being laid out.
+        if (viewH < 40 || viewW < 60) return;
         double cardH = Math.Min(Math.Max(36, CardHeight), viewH - 4);
         double gap = Math.Max(2, CardGap);
         double stride = cardW + gap;
@@ -197,7 +199,7 @@ public sealed class CaseReelStripControl : FrameworkElement
             string valText = WinnerValueText;
             if (!string.IsNullOrWhiteSpace(summary))
             {
-                double pillW = Math.Min(viewW - 18, Math.Max(185, viewW * 0.58));
+                double pillW = Math.Max(40, Math.Min(viewW - 18, Math.Max(185, viewW * 0.58)));
                 double pillH = Math.Min(30, viewH * 0.34);
                 double pillX = (viewW - pillW) * 0.5;
                 double pillY = viewH - pillH - 4;

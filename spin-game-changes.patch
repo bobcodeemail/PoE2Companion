@@ -1,0 +1,755 @@
+diff --git a/src/PoE2Companion.App/App.xaml.cs b/src/PoE2Companion.App/App.xaml.cs
+index f590612..c1f055b 100644
+--- a/src/PoE2Companion.App/App.xaml.cs
++++ b/src/PoE2Companion.App/App.xaml.cs
+@@ -1,7 +1,31 @@
+ using System.Windows;
++using System.Windows.Threading;
++using PoE2Companion.App.Services;
+ 
+ namespace PoE2Companion.App;
+ 
+ public partial class App : Application
+ {
++    protected override void OnStartup(StartupEventArgs e)
++    {
++        DispatcherUnhandledException += OnDispatcherUnhandledException;
++        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
++            CrashLog.Write("AppDomain.UnhandledException", args.ExceptionObject as Exception);
++        TaskScheduler.UnobservedTaskException += (_, args) =>
++        {
++            CrashLog.Write("TaskScheduler.UnobservedTaskException", args.Exception);
++            args.SetObserved();
++        };
++        base.OnStartup(e);
++    }
++
++    private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
++    {
++        CrashLog.Write("DispatcherUnhandledException", e.Exception);
++        // Keep the app alive for UI-thread errors; the full stack trace is in %LocalAppData%\PoE2Companion\crash.log
++        e.Handled = true;
++        MessageBox.Show(
++            $"Something went wrong, but the app kept running.\n\n{e.Exception.GetType().Name}: {e.Exception.Message}\n\nDetails were saved to:\n{CrashLog.LogPath}",
++            "PoE2 Companion", MessageBoxButton.OK, MessageBoxImage.Warning);
++    }
+ }
+diff --git a/src/PoE2Companion.App/Controls/CaseReelStripControl.cs b/src/PoE2Companion.App/Controls/CaseReelStripControl.cs
+index 99547e3..7f38a69 100644
+--- a/src/PoE2Companion.App/Controls/CaseReelStripControl.cs
++++ b/src/PoE2Companion.App/Controls/CaseReelStripControl.cs
+@@ -152,6 +152,8 @@ public sealed class CaseReelStripControl : FrameworkElement
+         if (viewW <= 2 || viewH <= 2) return;
+ 
+         double cardW = Math.Max(40, CardWidth);
++        // Guard: a Rect with a negative size throws, which used to be possible while the control was still being laid out.
++        if (viewH < 40 || viewW < 60) return;
+         double cardH = Math.Min(Math.Max(36, CardHeight), viewH - 4);
+         double gap = Math.Max(2, CardGap);
+         double stride = cardW + gap;
+@@ -197,7 +199,7 @@ public sealed class CaseReelStripControl : FrameworkElement
+             string valText = WinnerValueText;
+             if (!string.IsNullOrWhiteSpace(summary))
+             {
+-                double pillW = Math.Min(viewW - 18, Math.Max(185, viewW * 0.58));
++                double pillW = Math.Max(40, Math.Min(viewW - 18, Math.Max(185, viewW * 0.58)));
+                 double pillH = Math.Min(30, viewH * 0.34);
+                 double pillX = (viewW - pillW) * 0.5;
+                 double pillY = viewH - pillH - 4;
+diff --git a/src/PoE2Companion.App/MainWindow.xaml b/src/PoE2Companion.App/MainWindow.xaml
+index f17f809..a3b59ce 100644
+--- a/src/PoE2Companion.App/MainWindow.xaml
++++ b/src/PoE2Companion.App/MainWindow.xaml
+@@ -3341,6 +3341,20 @@
+                                                 </Style>
+                                             </Button.Style>
+                                         </Button>
++                                        <Button Content="🏦 Sink Hall" Command="{Binding SelectMinigameViewCommand}" CommandParameter="SinkHall" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Five repeatable money sinks — permanent Luck, Sell Value, Payouts, Variant Odds and cheaper cases!">
++                                            <Button.Style>
++                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
++                                                    <Style.Triggers>
++                                                        <DataTrigger Binding="{Binding IsSinkHallViewActive}" Value="True">
++                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
++                                                            <Setter Property="BorderBrush" Value="#FACC15"/>
++                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
++                                                            <Setter Property="FontWeight" Value="SemiBold"/>
++                                                        </DataTrigger>
++                                                    </Style.Triggers>
++                                                </Style>
++                                            </Button.Style>
++                                        </Button>
+                                         <Button Content="🎲 Over/Under" Command="{Binding SelectMinigameViewCommand}" CommandParameter="OverUnder" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Roll-Over Percentage Die (0–100) — win up to 18.8×!">
+                                             <Button.Style>
+                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+@@ -3485,44 +3499,65 @@
+                                 </Border.RenderTransform>
+                                 <StackPanel SizeChanged="CaseReelViewport_SizeChanged">
+                                     <Grid>
+-                                        <ItemsControl ItemsSource="{Binding CaseReelTracks}">
+-                                            <ItemsControl.ItemsPanel>
+-                                                <ItemsPanelTemplate>
+-                                                    <UniformGrid Columns="{Binding CaseReelColumns}"/>
+-                                                </ItemsPanelTemplate>
+-                                            </ItemsControl.ItemsPanel>
+-                                            <ItemsControl.ItemTemplate>
+-                                                <DataTemplate>
+-                                                    <Border Background="#090B12"
+-                                                            BorderBrush="{Binding StatusColorHex}"
+-                                                            BorderThickness="2"
+-                                                            CornerRadius="8"
+-                                                            Margin="10,6"
+-                                                            Height="{Binding DataContext.CaseTrackHeight, RelativeSource={RelativeSource AncestorType=Window}}"
+-                                                            ClipToBounds="True">
+-                                                        <Grid>
+-                                                            <ctrl:CaseReelStripControl
+-                                                                Cards="{Binding RawCards}"
+-                                                                OffsetX="{Binding OffsetX}"
+-                                                                CardWidth="{Binding DataContext.CaseCardWidth, RelativeSource={RelativeSource AncestorType=Window}}"
+-                                                                CardHeight="{Binding DataContext.CaseCardHeight, RelativeSource={RelativeSource AncestorType=Window}}"
+-                                                                IsSpinCompleted="{Binding IsSpinCompleted}"
+-                                                                WinnerSummary="{Binding WinnerSummary}"
+-                                                                WinnerValueText="{Binding WinnerValueText}"
+-                                                                WinnerAccentHex="{Binding StatusColorHex}"/>
+-
+-                                                            <Border Width="2.5" Background="#FFD700" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+-                                                            <Polygon Points="0,0 10,0 5,6" Fill="#FFD700" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"/>
+-                                                            <Polygon Points="0,6 10,6 5,0" Fill="#FFD700" HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
+-                                                        </Grid>
+-                                                    </Border>
+-                                                </DataTemplate>
+-                                            </ItemsControl.ItemTemplate>
+-                                        </ItemsControl>
+-                                        <!-- Pronounced vertical separator between the two 5-stack columns on 10x / multi-column spins -->
+-                                        <Border Width="3" HorizontalAlignment="Center" Margin="0,6" CornerRadius="2" IsHitTestVisible="False"
+-                                                Background="#55FACC15"
++                                        <Grid.Resources>
++                                            <!-- One reel track: gold center line (4px) + arrow caps, shared by the left and right boxes -->
++                                            <DataTemplate x:Key="CaseReelTrackTemplate">
++                                                <Border Background="#090B12"
++                                                        BorderBrush="{Binding StatusColorHex}"
++                                                        BorderThickness="2"
++                                                        CornerRadius="8"
++                                                        Margin="10,6"
++                                                        Height="{Binding DataContext.CaseTrackHeight, RelativeSource={RelativeSource AncestorType=Window}}"
++                                                        ClipToBounds="True">
++                                                    <Grid>
++                                                        <ctrl:CaseReelStripControl
++                                                            Cards="{Binding RawCards}"
++                                                            OffsetX="{Binding OffsetX}"
++                                                            CardWidth="{Binding DataContext.CaseCardWidth, RelativeSource={RelativeSource AncestorType=Window}}"
++                                                            CardHeight="{Binding DataContext.CaseCardHeight, RelativeSource={RelativeSource AncestorType=Window}}"
++                                                            IsSpinCompleted="{Binding IsSpinCompleted}"
++                                                            WinnerSummary="{Binding WinnerSummary}"
++                                                            WinnerValueText="{Binding WinnerValueText}"
++                                                            WinnerAccentHex="{Binding StatusColorHex}"/>
++
++                                                        <Border Width="4" Background="#FFD700" HorizontalAlignment="Center" IsHitTestVisible="False"/>
++                                                        <Polygon Points="0,0 13,0 6.5,8" Fill="#FFD700" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"/>
++                                                        <Polygon Points="0,8 13,8 6.5,0" Fill="#FFD700" HorizontalAlignment="Center" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
++                                                    </Grid>
++                                                </Border>
++                                            </DataTemplate>
++                                        </Grid.Resources>
++                                        <Grid.ColumnDefinitions>
++                                            <ColumnDefinition Width="*"/>
++                                            <ColumnDefinition Width="Auto"/>
++                                            <ColumnDefinition Width="*"/>
++                                        </Grid.ColumnDefinitions>
++
++                                        <!-- LEFT BOX (tracks 1-5 on a 10x spin). Spans the full width when there is only one column. -->
++                                        <Border Grid.Column="0" Background="#0D1019" BorderBrush="#FACC15" BorderThickness="3" CornerRadius="10" Padding="4">
++                                            <Border.Style>
++                                                <Style TargetType="Border">
++                                                    <Setter Property="Grid.ColumnSpan" Value="3"/>
++                                                    <Style.Triggers>
++                                                        <DataTrigger Binding="{Binding IsMultiColumnReels}" Value="True">
++                                                            <Setter Property="Grid.ColumnSpan" Value="1"/>
++                                                        </DataTrigger>
++                                                    </Style.Triggers>
++                                                </Style>
++                                            </Border.Style>
++                                            <ItemsControl ItemsSource="{Binding CaseReelTracksLeft}" ItemTemplate="{StaticResource CaseReelTrackTemplate}"/>
++                                        </Border>
++
++                                        <!-- THICK DIVIDER between the two boxes -->
++                                        <Border Grid.Column="1" Width="8" Margin="6,6" CornerRadius="4" IsHitTestVisible="False"
++                                                Background="#FACC15"
+                                                 Visibility="{Binding IsMultiColumnReels, Converter={StaticResource BoolToVis}}"/>
++
++                                        <!-- RIGHT BOX (tracks 6-10 on a 10x spin) -->
++                                        <Border Grid.Column="2" Background="#0D1019" BorderBrush="#FACC15" BorderThickness="3" CornerRadius="10" Padding="4"
++                                                Visibility="{Binding IsMultiColumnReels, Converter={StaticResource BoolToVis}}">
++                                            <ItemsControl ItemsSource="{Binding CaseReelTracksRight}" ItemTemplate="{StaticResource CaseReelTrackTemplate}"/>
++                                        </Border>
+                                     </Grid>
+ 
+                                     <!-- Last Unboxed Result Banner with Real Skin Image -->
+@@ -5679,6 +5714,51 @@
+                             </StackPanel>
+                         </Border>
+ 
++                        <!-- ==================== VIEW 3AC2: SINK HALL (5 REPEATABLE MONEY SINKS) ==================== -->
++                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
++                                Visibility="{Binding IsSinkHallViewActive, Converter={StaticResource BoolToVis}}">
++                            <StackPanel>
++                                <DockPanel Margin="0,0,0,12">
++                                    <Border DockPanel.Dock="Right" Background="#241B0A" BorderBrush="#FACC15" BorderThickness="1.5" CornerRadius="8" Padding="12,5" VerticalAlignment="Center">
++                                        <TextBlock Text="{Binding SinkHallProgressBadge}" FontSize="12" FontWeight="Bold" Foreground="#FACC15"/>
++                                    </Border>
++                                    <StackPanel>
++                                        <TextBlock Text="🏦 Sink Hall — Repeatable Permanent Upgrades" FontSize="16" FontWeight="Bold" Foreground="#FACC15"/>
++                                        <TextBlock Text="Five endless-feeling money sinks. Each level costs more than the last and the bonuses stack with everything else." FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
++                                    </StackPanel>
++                                </DockPanel>
++
++                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding SinkHallStatusColorHex}" BorderThickness="1.2" CornerRadius="7" Padding="12,8" Margin="0,0,0,12">
++                                    <TextBlock Text="{Binding SinkHallStatusHeadline}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
++                                </Border>
++
++                                <ItemsControl ItemsSource="{Binding SinkHallItems}">
++                                    <ItemsControl.ItemTemplate>
++                                        <DataTemplate>
++                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding Def.AccentHex}" BorderThickness="1.5" CornerRadius="9" Padding="13,11" Margin="0,0,0,10">
++                                                <DockPanel>
++                                                    <Button DockPanel.Dock="Right" Content="{Binding ButtonLabel}"
++                                                            Command="{Binding DataContext.BuySinkUpgradeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
++                                                            CommandParameter="{Binding}"
++                                                            IsEnabled="{Binding CanBuy}"
++                                                            Style="{StaticResource PrimaryButton}" Padding="12,6" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0"/>
++                                                    <StackPanel>
++                                                        <StackPanel Orientation="Horizontal">
++                                                            <TextBlock Text="{Binding Def.Emoji}" FontSize="17" Margin="0,0,6,0" VerticalAlignment="Center"/>
++                                                            <TextBlock Text="{Binding Def.Name}" FontSize="13.5" FontWeight="Bold" Foreground="{Binding Def.AccentHex}" VerticalAlignment="Center"/>
++                                                            <TextBlock Text="{Binding LevelText}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
++                                                        </StackPanel>
++                                                        <TextBlock Text="{Binding Def.Description}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
++                                                        <TextBlock Text="{Binding EffectText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Margin="0,2,0,0"/>
++                                                    </StackPanel>
++                                                </DockPanel>
++                                            </Border>
++                                        </DataTemplate>
++                                    </ItemsControl.ItemTemplate>
++                                </ItemsControl>
++                            </StackPanel>
++                        </Border>
++
+                         <!-- ==================== VIEW 3AD: OVER / UNDER 100 PERCENTAGE DIE ==================== -->
+                         <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                 Visibility="{Binding IsOverUnderViewActive, Converter={StaticResource BoolToVis}}">
+diff --git a/src/PoE2Companion.App/MainWindow.xaml.cs b/src/PoE2Companion.App/MainWindow.xaml.cs
+index fccded1..0d8df4c 100644
+--- a/src/PoE2Companion.App/MainWindow.xaml.cs
++++ b/src/PoE2Companion.App/MainWindow.xaml.cs
+@@ -668,7 +668,10 @@ public partial class MainWindow : Window
+     private async void PlayGoldCelebration(CaseRevealEventArgs args)
+     {
+         if (GoldCelebrationOverlay is null)
++        {
++            _vm.NotifyRevealPopupClosed();
+             return;
++        }
+ 
+         var item = args.Item;
+         var primaryVar = item.PrimaryVariant;
+@@ -1562,6 +1565,9 @@ public partial class MainWindow : Window
+             MetaBreakShardLayer.Visibility = Visibility.Collapsed;
+         }
+         GoldCelebrationOverlay.Visibility = Visibility.Collapsed;
++
++        // Auto-spin waits for Continue / Sell on the pop-up; resume it now that the player has answered.
++        _vm.NotifyRevealPopupClosed();
+     }
+ 
+     private void CloseApp_Click(object sender, RoutedEventArgs e)
+diff --git a/src/PoE2Companion.App/Services/CrashLog.cs b/src/PoE2Companion.App/Services/CrashLog.cs
+new file mode 100644
+index 0000000..7216b69
+--- /dev/null
++++ b/src/PoE2Companion.App/Services/CrashLog.cs
+@@ -0,0 +1,30 @@
++using System.IO;
++
++namespace PoE2Companion.App.Services;
++
++/// <summary>Tiny append-only crash logger so unexpected exceptions can be diagnosed from a file.</summary>
++public static class CrashLog
++{
++    private static readonly object Gate = new();
++
++    public static string LogPath { get; } = Path.Combine(
++        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
++        "PoE2Companion", "crash.log");
++
++    public static void Write(string context, Exception? ex)
++    {
++        try
++        {
++            lock (Gate)
++            {
++                Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
++                File.AppendAllText(LogPath,
++                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {context}{Environment.NewLine}{ex}{Environment.NewLine}{new string('-', 80)}{Environment.NewLine}");
++            }
++        }
++        catch
++        {
++            // Logging must never throw.
++        }
++    }
++}
+diff --git a/src/PoE2Companion.App/ViewModels/MainViewModel.CaseSim.cs b/src/PoE2Companion.App/ViewModels/MainViewModel.CaseSim.cs
+index 88a1f85..9dccd8d 100644
+--- a/src/PoE2Companion.App/ViewModels/MainViewModel.CaseSim.cs
++++ b/src/PoE2Companion.App/ViewModels/MainViewModel.CaseSim.cs
+@@ -271,6 +271,10 @@ public sealed partial class MainViewModel
+     [ObservableProperty] private bool _stopAutoSpinOnHypeZoom = true;
+     [ObservableProperty] private bool _isMultiColumnReels;
+     private bool _hypeZoomActiveThisSpin;
++    // True while a reveal pop-up (Continue / Sell) is on screen and auto-spin must wait for the player.
++    private bool _autoSpinPausedForPopup;
++    public ObservableCollection<CaseReelTrackVm> CaseReelTracksLeft { get; } = [];
++    public ObservableCollection<CaseReelTrackVm> CaseReelTracksRight { get; } = [];
+     partial void OnStopAutoSpinOnHypeZoomChanged(bool value) => SaveCaseSimState();
+     [ObservableProperty] private bool _caseShowPopups = true;
+     [ObservableProperty] private bool _caseAutoSell;
+@@ -422,6 +426,23 @@ public sealed partial class MainViewModel
+ 
+     [RelayCommand]
+     private void SelectMinigameView(string? viewName)
++    {
++        try
++        {
++            SelectMinigameViewCore(viewName);
++        }
++        catch (Exception ex)
++        {
++            // Never let one broken minigame take the whole app down; the details land in crash.log.
++            PoE2Companion.App.Services.CrashLog.Write($"SelectMinigameView('{viewName}')", ex);
++            if (!string.Equals(viewName, "CaseSim", StringComparison.OrdinalIgnoreCase))
++            {
++                try { SelectMinigameViewCore("CaseSim"); } catch { }
++            }
++        }
++    }
++
++    private void SelectMinigameViewCore(string? viewName)
+     {
+         if (string.IsNullOrWhiteSpace(viewName)) return;
+         SelectedMinigameView = viewName;
+@@ -456,6 +477,8 @@ public sealed partial class MainViewModel
+         IsMuseumViewActive = viewName.Equals("Museum", StringComparison.OrdinalIgnoreCase);
+         IsOverUnderViewActive = viewName.Equals("OverUnder", StringComparison.OrdinalIgnoreCase);
+         IsMysteryBoxViewActive = viewName.Equals("MysteryBox", StringComparison.OrdinalIgnoreCase);
++        IsSinkHallViewActive = viewName.Equals("SinkHall", StringComparison.OrdinalIgnoreCase);
++        if (IsSinkHallViewActive) RefreshSinkHallUi();
+         if (IsCollectionBookViewActive) RefreshCollectionBookItems();
+         if (IsMarketViewActive) EnsureMarketInitialized();
+         if (IsDiamondMarketViewActive) EnsureDiamondMarketInitialized();
+@@ -590,6 +613,7 @@ public sealed partial class MainViewModel
+             CaseReelTracks.Clear();
+             CaseReelTracks.Add(track);
+             RecalculateTrackScale();
++            RebuildReelColumnCollections();
+         }
+ 
+         SaveCaseSimState();
+@@ -650,6 +674,7 @@ public sealed partial class MainViewModel
+     {
+         int count = Math.Max(1, CaseReelTracks.Count);
+         CaseReelColumns = count >= 6 ? 2 : 1;
++        IsMultiColumnReels = CaseReelColumns == 2;
+         int rows = CaseReelColumns == 2 ? (int)Math.Ceiling(count / 2.0) : count;
+         double availableHeight = Math.Max(260.0, CaseWindowHeight - 365.0);
+         double headerAndMargin = rows >= 4 ? 22.0 : 27.0;
+@@ -667,6 +692,28 @@ public sealed partial class MainViewModel
+         CaseCardTopOffset = Math.Round(topOff, 1);
+     }
+ 
++    /// <summary>
++    /// Splits the live reel tracks into a left box and a right box (5 + 5 for a 10x spin).
++    /// Collections are only touched when their contents actually change so recycled tracks keep their visuals.
++    /// </summary>
++    private void RebuildReelColumnCollections()
++    {
++        int total = CaseReelTracks.Count;
++        int leftCount = CaseReelColumns == 2 ? (int)Math.Ceiling(total / 2.0) : total;
++        SyncTrackCollection(CaseReelTracksLeft, CaseReelTracks.Take(leftCount).ToList());
++        SyncTrackCollection(CaseReelTracksRight, CaseReelTracks.Skip(leftCount).ToList());
++    }
++
++    private static void SyncTrackCollection(ObservableCollection<CaseReelTrackVm> target, IReadOnlyList<CaseReelTrackVm> desired)
++    {
++        bool same = target.Count == desired.Count;
++        for (int i = 0; same && i < desired.Count; i++)
++            same = ReferenceEquals(target[i], desired[i]);
++        if (same) return;
++        target.Clear();
++        foreach (var t in desired) target.Add(t);
++    }
++
+     private void RebuildSelectedCaseContents(CaseDefinition caseDef)
+     {
+         SelectedCaseContents.Clear();
+@@ -695,6 +742,7 @@ public sealed partial class MainViewModel
+ 
+     public void StopAutoSpin()
+     {
++        _autoSpinPausedForPopup = false;
+         if (IsAutoSpinActive)
+         {
+             IsAutoSpinActive = false;
+@@ -712,12 +760,22 @@ public sealed partial class MainViewModel
+             return;
+         }
+ 
++        _autoSpinPausedForPopup = false;
+         IsAutoSpinActive = true;
+         AutoSpinButtonLabel = "Stop Auto Spin ■";
+         if (!IsCaseSpinning)
+             StartMultiTrackSpin(Math.Clamp(SelectedSpinCount, 1, 10));
+     }
+ 
++    /// <summary>Called by the window when the reveal pop-up is closed via Continue, Sell or a backdrop click.</summary>
++    public void NotifyRevealPopupClosed()
++    {
++        if (!_autoSpinPausedForPopup) return;
++        _autoSpinPausedForPopup = false;
++        if (IsAutoSpinActive && !IsCaseSpinning && !IsJackpotEventOpen && !IsOmniverseVaultEventOpen)
++            ScheduleNextAutoSpin(false);
++    }
++
+     private void ScheduleNextAutoSpin(bool showedPopup)
+     {
+         if (!IsAutoSpinActive)
+@@ -892,7 +950,7 @@ public sealed partial class MainViewModel
+         IsMultiColumnReels = CaseReelColumns == 2;
+         int rows = CaseReelColumns == 2 ? (int)Math.Ceiling(trackCount / 2.0) : trackCount;
+         double effectiveHalfWidth = CaseReelColumns == 2
+-            ? Math.Max(140.0, (CaseReelViewportHalfWidth / 2.0) - 14.0)
++            ? Math.Max(140.0, (CaseReelViewportHalfWidth / 2.0) - 24.0)
+             : Math.Max(180.0, CaseReelViewportHalfWidth - 10.0);
+ 
+         double availableHeight = Math.Max(260.0, CaseWindowHeight - 355.0);
+@@ -993,6 +1051,7 @@ public sealed partial class MainViewModel
+             }
+         }
+ 
++        RebuildReelColumnCollections();
+         _caseAudio.PlayUnlock();
+         IsCaseSpinning = true;
+         CaseLastPullHeadline = trackCount > 1
+@@ -1063,7 +1122,7 @@ public sealed partial class MainViewModel
+                 if (!_hypeZoomActiveThisSpin)
+                 {
+                     _hypeZoomActiveThisSpin = true;
+-                    if (StopAutoSpinOnHypeZoom && IsAutoSpinActive)
++                    if (StopAutoSpinOnHypeZoom && IsAutoSpinActive && !CaseShowPopups)
+                         StopAutoSpin();
+                 }
+             }
+@@ -1119,7 +1178,9 @@ public sealed partial class MainViewModel
+         {
+             StopCaseSpinRenderLoop();
+             IsCaseSpinning = false;
+-            // Intentionally keep ReelHypeDimOpacity & ReelHypeZoomScale active if _hypeZoomActiveThisSpin so the rare hit breathes until next spin!
++            // The suspense zoom + darken ends as soon as the spin finishes (the reveal pop-up appears at the same moment).
++            ReelHypeDimOpacity = 0.0;
++            ReelHypeZoomScale = 1.0;
+ 
+             _lastSpinItems.Clear();
+             _lastSpinItems.AddRange(_currentSpinWinners);
+@@ -1127,8 +1188,6 @@ public sealed partial class MainViewModel
+             bool hasGoldOrMetaBreak = _currentSpinWinners.Any(w =>
+                 w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.IsMetaBreak);
+             bool protectRareDrops = CaseShowPopups && hasGoldOrMetaBreak;
+-            if (protectRareDrops && IsAutoSpinActive)
+-                StopAutoSpin();
+ 
+             if (CaseAutoSell && _lastSpinItems.Count > 0)
+             {
+@@ -1247,7 +1306,12 @@ public sealed partial class MainViewModel
+             SaveCaseSimState();
+ 
+             if (IsAutoSpinActive && !triggeredJackpotEvent)
+-                ScheduleNextAutoSpin(showedPopup);
++            {
++                if (showedPopup)
++                    _autoSpinPausedForPopup = true; // resumes in NotifyRevealPopupClosed() after Continue / Sell
++                else
++                    ScheduleNextAutoSpin(false);
++            }
+         }
+     }
+ 
+diff --git a/src/PoE2Companion.App/ViewModels/MainViewModel.CollectionBook.cs b/src/PoE2Companion.App/ViewModels/MainViewModel.CollectionBook.cs
+index b3d5a14..ed73cad 100644
+--- a/src/PoE2Companion.App/ViewModels/MainViewModel.CollectionBook.cs
++++ b/src/PoE2Companion.App/ViewModels/MainViewModel.CollectionBook.cs
+@@ -81,7 +81,7 @@ public sealed partial class MainViewModel
+             _collectionBookRecords[key] = new CollectionBookEntry(key, item.ValueUsd, 1, now, now);
+         }
+         if (newlyDiscovered) UpdateCollectionBookRowProgress(key);
+-        if (IsCollectionBookViewActive || SelectedMainTabIndex == 3) RefreshCollectionBookItems();
++        if (IsCollectionBookViewActive || SelectedMainTabIndex == CollectionBookTabIndex) RefreshCollectionBookItems();
+     }
+ 
+     private void RefreshCollectionBookItems()
+diff --git a/src/PoE2Companion.App/ViewModels/MainViewModel.MinigamesAndProfile.cs b/src/PoE2Companion.App/ViewModels/MainViewModel.MinigamesAndProfile.cs
+index 3cb02ad..4bc72e7 100644
+--- a/src/PoE2Companion.App/ViewModels/MainViewModel.MinigamesAndProfile.cs
++++ b/src/PoE2Companion.App/ViewModels/MainViewModel.MinigamesAndProfile.cs
+@@ -1343,24 +1343,24 @@ public sealed partial class MainViewModel
+     partial void OnSelectedLeaderboardSortChanged(string value) => RefreshFriendsLeaderboard();
+ 
+     public double GetTotalLuckMultiplier() =>
+-        Math.Round((GetActiveLuckMultiplier() + _rpgUpgrades.PermanentLuckBonus + CollectionBookLuckBonus + MonumentLuckBonus + PhilanthropyLuckBonus) * GetLiveEventMultiplier("Luck"), 2);
++        Math.Round((GetActiveLuckMultiplier() + _rpgUpgrades.PermanentLuckBonus + CollectionBookLuckBonus + MonumentLuckBonus + PhilanthropyLuckBonus + SinkHallLuckBonus) * GetLiveEventMultiplier("Luck"), 2);
+ 
+     public double GetTitleVariantOddsMultiplier()
+     {
+-        double bonus = MonumentVariantOddsBonus + PhilanthropyVariantBonus;
++        double bonus = MonumentVariantOddsBonus + PhilanthropyVariantBonus + SinkHallVariantBonus;
+         foreach (var tid in _ownedTitleIds)
+             bonus += CaseSimulatorService.GetTitleVariantOddsBonus(tid);
+         return Math.Round((1.0 + bonus) * GetLiveEventMultiplier("Variant Chance"), 2);
+     }
+ 
+     public double GetEffectiveCaseCost(double baseCost) =>
+-        baseCost <= 0 ? 0 : Math.Round(baseCost * _rpgUpgrades.CaseCostMultiplier * Math.Pow(1.3, _rpgUpgrades.AscensionLevel), 2);
++        baseCost <= 0 ? 0 : Math.Round(baseCost * _rpgUpgrades.CaseCostMultiplier * SinkHallCaseCostMultiplier * Math.Pow(1.3, _rpgUpgrades.AscensionLevel), 2);
+ 
+     public double GetEffectiveSellValue(double baseVal) =>
+-        Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier * MonumentSellMultiplier * RefinerySellMultiplier * MuseumSellMultiplier * (1.0 + _rpgUpgrades.AscensionLevel * 0.10) * GetLiveEventMultiplier("Sell Value"), 2);
++        Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier * MonumentSellMultiplier * RefinerySellMultiplier * MuseumSellMultiplier * SinkHallSellMultiplier * (1.0 + _rpgUpgrades.AscensionLevel * 0.10) * GetLiveEventMultiplier("Sell Value"), 2);
+ 
+     public double GetMinigamePayoutMultiplier() =>
+-        _rpgUpgrades.MinigamePayoutMultiplier * MonumentMinigameMultiplier * RefineryMinigameMultiplier * MuseumMinigameMultiplier * GetLiveEventMultiplier("Minigame Luck");
++        _rpgUpgrades.MinigamePayoutMultiplier * MonumentMinigameMultiplier * RefineryMinigameMultiplier * MuseumMinigameMultiplier * SinkHallPayoutMultiplier * GetLiveEventMultiplier("Minigame Luck");
+ 
+     private void InitializeProfileAndExtraMinigames(UserProfileState? savedProfile)
+     {
+@@ -1489,6 +1489,7 @@ public sealed partial class MainViewModel
+         InitializeVentures(prof);
+         InitializePhilanthropy(prof);
+         InitializeEmblemsAndMuseum(prof);
++        InitializeSinkHall(prof);
+         InitializeSocialInbox(prof);
+         StopAutoSpinOnHypeZoom = prof.StopAutoSpinOnHypeZoom ?? true;
+         RefreshHiLoStreakUpgradeUi();
+@@ -1541,7 +1542,8 @@ public sealed partial class MainViewModel
+         _ownedEmblemIds.ToList(),
+         _ownedMuseumExhibits.ToList(),
+         ExportProcessedSocialIds(),
+-        StopAutoSpinOnHypeZoom);
++        StopAutoSpinOnHypeZoom,
++        ExportSinkHallLevels());
+ 
+     private void EnsureBankTimerStarted()
+     {
+@@ -1726,7 +1728,7 @@ public sealed partial class MainViewModel
+         RpgUpgradeItems.Add(new RpgUpgradeItemVm("venture_tycoon", "🚀 Venture Tycoon", "+12% Galactic Ventures cash dividends per level", _rpgUpgrades.VentureTycoonLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(11000, _rpgUpgrades.VentureTycoonLevel, asc), $"Current: +{_rpgUpgrades.VentureTycoonLevel * 12}% venture dividends", "#A855F7"));
+ 
+         OnPropertyChanged(nameof(CollectionBookLuckBonus));
+-        if (IsCollectionBookViewActive || SelectedMainTabIndex == 3) RefreshCollectionBookItems();
++        if (IsCollectionBookViewActive || SelectedMainTabIndex == CollectionBookTabIndex) RefreshCollectionBookItems();
+         CanAscendNow = _rpgUpgrades.CanAscend;
+         CanFreshStart = asc >= RpgUpgradeState.MaxAscensionLevel;
+         FreshStartCycleBadge = $"Fresh Start Cycle #{_freshStartCount + 1} · Ascensions {asc} / {RpgUpgradeState.MaxAscensionLevel} · 💎 {_diamonds:N0} Diamonds";
+diff --git a/src/PoE2Companion.App/ViewModels/MainViewModel.SinkHall.cs b/src/PoE2Companion.App/ViewModels/MainViewModel.SinkHall.cs
+new file mode 100644
+index 0000000..7c67b16
+--- /dev/null
++++ b/src/PoE2Companion.App/ViewModels/MainViewModel.SinkHall.cs
+@@ -0,0 +1,152 @@
++using System.Collections.ObjectModel;
++using CommunityToolkit.Mvvm.ComponentModel;
++using CommunityToolkit.Mvvm.Input;
++using PoE2Companion.Core.Models;
++
++namespace PoE2Companion.App.ViewModels;
++
++public sealed record SinkDefinition(
++    string Id,
++    string Name,
++    string Emoji,
++    string Description,
++    double BaseCostUsd,
++    double CostGrowth,
++    int MaxLevel,
++    string AccentHex);
++
++public sealed partial class SinkHallItemVm : ObservableObject
++{
++    public SinkDefinition Def { get; }
++    public int Level { get; }
++    public string LevelText { get; }
++    public string EffectText { get; }
++    public string ButtonLabel { get; }
++    public bool CanBuy { get; }
++
++    public SinkHallItemVm(SinkDefinition def, int level, string effectText)
++    {
++        Def = def;
++        Level = level;
++        bool maxed = level >= def.MaxLevel;
++        LevelText = maxed ? $"Level {level} / {def.MaxLevel} (MAX)" : $"Level {level} / {def.MaxLevel}";
++        EffectText = effectText;
++        CanBuy = !maxed;
++        ButtonLabel = maxed
++            ? "MAXED ✓"
++            : $"Upgrade ({ProfileTitleDefinition.FormatCompactUsd(MainViewModel.SinkCost(def, level))})";
++    }
++}
++
++public sealed partial class MainViewModel
++{
++    // =========================================================================
++    // SINK HALL — five repeatable, exponentially priced money sinks
++    // =========================================================================
++    private const string SinkLuckForge = "luck_forge";
++    private const string SinkAppraiser = "appraiser";
++    private const string SinkSyndicate = "syndicate";
++    private const string SinkCatalyst = "catalyst";
++    private const string SinkLicence = "licence";
++
++    private static readonly SinkDefinition[] AllSinks =
++    [
++        new(SinkLuckForge, "Lucky Charm Forge", "🍀", "Each level permanently adds +3% Case Luck.", 20_000_000, 2.4, 25, "#4ADE80"),
++        new(SinkAppraiser, "Vault Appraiser Guild", "🔍", "Each level permanently adds +6% Item Sell Value.", 40_000_000, 2.5, 25, "#FACC15"),
++        new(SinkSyndicate, "High-Stakes Syndicate", "🎰", "Each level permanently adds +4% Minigame Payouts.", 80_000_000, 2.6, 25, "#F87171"),
++        new(SinkCatalyst, "Variant Catalyst Lab", "🧪", "Each level permanently adds +4% Variant Odds (Shiny, Foil, Glitter and more).", 150_000_000, 2.8, 20, "#38E8FF"),
++        new(SinkLicence, "Wholesale Case Licence", "🏷", "Each level permanently cuts Case Costs by 2% (max 30%).", 300_000_000, 3.0, 15, "#C084FC"),
++    ];
++
++    private readonly Dictionary<string, int> _sinkLevels = new(StringComparer.OrdinalIgnoreCase);
++
++    [ObservableProperty] private bool _isSinkHallViewActive;
++    [ObservableProperty] private string _sinkHallProgressBadge = "Sink Hall: 0 upgrades";
++    [ObservableProperty] private string _sinkHallStatusHeadline = "Pour your fortune into five permanent upgrades. Every level costs more than the last!";
++    [ObservableProperty] private string _sinkHallStatusColorHex = "#FACC15";
++
++    public ObservableCollection<SinkHallItemVm> SinkHallItems { get; } = [];
++
++    private int SinkLevel(string id) => _sinkLevels.TryGetValue(id, out var level) ? level : 0;
++
++    public double SinkHallLuckBonus => SinkLevel(SinkLuckForge) * 0.03;
++    public double SinkHallSellMultiplier => 1.0 + SinkLevel(SinkAppraiser) * 0.06;
++    public double SinkHallPayoutMultiplier => 1.0 + SinkLevel(SinkSyndicate) * 0.04;
++    public double SinkHallVariantBonus => SinkLevel(SinkCatalyst) * 0.04;
++    public double SinkHallCaseCostMultiplier => Math.Max(0.5, 1.0 - SinkLevel(SinkLicence) * 0.02);
++
++    internal static double SinkCost(SinkDefinition def, int currentLevel) =>
++        Math.Round(def.BaseCostUsd * Math.Pow(def.CostGrowth, currentLevel), 2);
++
++    private string SinkEffectText(SinkDefinition def, int level) => def.Id switch
++    {
++        SinkLuckForge => $"Current: +{level * 3}% Case Luck",
++        SinkAppraiser => $"Current: +{level * 6}% Sell Value",
++        SinkSyndicate => $"Current: +{level * 4}% Minigame Payouts",
++        SinkCatalyst => $"Current: +{level * 4}% Variant Odds",
++        SinkLicence => $"Current: -{level * 2}% Case Cost",
++        _ => string.Empty
++    };
++
++    private void InitializeSinkHall(UserProfileState prof)
++    {
++        _sinkLevels.Clear();
++        if (prof.SinkHallLevels is not null)
++        {
++            foreach (var entry in prof.SinkHallLevels)
++            {
++                var parts = entry.Split(':');
++                if (parts.Length != 2 || !int.TryParse(parts[1], out var level)) continue;
++                var def = AllSinks.FirstOrDefault(s => s.Id.Equals(parts[0], StringComparison.OrdinalIgnoreCase));
++                if (def is null) continue;
++                _sinkLevels[def.Id] = Math.Clamp(level, 0, def.MaxLevel);
++            }
++        }
++        RefreshSinkHallUi();
++    }
++
++    private List<string> ExportSinkHallLevels() =>
++        _sinkLevels.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key}:{kv.Value}").ToList();
++
++    private void RefreshSinkHallUi()
++    {
++        SinkHallItems.Clear();
++        foreach (var def in AllSinks)
++        {
++            int level = SinkLevel(def.Id);
++            SinkHallItems.Add(new SinkHallItemVm(def, level, SinkEffectText(def, level)));
++        }
++        int total = _sinkLevels.Values.Sum();
++        int max = AllSinks.Sum(s => s.MaxLevel);
++        SinkHallProgressBadge = $"🏦 Sink Hall: {total} / {max} levels";
++    }
++
++    [RelayCommand]
++    private void BuySinkUpgrade(SinkHallItemVm? vm)
++    {
++        if (vm is null) return;
++        var def = vm.Def;
++        int level = SinkLevel(def.Id);
++        if (level >= def.MaxLevel) return;
++
++        double cost = SinkCost(def, level);
++        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < cost)
++        {
++            SinkHallStatusHeadline = $"Need {ProfileTitleDefinition.FormatCompactUsd(cost)} to upgrade '{def.Name}'!";
++            SinkHallStatusColorHex = "#F87171";
++            return;
++        }
++
++        if (!IsDevInfiniteMoneyActive)
++            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - cost), 2);
++
++        _sinkLevels[def.Id] = level + 1;
++        SinkHallStatusHeadline = $"{def.Emoji} {def.Name} upgraded to level {level + 1} for {ProfileTitleDefinition.FormatCompactUsd(cost)}!";
++        SinkHallStatusColorHex = "#4ADE80";
++        _caseAudio.PlaySlotWin();
++        RefreshSinkHallUi();
++        RefreshRpgUpgradesUi();
++        RefreshCaseKpis();
++        SaveCaseSimState();
++    }
++}
+diff --git a/src/PoE2Companion.App/ViewModels/MainViewModel.cs b/src/PoE2Companion.App/ViewModels/MainViewModel.cs
+index a37f3a4..8c64fea 100644
+--- a/src/PoE2Companion.App/ViewModels/MainViewModel.cs
++++ b/src/PoE2Companion.App/ViewModels/MainViewModel.cs
+@@ -250,13 +250,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
+     [ObservableProperty] private string _overlayToggleHotkey = "Shift+Space";
+     [ObservableProperty] private int _selectedMainTabIndex;
+ 
++    // Indices of the top-level tabs in MainWindow.xaml (POE, Economy, Price Check, Crafting, Atziri Temple,
++    // Well of Souls, Ritual, Regex, Speedrun, Minigames, Profile, Collection Book, Settings, Customize).
++    // These used to be hard-coded as 1 and 3, which no longer matched the real tab order.
++    private const int MinigamesTabIndex = 9;
++    private const int CollectionBookTabIndex = 11;
++
+     partial void OnSelectedMainTabIndexChanged(int value)
+     {
+         // Stop Case Sim Auto-Spin immediately if the user switches away from the Minigames tab!
+-        // Tab order: 0=POE, 1=Minigames, 2=Profile, 3=Collection Book, 4=Settings
+-        if (value != 1)
++        if (value != MinigamesTabIndex)
+             StopAutoSpin();
+-        if (value == 3)
++        if (value == CollectionBookTabIndex)
+             RefreshCollectionBookItems();
+     }
+ 
+diff --git a/src/PoE2Companion.Core/Models/CaseSimulatorModels.cs b/src/PoE2Companion.Core/Models/CaseSimulatorModels.cs
+index a0cce30..45bdcfc 100644
+--- a/src/PoE2Companion.Core/Models/CaseSimulatorModels.cs
++++ b/src/PoE2Companion.Core/Models/CaseSimulatorModels.cs
+@@ -624,7 +624,8 @@ public sealed record UserProfileState(
+     List<string>? OwnedEmblemIds = null,
+     List<string>? OwnedMuseumExhibitIds = null,
+     List<string>? ProcessedSocialMessageIds = null,
+-    bool? StopAutoSpinOnHypeZoom = null)
++    bool? StopAutoSpinOnHypeZoom = null,
++    List<string>? SinkHallLevels = null)
+ {
+     public static UserProfileState Default() => new(
+         "Exile",

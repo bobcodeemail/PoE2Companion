@@ -250,13 +250,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _overlayToggleHotkey = "Shift+Space";
     [ObservableProperty] private int _selectedMainTabIndex;
 
+    // Indices of the top-level tabs in MainWindow.xaml (POE, Economy, Price Check, Crafting, Atziri Temple,
+    // Well of Souls, Ritual, Regex, Speedrun, Minigames, Profile, Collection Book, Settings, Customize).
+    // These used to be hard-coded as 1 and 3, which no longer matched the real tab order.
+    private const int MinigamesTabIndex = 9;
+    private const int CollectionBookTabIndex = 11;
+
     partial void OnSelectedMainTabIndexChanged(int value)
     {
         // Stop Case Sim Auto-Spin immediately if the user switches away from the Minigames tab!
-        // Tab order: 0=POE, 1=Minigames, 2=Profile, 3=Collection Book, 4=Settings
-        if (value != 1)
+        if (value != MinigamesTabIndex)
             StopAutoSpin();
-        if (value == 3)
+        if (value == CollectionBookTabIndex)
             RefreshCollectionBookItems();
     }
 
