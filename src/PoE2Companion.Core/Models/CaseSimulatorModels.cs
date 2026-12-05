@@ -500,7 +500,8 @@ public sealed record FriendProfileEntry(
     DateTimeOffset UpdatedAtUtc,
     double TotalMoneyEarnedUsd = 0.0,
     int ResetsCount = 0,
-    int AscensionLevel = 0);
+    int AscensionLevel = 0,
+    string? EquippedEmblemId = null);
 
 public sealed record OwnedPropertyEntry(
     string PropertyId,

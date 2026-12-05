@@ -5264,12 +5264,18 @@
                                                             <ColumnDefinition Width="148"/>
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock Grid.Column="0" Text="{Binding RankDisplay}" FontSize="12.5" FontWeight="Bold" Foreground="#FFD700" VerticalAlignment="Center"/>
-                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                            <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Text="{Binding AvatarBadge}" FontSize="12" Margin="0,0,5,0"/>
-                                                                <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Border Width="30" Height="30" Background="#0D1018" BorderBrush="{Binding EquippedTitleColorHex}" BorderThickness="1" CornerRadius="6" Margin="0,0,8,0" Padding="2"
+                                                                    Visibility="{Binding HasEmblem, Converter={StaticResource BoolToVis}}">
+                                                                <Image Source="{Binding EmblemImageUri}" Stretch="Uniform"/>
+                                                            </Border>
+                                                            <StackPanel VerticalAlignment="Center">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <TextBlock Text="{Binding AvatarBadge}" FontSize="12" Margin="0,0,5,0"/>
+                                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                                                </StackPanel>
+                                                                <TextBlock Text="{Binding EquippedTitle}" FontSize="9.5" FontWeight="SemiBold" Foreground="{Binding EquippedTitleColorHex}" TextTrimming="CharacterEllipsis"/>
                                                             </StackPanel>
-                                                            <TextBlock Text="{Binding EquippedTitle}" FontSize="9.5" FontWeight="SemiBold" Foreground="{Binding EquippedTitleColorHex}" TextTrimming="CharacterEllipsis"/>
                                                         </StackPanel>
                                                         <TextBlock Grid.Column="2" Text="{Binding NetWorthDisplay}" FontSize="12" FontWeight="Bold" Foreground="#4ADE80" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                                         <TextBlock Grid.Column="3" Text="{Binding TotalEarnedDisplay}" FontSize="12" FontWeight="Bold" Foreground="#FACC15" HorizontalAlignment="Right" VerticalAlignment="Center"/>
@@ -7403,10 +7409,10 @@
                                         <DataTemplate>
                                             <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding ColorHex}" BorderThickness="1.4" CornerRadius="9" Padding="10,8" Margin="0,0,8,8">
                                                 <DockPanel>
-                                                    <Button DockPanel.Dock="Right" Content="{Binding ActionLabel}"
+                                                    <Button DockPanel.Dock="Right" Content="{Binding ActionButtonLabel}"
                                                             Command="{Binding DataContext.BuyOrEquipTitleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                             CommandParameter="{Binding}"
-                                                            Style="{StaticResource PrimaryButton}" Padding="10,5" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                                            Style="{StaticResource PrimaryButton}" Padding="11,5" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0"/>
                                                     <StackPanel VerticalAlignment="Center">
                                                         <!-- Animated 1:1 MW2 Calling Card Preview (shown for MW2 Calling Card titles) -->
                                                         <Border Height="38" CornerRadius="5" ClipToBounds="True" Margin="0,0,0,4" BorderBrush="{Binding ColorHex}" BorderThickness="1"

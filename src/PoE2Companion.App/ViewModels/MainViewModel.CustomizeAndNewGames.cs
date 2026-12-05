@@ -99,6 +99,7 @@ public sealed partial class MainViewModel
             ?? CaseSimulatorService.AllEmblems[0];
         EquippedEmblemImageUri = equipped.ImageUri;
         HasEquippedEmblem = !string.IsNullOrWhiteSpace(equipped.ImageUri);
+        RefreshFriendsLeaderboard();
 
         foreach (var e in CaseSimulatorService.AllEmblems)
         {

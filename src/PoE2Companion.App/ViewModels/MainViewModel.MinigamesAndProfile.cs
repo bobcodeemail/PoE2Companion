@@ -126,7 +126,11 @@ public sealed record LeaderboardRowVm(
     string GoldsHitText,
     string TotalEarnedDisplay = "$0.00",
     string ResetsDisplay = "0",
-    string AscensionsDisplay = "0 / 30");
+    string AscensionsDisplay = "0 / 30",
+    string? EmblemImageUri = null)
+{
+    public bool HasEmblem => !string.IsNullOrWhiteSpace(EmblemImageUri);
+}
 
 public sealed record ProfileTitleItemVm(
     ProfileTitleDefinition Def,
@@ -2017,7 +2021,8 @@ public sealed partial class MainViewModel
             DateTimeOffset.UtcNow,
             totalEarned,
             resets,
-            _rpgUpgrades.AscensionLevel);
+            _rpgUpgrades.AscensionLevel,
+            _equippedEmblemId);
     }
 
     private void RefreshFriendsLeaderboard()
@@ -2053,6 +2058,8 @@ public sealed partial class MainViewModel
                 _ => $"#{rank}"
             };
             double earnedVal = Math.Max(e.TotalMoneyEarnedUsd, e.NetWorthUsd);
+            string? embUri = CaseSimulatorService.AllEmblems
+                .FirstOrDefault(em => em.Id.Equals(e.EquippedEmblemId, StringComparison.OrdinalIgnoreCase))?.ImageUri;
             FriendsLeaderboard.Add(new LeaderboardRowVm(
                 rankStr,
                 isSelf ? $"{e.DisplayName} (You)" : e.DisplayName,
@@ -2068,7 +2075,8 @@ public sealed partial class MainViewModel
                 $"★ {e.GoldsHitCount}",
                 ProfileTitleDefinition.FormatCompactUsd(earnedVal),
                 $"{e.ResetsCount:N0}",
-                $"Asc {e.AscensionLevel}"));
+                $"Asc {e.AscensionLevel}",
+                embUri));
             rank++;
         }
     }
