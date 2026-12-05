@@ -1334,11 +1334,11 @@ public sealed partial class MainViewModel
     partial void OnSelectedLeaderboardSortChanged(string value) => RefreshFriendsLeaderboard();
 
     public double GetTotalLuckMultiplier() =>
-        Math.Round((GetActiveLuckMultiplier() + _rpgUpgrades.PermanentLuckBonus + CollectionBookLuckBonus + MonumentLuckBonus) * GetLiveEventMultiplier("Luck"), 2);
+        Math.Round((GetActiveLuckMultiplier() + _rpgUpgrades.PermanentLuckBonus + CollectionBookLuckBonus + MonumentLuckBonus + PhilanthropyLuckBonus) * GetLiveEventMultiplier("Luck"), 2);
 
     public double GetTitleVariantOddsMultiplier()
     {
-        double bonus = MonumentVariantOddsBonus;
+        double bonus = MonumentVariantOddsBonus + PhilanthropyVariantBonus;
         foreach (var tid in _ownedTitleIds)
             bonus += CaseSimulatorService.GetTitleVariantOddsBonus(tid);
         return Math.Round((1.0 + bonus) * GetLiveEventMultiplier("Variant Chance"), 2);
@@ -1467,6 +1467,7 @@ public sealed partial class MainViewModel
         RefreshRefineryUi();
         InitializeRealEstateAndWheel(prof);
         InitializeVentures(prof);
+        InitializePhilanthropy(prof);
         RefreshHiLoStreakUpgradeUi();
 
         RefreshRpgUpgradesUi();
@@ -1509,7 +1510,9 @@ public sealed partial class MainViewModel
         _refineryOverclockLevel,
         ExportOwnedProperties(),
         _lastWheelSpinUtc,
-        ExportOwnedVentures());
+        ExportOwnedVentures(),
+        Math.Round(_totalDonatedUsd, 2),
+        _philanthropyDiamondsAwarded);
 
     private void EnsureBankTimerStarted()
     {

@@ -185,7 +185,7 @@ public sealed partial class MainViewModel
         int totalMines = Math.Clamp(SelectedMinesCount, 3, 20);
         int remainingTiles = 25 - _minesGemsFound;
         int remainingSafe = (25 - totalMines) - _minesGemsFound;
-        double step = Math.Max(1.06, ((double)remainingTiles / Math.Max(1, remainingSafe)) * 0.96);
+        double step = Math.Max(1.03, ((double)remainingTiles / Math.Max(1, remainingSafe)) * 0.86);
         _minesGemsFound++;
         _minesCurrentMultiplier = Math.Round(_minesCurrentMultiplier * step, 2);
 
@@ -423,12 +423,12 @@ public sealed partial class MainViewModel
     // =========================================================================
     private static readonly VentureDefinition[] AllVentureDefs =
     [
-        new("mining_rig", "Orbital Mining Rig", "🛰", "Extracts precious space metals for steady passive Cash dividends every minute.", 50_000_000, 1_500_000, 1.5, "#38BDF8"),
-        new("lunar_base", "Lunar Helium-3 Base", "🌙", "Refines clean fusion fuel on the Moon with a chance to mine Diamonds.", 1_000_000_000, 35_000_000, 2.5, "#60A5FA"),
-        new("asteroid_harvester", "Asteroid Belt Harvester", "☄", "Autonomous fleet stripping platinum-rich asteroids every 60 seconds.", 25_000_000_000, 950_000_000, 3.5, "#FACC15"),
-        new("solar_siphon", "Solar Siphon Array", "☀", "Harvests plasma energy directly from the Sun for massive dividends.", 500_000_000_000, 22_000_000_000, 5.0, "#FB923C"),
-        new("wormhole_gate", "Wormhole Trade Gate", "🌀", "Tolls intergalactic cargo freighters passing through your singularity.", 15_000_000_000_000, 750_000_000_000, 7.0, "#A855F7"),
-        new("multiverse_engine", "Multiverse Singularity Engine", "🌌", "Ultimate cosmic money sink generating quadrillion-scale wealth & Diamonds.", 500_000_000_000_000, 30_000_000_000_000, 10.0, "#FF7AF5")
+        new("mining_rig", "Orbital Mining Rig", "🛰", "Extracts precious space metals for steady passive Cash dividends every minute.", 50_000_000, 350_000, 0.5, "#38BDF8"),
+        new("lunar_base", "Lunar Helium-3 Base", "🌙", "Refines clean fusion fuel on the Moon with a chance to mine Diamonds.", 1_000_000_000, 8_000_000, 0.8, "#60A5FA"),
+        new("asteroid_harvester", "Asteroid Belt Harvester", "☄", "Autonomous fleet stripping platinum-rich asteroids every 60 seconds.", 25_000_000_000, 220_000_000, 1.2, "#FACC15"),
+        new("solar_siphon", "Solar Siphon Array", "☀", "Harvests plasma energy directly from the Sun for steady dividends.", 500_000_000_000, 5_000_000_000, 1.6, "#FB923C"),
+        new("wormhole_gate", "Wormhole Trade Gate", "🌀", "Tolls intergalactic cargo freighters passing through your singularity.", 15_000_000_000_000, 180_000_000_000, 2.2, "#A855F7"),
+        new("multiverse_engine", "Multiverse Singularity Engine", "🌌", "Ultimate cosmic money sink generating steady mega-dividends & Diamonds.", 500_000_000_000_000, 7_000_000_000_000, 3.0, "#FF7AF5")
     ];
 
     [ObservableProperty] private bool _isVenturesViewActive;
@@ -504,7 +504,7 @@ public sealed partial class MainViewModel
         if (!IsDevInfiniteMoneyActive)
             _walletBalanceUsd = Math.Round(_walletBalanceUsd + totalCash, 2);
 
-        double clampedChance = Math.Min(45.0, diamondChancePct);
+        double clampedChance = Math.Min(20.0, diamondChancePct);
         bool minedDiamond = _caseRng.NextDouble() * 100.0 < clampedChance;
         if (minedDiamond) _diamonds++;
 
@@ -539,7 +539,7 @@ public sealed partial class MainViewModel
             totalDiaPct += diaPct;
         }
 
-        VenturesTotalYieldText = $"+{ProfileTitleDefinition.FormatCompactUsd(totalPerMin)} / min · {Math.Min(45.0, totalDiaPct):0.#}% 💎 chance/min";
+        VenturesTotalYieldText = $"+{ProfileTitleDefinition.FormatCompactUsd(totalPerMin)} / min · {Math.Min(20.0, totalDiaPct):0.#}% 💎 chance/min";
     }
 
     [RelayCommand]

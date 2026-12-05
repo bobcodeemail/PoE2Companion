@@ -152,9 +152,9 @@ public sealed partial class MainViewModel
             (deck[i], deck[j]) = (deck[j], deck[i]);
         }
 
-        // Balanced ~35% player win rate: Player draws best of 2 candidate hands (65% of deals),
-        // while Dealer draws best of 3 candidate hands (75% of deals) or 2 (25% of deals) — all from the same 52-card deck!
-        int playerCandidates = _caseRng.NextDouble() < 0.65 ? 2 : 1;
+        // Balanced ~30% player win rate: Player draws best of 2 candidate hands (40% of deals),
+        // while Dealer draws best of 3 candidate hands (80% of deals) or 2 (20% of deals)!
+        int playerCandidates = _caseRng.NextDouble() < 0.40 ? 2 : 1;
         List<DeckCard> bestPlayerHand = [deck[0], deck[1], deck[2]];
         var bestPlayerEval = EvaluateThreeCardHand(bestPlayerHand);
         for (int p = 1; p < playerCandidates; p++)
@@ -171,7 +171,7 @@ public sealed partial class MainViewModel
         _pokerPlayerHand = bestPlayerHand;
 
         int dealerStart = playerCandidates * 3;
-        int candidateCount = _caseRng.NextDouble() < 0.75 ? 3 : 2;
+        int candidateCount = _caseRng.NextDouble() < 0.80 ? 3 : 2;
         List<DeckCard> bestDealerHand = [deck[dealerStart], deck[dealerStart + 1], deck[dealerStart + 2]];
         var bestDealerEval = EvaluateThreeCardHand(bestDealerHand);
         for (int c = 1; c < candidateCount; c++)
@@ -311,6 +311,10 @@ public sealed partial class MainViewModel
                 _caseAudio.PlayReveal(CaseItemRarity.MilSpec, CaseItemVariant.Normal);
             }
         }
+
+        double maxAllowedPayout = Math.Round(totalStaked * 3.0, 2);
+        if (payout > maxAllowedPayout)
+            payout = maxAllowedPayout;
 
         if (payout > 0 && !IsDevInfiniteMoneyActive)
             _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);

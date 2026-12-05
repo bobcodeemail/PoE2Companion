@@ -688,7 +688,7 @@ public partial class MainWindow : Window
         int sparkCount = 110;
         bool useHeavyImpactFrames = item.Item.Rarity == CaseItemRarity.ExceedinglyRare || item.IsMetaBreak || item.IsHolographic || item.IsBlackIce || item.IsMultiVariant
             || item.IsVoid || item.IsDark || item.IsGlitch || item.IsOmnipotent
-            || item.IsMythic || item.IsPrimordial || item.IsOneAboveAll || item.IsImagineDying;
+            || item.IsMythic || item.IsPrimordial || item.IsOneAboveAll || item.IsImagineDying || item.IsGalaxy;
 
         if (MetaBreakShardLayer is not null)
             MetaBreakShardLayer.Visibility = item.IsMetaBreak ? Visibility.Visible : Visibility.Collapsed;
@@ -698,7 +698,15 @@ public partial class MainWindow : Window
             MetaBreakShardLayer.BeginAnimation(OpacityProperty, new DoubleAnimation(0.62, 1.0, TimeSpan.FromMilliseconds(360)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
         }
 
-        if (item.IsImagineDying)
+        if (item.IsGalaxy)
+        {
+            GoldCelebrateBannerText.Text = $"🌌✨  G A L A X Y   A N O M A L Y  (1,500×)  ·  {item.VariantBadge}  ✨🌌";
+            accentColor = Color.FromRgb(185, 131, 255);
+            sparkPalette = [Color.FromRgb(185, 131, 255), Color.FromRgb(56, 232, 255), Color.FromRgb(255, 255, 255), Color.FromRgb(255, 122, 245), Color.FromRgb(250, 204, 21)];
+            sparkCount = 720;
+            _shakeMagnitude = 58.0;
+        }
+        else if (item.IsImagineDying)
         {
             GoldCelebrateBannerText.Text = $"💀⚡  I M A G I N E D Y I N G  (1,000×)  ·  {item.VariantBadge}  ⚡💀";
             accentColor = Color.FromRgb(255, 0, 85);

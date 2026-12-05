@@ -31,13 +31,15 @@ public enum CaseItemVariant
     Mythic = 17,
     Primordial = 18,
     OneAboveAll = 19,
-    ImagineDying = 20
+    ImagineDying = 20,
+    Galaxy = 21
 }
 
 public static class CaseItemVariantPresentation
 {
     public static int Tier(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.Galaxy => 21,
         CaseItemVariant.ImagineDying => 20,
         CaseItemVariant.OneAboveAll => 19,
         CaseItemVariant.Primordial => 18,
@@ -62,6 +64,7 @@ public static class CaseItemVariantPresentation
 
     public static string Badge(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.Galaxy => "🌌 GALAXY",
         CaseItemVariant.ImagineDying => "💀 IMAGINEDYING",
         CaseItemVariant.OneAboveAll => "👑 ONE ABOVE ALL",
         CaseItemVariant.Primordial => "🔥 PRIMORDIAL",
@@ -87,6 +90,7 @@ public static class CaseItemVariantPresentation
 
     public static string ShortBadge(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.Galaxy => "GALAXY",
         CaseItemVariant.ImagineDying => "IMAGINEDYING",
         CaseItemVariant.OneAboveAll => "ONE ABOVE ALL",
         CaseItemVariant.Primordial => "PRIMORDIAL",
@@ -112,6 +116,7 @@ public static class CaseItemVariantPresentation
 
     public static string Accent(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.Galaxy => "#B983FF",
         CaseItemVariant.ImagineDying => "#FF0055",
         CaseItemVariant.OneAboveAll => "#FFFBEB",
         CaseItemVariant.Primordial => "#FF5722",
@@ -137,6 +142,7 @@ public static class CaseItemVariantPresentation
 
     public static string Background(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.Galaxy => "#1B0736",
         CaseItemVariant.ImagineDying => "#2A0414",
         CaseItemVariant.OneAboveAll => "#3A2E08",
         CaseItemVariant.Primordial => "#381006",
@@ -162,6 +168,7 @@ public static class CaseItemVariantPresentation
 
     public static string Sigil(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.Galaxy => "✦",
         CaseItemVariant.ImagineDying => "☠",
         CaseItemVariant.OneAboveAll => "☀",
         CaseItemVariant.Primordial => "✺",
@@ -280,6 +287,7 @@ public sealed record CaseRolledItem(
     public bool IsPrimordial => HasVariant(CaseItemVariant.Primordial);
     public bool IsOneAboveAll => HasVariant(CaseItemVariant.OneAboveAll);
     public bool IsImagineDying => HasVariant(CaseItemVariant.ImagineDying);
+    public bool IsGalaxy => HasVariant(CaseItemVariant.Galaxy);
     public bool HasSpecialVariant => Variant != CaseItemVariant.Normal || ExtraVariants?.Any(v => v != CaseItemVariant.Normal) == true;
 
     public string VariantBadge => AllVariants.Count == 0
@@ -568,7 +576,9 @@ public sealed record UserProfileState(
     int RefineryOverclockLevel = 0,
     List<OwnedPropertyEntry>? OwnedProperties = null,
     DateTimeOffset? LastWheelSpinUtc = null,
-    List<OwnedVentureEntry>? OwnedVentures = null)
+    List<OwnedVentureEntry>? OwnedVentures = null,
+    double TotalDonatedUsd = 0.0,
+    int PhilanthropyDiamondsAwarded = 0)
 {
     public static UserProfileState Default() => new(
         "Exile",

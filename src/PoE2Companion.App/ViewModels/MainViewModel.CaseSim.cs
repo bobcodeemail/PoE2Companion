@@ -369,6 +369,9 @@ public sealed partial class MainViewModel
         IsMinesViewActive = viewName.Equals("Mines", StringComparison.OrdinalIgnoreCase);
         IsTowerViewActive = viewName.Equals("Tower", StringComparison.OrdinalIgnoreCase);
         IsVenturesViewActive = viewName.Equals("Ventures", StringComparison.OrdinalIgnoreCase);
+        IsLimboViewActive = viewName.Equals("Limbo", StringComparison.OrdinalIgnoreCase);
+        IsKenoViewActive = viewName.Equals("Keno", StringComparison.OrdinalIgnoreCase);
+        IsPhilanthropyViewActive = viewName.Equals("Philanthropy", StringComparison.OrdinalIgnoreCase);
         if (IsCollectionBookViewActive) RefreshCollectionBookItems();
         if (IsMarketViewActive) EnsureMarketInitialized();
         if (IsDiamondMarketViewActive) EnsureDiamondMarketInitialized();
@@ -380,6 +383,8 @@ public sealed partial class MainViewModel
         if (IsVenturesViewActive) RefreshVenturesUi();
         if (IsMinesViewActive) EnsureMinesBoardInitialized();
         if (IsTowerViewActive) EnsureTowerBoardInitialized();
+        if (IsKenoViewActive) EnsureKenoBoardInitialized();
+        if (IsPhilanthropyViewActive) RefreshPhilanthropyUi();
         if (IsLeaderboardViewActive)
         {
             RefreshFriendsLeaderboard();

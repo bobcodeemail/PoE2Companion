@@ -44,7 +44,8 @@ public sealed class CaseSimulatorService
         ("🌟 MYTHIC", "150×", "0.00035%", "#FF7AF5"),
         ("🔥 PRIMORDIAL", "250×", "0.00020%", "#FF5722"),
         ("👑 ONE ABOVE ALL", "500×", "0.00010%", "#FFFBEB"),
-        ("💀 IMAGINEDYING", "1,000×", "0.00004%", "#FF0055")
+        ("💀 IMAGINEDYING", "1,000×", "0.00004%", "#FF0055"),
+        ("🌌 GALAXY", "1,500×", "0.000018%", "#B983FF")
     ];
 
     private static readonly JsonSerializerOptions StateJsonOptions = new()
@@ -126,7 +127,8 @@ public sealed class CaseSimulatorService
         return CaseItemRarity.MilSpec;
     }
 
-    // Base odds are before title/luck bonuses. ImagineDying is the absolute rarest at 1 in 2,500,000.
+    // Base odds are before title/luck bonuses. Galaxy is the absolute rarest at 1 in 5,555,555.
+    public const double ProbGalaxy = 0.00000018;
     public const double ProbImagineDying = 0.0000004;
     public const double ProbOneAboveAll = 0.0000010;
     public const double ProbPrimordial = 0.0000020;
@@ -333,6 +335,7 @@ public sealed class CaseSimulatorService
 
     public static double GetVariantMultiplier(CaseItemVariant variant) => variant switch
     {
+        CaseItemVariant.Galaxy => 1500.0,
         CaseItemVariant.ImagineDying => 1000.0,
         CaseItemVariant.OneAboveAll => 500.0,
         CaseItemVariant.Primordial => 250.0,
@@ -387,6 +390,7 @@ public sealed class CaseSimulatorService
 
     private static readonly (CaseItemVariant Variant, double Probability)[] VariantProbabilities =
     [
+        (CaseItemVariant.Galaxy, ProbGalaxy),
         (CaseItemVariant.ImagineDying, ProbImagineDying),
         (CaseItemVariant.OneAboveAll, ProbOneAboveAll),
         (CaseItemVariant.Primordial, ProbPrimordial),
@@ -450,7 +454,8 @@ public sealed class CaseSimulatorService
             (CaseItemVariant.Dark, 1.5), (CaseItemVariant.MetaBreak, 1.2),
             (CaseItemVariant.Glitch, 0.35), (CaseItemVariant.Omnipotent, 0.05),
             (CaseItemVariant.Mythic, 0.025), (CaseItemVariant.Primordial, 0.012),
-            (CaseItemVariant.OneAboveAll, 0.005), (CaseItemVariant.ImagineDying, 0.002)
+            (CaseItemVariant.OneAboveAll, 0.005), (CaseItemVariant.ImagineDying, 0.002),
+            (CaseItemVariant.Galaxy, 0.0009)
         }.Where(x => !exclude.Contains(x.Item1)).ToList();
 
         if (pool.Count == 0) return CaseItemVariant.Normal;

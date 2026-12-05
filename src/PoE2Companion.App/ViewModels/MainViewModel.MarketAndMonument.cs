@@ -219,6 +219,7 @@ public sealed partial class MainViewModel
             int tier = CaseItemVariantPresentation.Tier(v);
             double w = tier switch
             {
+                21 => 0.04,
                 20 => 0.08,
                 19 => 0.16,
                 18 => 0.30,
@@ -366,13 +367,14 @@ public sealed partial class MainViewModel
             if (highItems.Count == 0) highItems = srcCase.Items.ToList();
             var def = highItems[_caseRng.Next(highItems.Count)];
 
-            // Strictly Mythic (17), Primordial (18), OneAboveAll (19), or ImagineDying (20)!
+            // Strictly Mythic (17), Primordial (18), OneAboveAll (19), ImagineDying (20), or Galaxy (21)!
             double tierRoll = _caseRng.NextDouble();
             CaseItemVariant primary = tierRoll switch
             {
-                < 0.10 => CaseItemVariant.ImagineDying,
-                < 0.28 => CaseItemVariant.OneAboveAll,
-                < 0.58 => CaseItemVariant.Primordial,
+                < 0.05 => CaseItemVariant.Galaxy,
+                < 0.14 => CaseItemVariant.ImagineDying,
+                < 0.30 => CaseItemVariant.OneAboveAll,
+                < 0.60 => CaseItemVariant.Primordial,
                 _ => CaseItemVariant.Mythic
             };
 
@@ -403,6 +405,7 @@ public sealed partial class MainViewModel
 
             int baseDiamondCost = primary switch
             {
+                CaseItemVariant.Galaxy => 26 + _caseRng.Next(0, 9),
                 CaseItemVariant.ImagineDying => 18 + _caseRng.Next(0, 7),
                 CaseItemVariant.OneAboveAll => 11 + _caseRng.Next(0, 5),
                 CaseItemVariant.Primordial => 6 + _caseRng.Next(0, 4),
@@ -783,13 +786,15 @@ public sealed partial class MainViewModel
         var def = highItems[_caseRng.Next(highItems.Count)];
 
         double roll = _caseRng.NextDouble();
-        CaseItemVariant primary = totalLevel >= 20 && roll < 0.15
-            ? CaseItemVariant.ImagineDying
-            : totalLevel >= 15 && roll < 0.35
-                ? CaseItemVariant.OneAboveAll
-                : totalLevel >= 10 && roll < 0.65
-                    ? CaseItemVariant.Primordial
-                    : CaseItemVariant.Mythic;
+        CaseItemVariant primary = totalLevel >= 25 && roll < 0.08
+            ? CaseItemVariant.Galaxy
+            : totalLevel >= 20 && roll < 0.18
+                ? CaseItemVariant.ImagineDying
+                : totalLevel >= 15 && roll < 0.38
+                    ? CaseItemVariant.OneAboveAll
+                    : totalLevel >= 10 && roll < 0.68
+                        ? CaseItemVariant.Primordial
+                        : CaseItemVariant.Mythic;
 
         var extras = new List<CaseItemVariant>();
         var bonusPool = new[]
