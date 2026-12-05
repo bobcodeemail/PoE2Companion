@@ -652,7 +652,7 @@
                                 ToolTip="Hide overlay and return focus to Path of Exile 2 (press Shift+Space to reopen)"/>
                         <Button Content="—" Click="MinimizeApp_Click" Padding="8,3.5" FontSize="11" Margin="0,0,3,0" ToolTip="Minimize Window"/>
                         <Button Content="□" Click="ToggleMaximize_Click" Padding="8,3.5" FontSize="11" Margin="0,0,3,0" ToolTip="Maximize / Restore Window"/>
-                        <Button Content="✕" Click="CloseApp_Click" Padding="8,3.5" FontSize="11" ToolTip="Minimize to System Tray (or exit if configured in Settings)"/>
+                        <Button Content="✕" Click="CloseApp_Click" Padding="8,3.5" FontSize="11" ToolTip="Exit PoE2 Companion completely"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -4852,8 +4852,6 @@
                                 <TextBox Text="{Binding RitualScanHotkey, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
 
                                 <CheckBox Content="Enable Global Hotkeys" IsChecked="{Binding EnableGlobalHotkeys}" Margin="0,0,0,6"/>
-                                <CheckBox Content="Close button (✕) minimizes to System Tray (uncheck to exit completely)" IsChecked="{Binding CloseToTray}" Margin="0,0,0,6"
-                                          ToolTip="When checked, pressing ✕ hides PoE2 Companion to the Windows task tray; right-click the tray icon to Exit Completely."/>
                                 <CheckBox Content="Enable Rare Drop &amp; Variant Celebration Animations / Impact Frames" IsChecked="{Binding EnableCelebrationAnimations}" Margin="0,0,0,10"
                                           ToolTip="Toggle full-screen impact frames and rare pull celebration overlays"/>
 

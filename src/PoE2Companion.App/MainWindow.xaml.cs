@@ -23,7 +23,6 @@ public partial class MainWindow : Window
     private WellOfSoulsOverlayWindow? _wellOfSoulsOverlay;
     private RitualHighlightOverlayWindow? _ritualOverlay;
     private System.Windows.Forms.NotifyIcon? _trayIcon;
-    private bool _forceExit;
 
     // Animated Snow Particle Overlay state (VSync CompositionTarget.Rendering)
     private readonly List<SnowFlake> _snowFlakes = [];
@@ -163,15 +162,6 @@ public partial class MainWindow : Window
                 UpdateSnowAnimation(true);
         };
 
-        Closing += (_, e) =>
-        {
-            if (!_forceExit && _vm.CloseToTray)
-            {
-                e.Cancel = true;
-                Hide();
-            }
-        };
-
         Closed += (_, _) =>
         {
             StopSnowRenderLoop();
@@ -229,7 +219,6 @@ public partial class MainWindow : Window
 
     private void ExitCompletely()
     {
-        _forceExit = true;
         Close();
     }
 
@@ -1058,16 +1047,7 @@ public partial class MainWindow : Window
 
     private void CloseApp_Click(object sender, RoutedEventArgs e)
     {
-        _vm.StopAutoSpin();
-        if (_vm.CloseToTray)
-        {
-            Hide();
-        }
-        else
-        {
-            _forceExit = true;
-            Close();
-        }
+        ExitCompletely();
     }
 
     private void ToggleMainOverlay()

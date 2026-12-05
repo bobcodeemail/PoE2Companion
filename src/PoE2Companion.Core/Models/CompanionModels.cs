@@ -211,7 +211,6 @@ public sealed record AppSettings(
     bool AutoInstallUpdates = false,
     bool EnableSnowOverlay = false,
     double AudioVolume = 0.85,
-    bool CloseToTray = true,
     bool EnableCelebrationAnimations = true)
 {
     public static AppSettings Default => new(
@@ -236,7 +235,6 @@ public sealed record AppSettings(
         AutoInstallUpdates: false,
         EnableSnowOverlay: false,
         AudioVolume: 0.85,
-        CloseToTray: true,
         EnableCelebrationAnimations: true);
 }
 
