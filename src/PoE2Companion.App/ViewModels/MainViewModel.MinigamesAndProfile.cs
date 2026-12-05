@@ -1529,8 +1529,8 @@ public sealed partial class MainViewModel
 
     private void RefreshBankUi()
     {
-        BankBalanceDisplay = $"${_bankBalanceUsd:N2}";
-        BankWithdrawableDisplay = $"Available interest: ${Math.Max(0, _bankBalanceUsd - _bankPrincipalUsd):N2}";
+        BankBalanceDisplay = ProfileTitleDefinition.FormatCompactUsd(_bankBalanceUsd);
+        BankWithdrawableDisplay = $"Available interest: {ProfileTitleDefinition.FormatCompactUsd(Math.Max(0, _bankBalanceUsd - _bankPrincipalUsd))}";
         double effectiveBankCap = Math.Round(_rpgUpgrades.MaxBankDepositUsd * MonumentBankCapMultiplier, 0);
         double effectiveBankRate = _rpgUpgrades.BankInterestRatePercent + MonumentBankRateBonus;
         BankCapDisplay = $"Max Deposit: {ProfileTitleDefinition.FormatCompactUsd(effectiveBankCap)}";
@@ -2177,8 +2177,16 @@ public sealed partial class MainViewModel
 
         double invTotal = CaseInventory.Sum(i => i.ValueUsd);
         ProfileInventorySummaryText = CaseInventory.Count > 30
-            ? $"Showing top 30 of {CaseInventory.Count:N0} items · Total Inventory Value: ${invTotal:N2}"
-            : $"{CaseInventory.Count:N0} items · Total Inventory Value: ${invTotal:N2}";
+            ? $"Showing top 30 of {CaseInventory.Count:N0} items · Total Inventory Value: {ProfileTitleDefinition.FormatCompactUsd(invTotal)}"
+            : $"{CaseInventory.Count:N0} items · Total Inventory Value: {ProfileTitleDefinition.FormatCompactUsd(invTotal)}";
+    }
+
+    [RelayCommand]
+    private void ResetAllTimeBestPulls()
+    {
+        ProfileAllTimePulls.Clear();
+        ProfileShopStatus = "Cleared All-Time Most Valuable Pulls! Fresh records will track from your next pulls.";
+        SaveCaseSimState();
     }
 
     private void RefreshTitleShop()

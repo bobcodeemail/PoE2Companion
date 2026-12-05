@@ -304,6 +304,56 @@
                 </Border.Background>
             </Border>
 
+            <!-- 1-in-10,000 Ultra-Rare OMNIVERSE ALL-IN-ONE VAULT Anomaly Modal -->
+            <Grid Grid.RowSpan="2"
+                  Panel.ZIndex="57"
+                  Visibility="{Binding IsOmniverseVaultEventOpen, Converter={StaticResource BoolToVis}}">
+                <Border Background="#DD050310" CornerRadius="10"/>
+                <Border Width="540"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        CornerRadius="14"
+                        BorderBrush="#38E8FF"
+                        BorderThickness="2.2"
+                        Padding="26,22">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#FA150A2B" Offset="0.0"/>
+                            <GradientStop Color="#FA0B162C" Offset="0.5"/>
+                            <GradientStop Color="#FA230B28" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <StackPanel HorizontalAlignment="Center">
+                        <Border Background="#3338E8FF" BorderBrush="#AA38E8FF" BorderThickness="1.2" CornerRadius="14" Padding="14,4" HorizontalAlignment="Center" Margin="0,0,0,12">
+                            <TextBlock Text="🌌  1-IN-10,000 OMNIVERSE ALL-IN-ONE VAULT!  🌌" FontSize="12.5" FontWeight="Bold" Foreground="#7DD3FC"/>
+                        </Border>
+                        <TextBlock Text="{Binding OmniverseVaultEventSummary}"
+                                   FontSize="13"
+                                   Foreground="#E2E8F0"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,16"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Content="{Binding OmniverseVaultSpinButtonLabel}"
+                                    Command="{Binding SpinOmniverseVaultFromEventCommand}"
+                                    Padding="18,9"
+                                    FontSize="12.5"
+                                    FontWeight="Bold"
+                                    Foreground="#FFFFFF"
+                                    Background="#7C3AED"
+                                    BorderBrush="#38E8FF"
+                                    Margin="0,0,10,0"
+                                    Cursor="Hand"/>
+                            <Button Content="Dismiss"
+                                    Command="{Binding DismissOmniverseVaultEventCommand}"
+                                    Padding="16,9"
+                                    FontSize="12"
+                                    Cursor="Hand"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
             <!-- 1-in-1,000 Rare Mystery Jackpot Event Modal (Double or Nothing OR Free 20x Spin!) -->
             <Grid Grid.RowSpan="2"
                   Panel.ZIndex="56"
@@ -5399,7 +5449,12 @@
                         <Border Style="{StaticResource CardBorder}" Padding="14,12" Margin="0,0,0,12">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">
-                                    <TextBlock DockPanel.Dock="Right" Text="LIFETIME · TOP 12" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="LIFETIME · TOP 12" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <Button Content="🗑 Reset Pulls" Command="{Binding ResetAllTimeBestPullsCommand}"
+                                                Padding="9,3" FontSize="10.5" Foreground="#FDA4AF" BorderBrush="#7F1D1D" Background="#2A0E14" Cursor="Hand"
+                                                ToolTip="Clear only All-Time Most Valuable Pulls (leaves Inventory, Crafts, Collection Book &amp; Wallet untouched)."/>
+                                    </StackPanel>
                                     <StackPanel>
                                         <TextBlock Text="All-Time Most Valuable Pulls" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource AccentGold}"/>
                                         <TextBlock Text="Your best pulls stay here through prestige and inventory resets." FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>

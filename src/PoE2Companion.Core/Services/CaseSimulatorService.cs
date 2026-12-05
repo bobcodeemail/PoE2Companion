@@ -21,6 +21,7 @@ public sealed class CaseSimulatorService
     // Remaining 83.44% = Mil-Spec
 
     public static IReadOnlyList<CaseDefinition> AllCases { get; } = CaseCatalogExpansion.BuildExpandedCases(BuildCases());
+    public static CaseDefinition OmniverseVaultCase { get; } = CaseCatalogExpansion.BuildOmniverseAllInOneCase(AllCases);
 
     public static IReadOnlyList<(string Badge, string MultText, string OddsText, string ColorHex)> VariantCatalogDisplay { get; } =
     [

@@ -209,12 +209,16 @@ public sealed record CaseDefinition(
     double? MaxItemValueUsd = null,
     double RareOddsScale = 1.0,
     double WalletPercentCost = 0.0,
-    double MaxWinWalletMultiplier = 0.0)
+    double MaxWinWalletMultiplier = 0.0,
+    int DiamondOpenCost = 0)
 {
     public bool IsWalletScaledCase => WalletPercentCost > 0;
-    public override string ToString() => WalletPercentCost > 0
-        ? $"{Name} ({WalletPercentCost * 100:0}% Wallet)"
-        : OpenCostUsd <= 0 ? $"{Name} (FREE)" : $"{Name} (${OpenCostUsd:0.00})";
+    public bool IsDiamondCase => DiamondOpenCost > 0;
+    public override string ToString() => DiamondOpenCost > 0
+        ? $"{Name} (💎 {DiamondOpenCost:N0})"
+        : WalletPercentCost > 0
+            ? $"{Name} ({WalletPercentCost * 100:0}% Wallet)"
+            : OpenCostUsd <= 0 ? $"{Name} (FREE)" : $"{Name} (${OpenCostUsd:0.00})";
 }
 
 public sealed record CaseRolledItem(
@@ -341,7 +345,7 @@ public sealed record CaseRolledItem(
         }
     }
     public string FloatDisplay => $"{WearShort} · {FloatValue:0.0000}";
-    public string ValueDisplay => $"${ValueUsd:N2}";
+    public string ValueDisplay => ProfileTitleDefinition.FormatCompactUsd(ValueUsd);
 }
 
 public sealed record CaseReelCard(
@@ -442,16 +446,16 @@ public sealed record ProfileTitleDefinition(
     {
         if (double.IsNaN(value) || double.IsInfinity(value)) return "$∞";
         double abs = Math.Abs(value);
-        if (abs < 1_000_000_000_000_000.0) return $"${value:N0}";
-        string[] suffixes = ["Q", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd"];
-        double scaled = abs / 1e15;
+        string sign = value < 0 ? "-" : "";
+        if (abs < 1_000_000.0) return $"{sign}${abs:N2}";
+        string[] suffixes = ["M", "B", "T", "Q", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd"];
+        double scaled = abs / 1_000_000.0;
         int idx = 0;
         while (scaled >= 1000.0 && idx < suffixes.Length - 1)
         {
             scaled /= 1000.0;
             idx++;
         }
-        string sign = value < 0 ? "-" : "";
         return $"{sign}${scaled:0.##}{suffixes[idx]}";
     }
 }

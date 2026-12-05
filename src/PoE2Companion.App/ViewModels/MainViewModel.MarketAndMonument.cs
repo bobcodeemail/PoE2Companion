@@ -111,7 +111,7 @@ public sealed partial class MainViewModel
     private void RefreshMarketRerollLabel()
     {
         double cost = Math.Round(Math.Max(0, _walletBalanceUsd * 0.20), 2);
-        string costStr = cost >= 1e15 ? ProfileTitleDefinition.FormatCompactUsd(cost) : $"${cost:N2}";
+        string costStr = ProfileTitleDefinition.FormatCompactUsd(cost);
         MarketRerollCostLabel = $"🎲 Reroll Market (20% Wallet: {costStr})";
     }
 

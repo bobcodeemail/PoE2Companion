@@ -228,6 +228,9 @@ public sealed partial class MainViewModel
 
     // 1/1000 Rare End-of-Spin Mystery Jackpot Event (Double or Nothing OR Free 20x Spin!)
     [ObservableProperty] private bool _isJackpotEventOpen;
+    [ObservableProperty] private bool _isOmniverseVaultEventOpen;
+    [ObservableProperty] private string _omniverseVaultEventSummary = string.Empty;
+    [ObservableProperty] private string _omniverseVaultSpinButtonLabel = "🌌 SPIN OMNIVERSE VAULT (15% Wallet)";
     [ObservableProperty] private string _jackpotEventHeadline = "⚡  1-IN-1,000 MYSTERY JACKPOT EVENT!  ⚡";
     [ObservableProperty] private string _jackpotEventSummary = string.Empty;
     [ObservableProperty] private string _jackpotEventResultText = string.Empty;
@@ -490,6 +493,13 @@ public sealed partial class MainViewModel
     {
         if (SelectedCase is null) return;
         int count = Math.Clamp(SelectedSpinCount, 1, 10);
+        if (SelectedCase.IsDiamondCase)
+        {
+            CaseOpenButtonLabel = IsDevInfiniteMoneyActive
+                ? $"Spin {count}× (DEV ∞)"
+                : $"Spin {count}× (💎 {SelectedCase.DiamondOpenCost * count:N0})";
+            return;
+        }
         if (SelectedCase.OpenCostUsd <= 0)
         {
             CaseOpenButtonLabel = $"Spin {count}× (FREE)";
@@ -499,7 +509,21 @@ public sealed partial class MainViewModel
         double total = Math.Round(unitCost * count, 2);
         CaseOpenButtonLabel = IsDevInfiniteMoneyActive
             ? $"Spin {count}× (DEV ∞)"
-            : $"Spin {count}× (${total:N2})";
+            : $"Spin {count}× ({ProfileTitleDefinition.FormatCompactUsd(total)})";
+    }
+
+    [RelayCommand]
+    private void SpinOmniverseVaultFromEvent()
+    {
+        if (!IsOmniverseVaultEventOpen || IsCaseSpinning) return;
+        IsOmniverseVaultEventOpen = false;
+        StartMultiTrackSpin(1, isFreeBonus: false, overrideCase: CaseSimulatorService.OmniverseVaultCase);
+    }
+
+    [RelayCommand]
+    private void DismissOmniverseVaultEvent()
+    {
+        IsOmniverseVaultEventOpen = false;
     }
 
     public void UpdateCaseWindowMetrics(double windowHeight)
@@ -677,16 +701,34 @@ public sealed partial class MainViewModel
         }
     }
 
-    private void StartMultiTrackSpin(int trackCount, bool isFreeBonus = false)
+    private void StartMultiTrackSpin(int trackCount, bool isFreeBonus = false, CaseDefinition? overrideCase = null)
     {
-        if (IsCaseSpinning || SelectedCase is null)
+        var activeCase = overrideCase ?? SelectedCase;
+        if (IsCaseSpinning || activeCase is null)
             return;
 
         double preSpinWallet = _walletBalanceUsd;
-        double unitCost = SelectedCase.IsWalletScaledCase
-            ? Math.Round(Math.Max(0, preSpinWallet * SelectedCase.WalletPercentCost), 2)
-            : GetEffectiveCaseCost(SelectedCase.OpenCostUsd);
-        if (SelectedCase.IsWalletScaledCase && !isFreeBonus && !IsDevInfiniteMoneyActive && unitCost < 1.00)
+        int diamondTotalCost = (!isFreeBonus && activeCase.IsDiamondCase) ? activeCase.DiamondOpenCost * trackCount : 0;
+        if (diamondTotalCost > 0 && !IsDevInfiniteMoneyActive && _diamonds < diamondTotalCost)
+        {
+            if (IsAutoSpinActive)
+            {
+                IsAutoSpinActive = false;
+                AutoSpinButtonLabel = "Auto Spin: OFF";
+                _autoSpinTimer?.Stop();
+            }
+            CaseLastPullHeadline = $"Insufficient Diamonds (Need 💎 {diamondTotalCost:N0}, Have 💎 {_diamonds:N0})";
+            CaseLastPullSubline = "Ascend, reset a maxed Eternal Monument (+2 💎), or use the Astral Refinery to earn more Diamonds!";
+            CaseLastPullColorHex = "#38E8FF";
+            return;
+        }
+
+        double unitCost = activeCase.IsDiamondCase
+            ? 0.0
+            : activeCase.IsWalletScaledCase
+                ? Math.Round(Math.Max(0, preSpinWallet * activeCase.WalletPercentCost), 2)
+                : GetEffectiveCaseCost(activeCase.OpenCostUsd);
+        if (activeCase.IsWalletScaledCase && !isFreeBonus && !IsDevInfiniteMoneyActive && unitCost < 1.00)
         {
             if (IsAutoSpinActive)
             {
@@ -708,13 +750,18 @@ public sealed partial class MainViewModel
                 AutoSpinButtonLabel = "Auto Spin: OFF";
                 _autoSpinTimer?.Stop();
             }
-            CaseLastPullHeadline = $"Insufficient Wallet Balance (Need ${totalCost:N2}, Have ${_walletBalanceUsd:N2})";
+            CaseLastPullHeadline = $"Insufficient Wallet Balance (Need {ProfileTitleDefinition.FormatCompactUsd(totalCost)}, Have {ProfileTitleDefinition.FormatCompactUsd(_walletBalanceUsd)})";
             CaseLastPullSubline = "Sell items in your Inventory, open the FREE Minecraft Loot Chest, or play the Memory Game!";
             CaseLastPullColorHex = "#EB4B4B";
             return;
         }
 
-        if (!isFreeBonus && !IsDevInfiniteMoneyActive && totalCost > 0)
+        if (diamondTotalCost > 0 && !IsDevInfiniteMoneyActive)
+        {
+            _diamonds -= diamondTotalCost;
+            RefreshCaseKpis();
+        }
+        else if (!isFreeBonus && !IsDevInfiniteMoneyActive && totalCost > 0)
         {
             _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - totalCost), 2);
             _caseTotalSpentUsd = Math.Round(_caseTotalSpentUsd + totalCost, 2);
@@ -764,11 +811,11 @@ public sealed partial class MainViewModel
 
         for (int i = 0; i < trackCount; i++)
         {
-            var spin = _caseSimService.GenerateSpin(SelectedCase, _caseRng, reelLen, winIdx, luck, titleVariantOdds);
-            if (SelectedCase.IsWalletScaledCase && SelectedCase.MaxWinWalletMultiplier > 0)
+            var spin = _caseSimService.GenerateSpin(activeCase, _caseRng, reelLen, winIdx, luck, titleVariantOdds);
+            if (activeCase.IsWalletScaledCase && activeCase.MaxWinWalletMultiplier > 0)
             {
                 double baseWallet = Math.Max(10.0, preSpinWallet);
-                double maxCap = Math.Round(baseWallet * SelectedCase.MaxWinWalletMultiplier, 2);
+                double maxCap = Math.Round(baseWallet * activeCase.MaxWinWalletMultiplier, 2);
                 double rarityFactor = spin.Winner.Item.Rarity switch
                 {
                     CaseItemRarity.ExceedinglyRare => 3.4 + (_caseRng.NextDouble() * 1.6), // up to 5.0× current Wallet!
@@ -778,7 +825,7 @@ public sealed partial class MainViewModel
                     _ => 0.04 + (_caseRng.NextDouble() * 0.06)
                 };
                 if (CaseItemVariantPresentation.Tier(spin.Winner.PrimaryVariant) >= 17)
-                    rarityFactor = SelectedCase.MaxWinWalletMultiplier;
+                    rarityFactor = activeCase.MaxWinWalletMultiplier;
                 double scaledValue = Math.Min(maxCap, Math.Round(baseWallet * rarityFactor, 2));
                 var scaledWinner = spin.Winner with { ValueUsd = Math.Max(1.0, scaledValue) };
                 spin = spin with { Winner = scaledWinner };
@@ -1032,6 +1079,23 @@ public sealed partial class MainViewModel
                 JackpotEventHeadline = "⚡  1-IN-1,000 MYSTERY JACKPOT EVENT!  ⚡";
                 JackpotEventSummary = $"Unbelievable 0.1% roll! Risk your ${_jackpotSpinValueUsd:N2} spin haul in a 50/50 Double-or-Nothing, OR claim an instant FREE 20× Spin of {SelectedCase?.Name ?? "this crate"}!";
                 IsJackpotEventOpen = true;
+                if (IsAutoSpinActive)
+                {
+                    IsAutoSpinActive = false;
+                    AutoSpinButtonLabel = "Auto Spin: OFF";
+                    _autoSpinTimer?.Stop();
+                }
+            }
+
+            // 1-in-10,000 Ultra-Rare OMNIVERSE ALL-IN-ONE VAULT Event!
+            if (!triggeredJackpotEvent && !_isCurrentSpinFreeBonus && _currentSpinWinners.Count > 0 && _caseRng.Next(10_000) == 0)
+            {
+                triggeredJackpotEvent = true;
+                double omniCost = Math.Round(Math.Max(0, _walletBalanceUsd * 0.15), 2);
+                double omniMax = Math.Round(Math.Max(10, _walletBalanceUsd * 5.0), 2);
+                OmniverseVaultEventSummary = $"You hit the 1-in-10,000 anomaly! The Omniverse All-In-One Vault contains EVERY item from EVERY case in the game. Spin for 15% of your Wallet ({ProfileTitleDefinition.FormatCompactUsd(omniCost)}) for a chance to win up to 5× your Wallet ({ProfileTitleDefinition.FormatCompactUsd(omniMax)})!";
+                OmniverseVaultSpinButtonLabel = $"🌌 SPIN OMNIVERSE VAULT ({ProfileTitleDefinition.FormatCompactUsd(omniCost)})";
+                IsOmniverseVaultEventOpen = true;
                 if (IsAutoSpinActive)
                 {
                     IsAutoSpinActive = false;
@@ -1570,12 +1634,12 @@ public sealed partial class MainViewModel
         double invVal = CaseInventory.Sum(i => i.ValueUsd);
         double net = (invVal + _walletBalanceUsd) - CaseSimulatorService.DefaultStartingWalletUsd;
 
-        WalletBalanceDisplay = IsDevInfiniteMoneyActive ? "∞ (DEV)" : $"${_walletBalanceUsd:N2}";
+        WalletBalanceDisplay = IsDevInfiniteMoneyActive ? "∞ (DEV)" : ProfileTitleDefinition.FormatCompactUsd(_walletBalanceUsd);
         DiamondsBalanceDisplay = IsDevInfiniteMoneyActive ? "💎 ∞" : $"💎 {_diamonds:N0}";
         CaseOpenedKpi = $"Opened: {_casesOpenedCount:N0}";
-        CaseSpentKpi = $"Spent: ${_caseTotalSpentUsd:N2}";
-        CaseValueKpi = $"Inventory: ${invVal:N2}";
-        CaseProfitKpi = net >= 0 ? $"Net: +${net:N2}" : $"Net: -${Math.Abs(net):N2}";
+        CaseSpentKpi = $"Spent: {ProfileTitleDefinition.FormatCompactUsd(_caseTotalSpentUsd)}";
+        CaseValueKpi = $"Inventory: {ProfileTitleDefinition.FormatCompactUsd(invVal)}";
+        CaseProfitKpi = net >= 0 ? $"Net: +{ProfileTitleDefinition.FormatCompactUsd(net)}" : $"Net: -{ProfileTitleDefinition.FormatCompactUsd(Math.Abs(net))}";
         CaseGoldsKpi = $"★ Golds: {_caseGoldsHitCount}";
         InventoryCountBadge = $"Inventory ({CaseInventory.Count:N0})";
         RefreshMarketRerollLabel();

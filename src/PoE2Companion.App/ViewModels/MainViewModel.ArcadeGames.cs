@@ -705,7 +705,7 @@ public sealed partial class MainViewModel
     private void RefreshHiLoStreakUpgradeUi()
     {
         double cost = Math.Round(Math.Max(0, _walletBalanceUsd * 0.45), 2);
-        string costStr = cost >= 1e15 ? ProfileTitleDefinition.FormatCompactUsd(cost) : $"${cost:N2}";
+        string costStr = ProfileTitleDefinition.FormatCompactUsd(cost);
         HiLoMaxStreakLabel = $"Max Streak Limit: {HiLoMaxStreak} (+{_hiLoMaxStreakBonus} upgraded · Uncapped)";
         HiLoStreakUpgradeLabel = $"⬆ +1 Max Streak (45% Wallet: {costStr})";
         HiLoStreakBadge = _hiLoStreak > 0

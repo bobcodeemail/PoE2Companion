@@ -34,7 +34,7 @@ public static class CaseCatalogExpansion
         list.AddRange(newCases);
         list.AddRange(BuildFiveGameCases());
         list.Add(BuildDestiny2Case());
-        list.Add(BuildOmniverseAllInOneCase(list));
+        list.Add(Build100DiamondSupremeCase(list));
         return list;
     }
 
@@ -67,9 +67,56 @@ public static class CaseCatalogExpansion
             ]);
     }
 
-    private static CaseDefinition BuildOmniverseAllInOneCase(List<CaseDefinition> existingCases)
+    private static CaseDefinition Build100DiamondSupremeCase(List<CaseDefinition> existingCases)
+    {
+        var distinct = existingCases
+            .SelectMany(c => c.Items)
+            .GroupBy(i => i.FullName, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.OrderByDescending(x => x.BaseFieldTestedValueUsd).First())
+            .OrderByDescending(i => i.BaseFieldTestedValueUsd)
+            .ToList();
+
+        // Top 5 items are GUARANTEED massive profit ($60B–$150B base);
+        // Every other item sits below break-even on base roll, but can skyrocket into profit with modifiers!
+        double[] top5Values = [150_000_000_000.0, 120_000_000_000.0, 95_000_000_000.0, 75_000_000_000.0, 60_000_000_000.0];
+        var scaledItems = new List<CaseItemDefinition>(distinct.Count);
+        for (int idx = 0; idx < distinct.Count; idx++)
+        {
+            var src = distinct[idx];
+            if (idx < 5)
+            {
+                scaledItems.Add(src with { Rarity = CaseItemRarity.ExceedinglyRare, BaseFieldTestedValueUsd = top5Values[idx] });
+            }
+            else
+            {
+                double baseVal = src.Rarity switch
+                {
+                    CaseItemRarity.ExceedinglyRare => 18_000_000_000.0,
+                    CaseItemRarity.Covert => 6_500_000_000.0,
+                    CaseItemRarity.Classified => 1_800_000_000.0,
+                    CaseItemRarity.Restricted => 450_000_000.0,
+                    _ => 95_000_000.0
+                };
+                // Demote non-top-5 ExceedinglyRare items to Covert so ONLY the top 5 are Gold guaranteed-profit hits!
+                var rarity = src.Rarity == CaseItemRarity.ExceedinglyRare ? CaseItemRarity.Covert : src.Rarity;
+                scaledItems.Add(src with { Rarity = rarity, BaseFieldTestedValueUsd = baseVal });
+            }
+        }
+
+        return new(
+            "diamond_100_all_items",
+            "💎 100-DIAMOND SUPREME OMNICRATE",
+            "Every single item in the game for 100 💎 Diamonds! ONLY the Top 5 Golds guarantee profit — every other item needs modifiers to profit!",
+            0,
+            true,
+            scaledItems,
+            DiamondOpenCost: 100);
+    }
+
+    public static CaseDefinition BuildOmniverseAllInOneCase(IReadOnlyList<CaseDefinition> existingCases)
     {
         var allItems = existingCases
+            .Where(c => !c.IsDiamondCase && !c.IsWalletScaledCase)
             .SelectMany(c => c.Items)
             .GroupBy(i => i.FullName, StringComparer.OrdinalIgnoreCase)
             .Select(g => g.First())
@@ -77,8 +124,8 @@ public static class CaseCatalogExpansion
 
         return new(
             "omniverse_all_in_one",
-            "🌌 OMNIVERSE ALL-IN-ONE VAULT (15% Wallet · Up to 5×)",
-            "Every single item from every case in the game! Costs 15% of your current Wallet per spin — top pulls pay up to 5× your current Wallet!",
+            "🌌 OMNIVERSE ALL-IN-ONE VAULT (1/10,000 Secret Event · 15% Wallet · Up to 5×)",
+            "Ultra-rare 1-in-10,000 anomaly vault! Costs 15% of your current Wallet — top pulls pay up to 5× your current Wallet!",
             0,
             true,
             allItems,
