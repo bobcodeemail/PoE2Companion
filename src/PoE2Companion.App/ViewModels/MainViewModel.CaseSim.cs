@@ -58,7 +58,7 @@ public sealed partial class CaseReelTrackVm : ObservableObject
 public sealed partial class MainViewModel
 {
     private const double CaseCardGap = 6.0;
-    private const int MaxStoredInventoryItems = 2000;
+    private const int MaxStoredInventoryItems = 10000;
 
     private readonly CaseSimulatorService _caseSimService = new();
     private readonly CaseAudioService _caseAudio = new();
