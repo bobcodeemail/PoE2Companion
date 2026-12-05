@@ -184,6 +184,7 @@ public sealed partial class MainViewModel
                     ModifierForgeAttempts = item.ModifierForgeAttempts + 1
                 };
                 CaseInventory[itemIndex] = modified;
+                RecordProfileCraftPull(modified);
                 _modifierCasePendingItem = modified;
                 SelectedModifierCaseItem = modified;
                 ModifierCaseReelBadge = CaseItemVariantPresentation.Badge(_modifierCaseResultVariant);

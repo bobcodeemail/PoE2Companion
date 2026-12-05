@@ -249,6 +249,28 @@ public static class CaseSkinImageCatalog
             return Pack + "Val_Vandal.png";
         }
 
+        // Destiny 2 Exotic Engram Vault
+        if (weapon.Contains("Destiny 2", StringComparison.OrdinalIgnoreCase))
+        {
+            if (combined.Contains("Gjallarhorn", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_gjallarhorn.png";
+            if (combined.Contains("Vex Mythoclast", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_vex_mythoclast.png";
+            if (combined.Contains("One Thousand Voices", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_one_thousand_voices.png";
+            if (combined.Contains("Ace of Spades", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_ace_of_spades.png";
+            if (combined.Contains("Thorn", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_thorn.png";
+            if (combined.Contains("Last Word", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_the_last_word.png";
+            if (combined.Contains("Whisper", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_whisper.png";
+            if (combined.Contains("Anarchy", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_anarchy.png";
+            if (combined.Contains("Outbreak", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_outbreak.png";
+            if (combined.Contains("Sunshot", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_sunshot.png";
+            if (combined.Contains("Telesto", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_telesto.png";
+            if (combined.Contains("Witherhoard", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_witherhoard.png";
+            if (combined.Contains("Osteo Striga", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_osteo_striga.png";
+            if (combined.Contains("Divinity", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_divinity.png";
+            if (combined.Contains("Trinity Ghoul", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_trinity_ghoul.png";
+            if (combined.Contains("Riskrunner", StringComparison.OrdinalIgnoreCase)) return Pack + "destiny2_riskrunner.png";
+            return Pack + "destiny2_gjallarhorn.png";
+        }
+
         // OSRS Master Clue Casket
         if (weapon.Contains("3rd Age", StringComparison.OrdinalIgnoreCase) || weapon.Contains("Mega Rare", StringComparison.OrdinalIgnoreCase) || weapon.Contains("Clue Rare", StringComparison.OrdinalIgnoreCase) || weapon.Equals("Gear", StringComparison.OrdinalIgnoreCase) || combined.Contains("Scimitar", StringComparison.OrdinalIgnoreCase) || combined.Contains("Dragon Dagger", StringComparison.OrdinalIgnoreCase) || combined.Contains("Purple Sweets", StringComparison.OrdinalIgnoreCase) || combined.Contains("Nature Runes", StringComparison.OrdinalIgnoreCase) || combined.Contains("Shark", StringComparison.OrdinalIgnoreCase) || combined.Contains("Cabbage", StringComparison.OrdinalIgnoreCase))
         {

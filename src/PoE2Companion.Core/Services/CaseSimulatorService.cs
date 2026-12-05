@@ -210,7 +210,18 @@ public sealed class CaseSimulatorService
         new("god_27", "🔥👑 ALPHA & OMEGA INCARNATE 👑🔥", 1.0e27, "#FB7185", "GODLY TIER XXVII — Beginning and end of every case. +5800% variant odds!"),
         new("god_28", "☀️👑 RADIANT ONE ABOVE ALL 👑☀️", 5.0e27, "#FFFBEB", "GODLY TIER XXVIII — Blinding supreme creator radiance. +6000% variant odds!"),
         new("god_29", "💀⚡ IMAGINEDYING ASCENDED ⚡💀", 2.5e28, "#FF0055", "GODLY TIER XXIX — Reality-shattering crimson-void storm. +6250% variant odds!"),
-        new("god_30", "👑💀∞ THE UNDISPUTED ABSOLUTE ∞💀👑", 1.0e29, "#FFFFFF", "ULTIMATE APEX — Max wings, fire, lightning & +6500% variant odds!")
+        new("god_30", "👑💀∞ THE UNDISPUTED ABSOLUTE ∞💀👑", 1.0e29, "#FFFFFF", "ULTIMATE APEX — Max wings, fire, lightning & +6500% variant odds!"),
+        // 10 Insane Over-The-Top DIAMOND-ONLY Titles (Rainbow Text & Borders + Glitch + Shake + Wings + Fire + Lightning!)
+        new("dia_01", "💎🌈 PRISM GLITCH OVERLORD 🌈💎", 0, "#38E8FF", "DIAMOND EXCLUSIVE — Rainbow text & border, glitch ghosting, tremor shake, fire & lightning! +7000% variant odds!", DiamondPrice: 5),
+        new("dia_02", "⚡💎 CHROMATIC SINGULARITY GOD 💎⚡", 0, "#FF7AF5", "DIAMOND EXCLUSIVE — Hyper-chromatic glitch overload & reality quake! +7800% variant odds!", DiamondPrice: 10),
+        new("dia_03", "🔥💎 RAINBOW SERAPHIM INCARNATE 💎🔥", 0, "#FACC15", "DIAMOND EXCLUSIVE — Full rainbow plasma wings, fire plumes & glitch storm! +8600% variant odds!", DiamondPrice: 15),
+        new("dia_04", "🌀💎 CORRUPTED REALITY MONARCH 💎🌀", 0, "#00F5D4", "DIAMOND EXCLUSIVE — Fractured RGB glitch aura & continuous seismic shake! +9500% variant odds!", DiamondPrice: 22),
+        new("dia_05", "👑💎 ASTRAL HYPER-DEITY 💎👑", 0, "#FFFFFF", "DIAMOND EXCLUSIVE — Blinding diamond-spectrum halo, lightning & rainbow fire! +10500% variant odds!", DiamondPrice: 30),
+        new("dia_06", "💀💎 GLITCHED OMNIVERSE REAPER 💎💀", 0, "#FF0055", "DIAMOND EXCLUSIVE — Reality-breaking glitch tremor & crimson-rainbow storm! +11500% variant odds!", DiamondPrice: 40),
+        new("dia_07", "🌌💎 INFINITE DIMENSION BREAKER 💎🌌", 0, "#A855F7", "DIAMOND EXCLUSIVE — Collapsing rainbow cosmos & thunderous wing aura! +12500% variant odds!", DiamondPrice: 55),
+        new("dia_08", "☄️💎 SUPERNOVA GLITCH ARCHITECT 💎☄️", 0, "#FB7185", "DIAMOND EXCLUSIVE — Unstable rainbow core, dual-bolt lightning & glitch! +13500% variant odds!", DiamondPrice: 70),
+        new("dia_09", "☀️💎 SUPREME DIAMOND ONE ABOVE ALL 💎☀️", 0, "#FFFBEB", "DIAMOND EXCLUSIVE — Absolute transcendent rainbow-glitch radiance! +14250% variant odds!", DiamondPrice: 85),
+        new("dia_10", "👑💎💀∞ BEYOND IMAGINEDYING ∞💀💎👑", 0, "#FFFFFF", "ULTIMATE 100-DIAMOND APEX — Every effect maxed: Rainbow, Glitch, Shake, Wings, Fire & Lightning! +15000% variant odds!", DiamondPrice: 100)
     ];
 
     public static ProfileTitleDefinition GetAscensionTitle(int ascensionLevel) => ascensionLevel switch
@@ -284,6 +295,8 @@ public sealed class CaseSimulatorService
         "god_16" => 36.00, "god_17" => 38.00, "god_18" => 40.00, "god_19" => 42.00, "god_20" => 44.00,
         "god_21" => 46.00, "god_22" => 48.00, "god_23" => 50.00, "god_24" => 52.00, "god_25" => 54.00,
         "god_26" => 56.00, "god_27" => 58.00, "god_28" => 60.00, "god_29" => 62.50, "god_30" => 65.00,
+        "dia_01" => 70.00, "dia_02" => 78.00, "dia_03" => 86.00, "dia_04" => 95.00, "dia_05" => 105.00,
+        "dia_06" => 115.00, "dia_07" => 125.00, "dia_08" => 135.00, "dia_09" => 142.50, "dia_10" => 150.00,
         "asc_1" => 0.06,
         "asc_2" => 0.12,
         "asc_3" => 0.18,

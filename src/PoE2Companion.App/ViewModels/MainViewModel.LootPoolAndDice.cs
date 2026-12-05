@@ -248,6 +248,28 @@ public sealed partial class MainViewModel
             participants.Add((shuffledRivals[r].Name, shuffledRivals[r].Color, rivalItems, rivalVal, false));
         }
 
+        // Scale AI rival items dynamically to the player's submitted value so win odds are ALWAYS 25%–60%!
+        double rawRivalTotal = participants.Where(p => !p.IsSelf).Sum(p => p.Val);
+        double userEffectiveWeight = Math.Max(0.01, userVal * _rpgUpgrades.LootPoolWeightMultiplier);
+        double targetWinProb = 0.25 + (_caseRng.NextDouble() * 0.35);
+        double targetRivalTotal = Math.Round(userEffectiveWeight * ((1.0 - targetWinProb) / targetWinProb), 2);
+        if (rawRivalTotal > 0.001 && targetRivalTotal > 0.01)
+        {
+            double scale = targetRivalTotal / rawRivalTotal;
+            _lootPoolAllItems.Clear();
+            _lootPoolAllItems.AddRange(userItems);
+            for (int pIdx = 1; pIdx < participants.Count; pIdx++)
+            {
+                var rp = participants[pIdx];
+                var scaledItems = rp.Items
+                    .Select(it => it with { ValueUsd = Math.Round(Math.Max(1.0, it.ValueUsd * scale), 2) })
+                    .ToList();
+                double scaledVal = scaledItems.Sum(i => i.ValueUsd);
+                participants[pIdx] = (rp.Name, rp.Color, scaledItems, scaledVal, false);
+                _lootPoolAllItems.AddRange(scaledItems);
+            }
+        }
+
         double totalPot = participants.Sum(p => p.Val);
         _lootPoolTotalPotUsd = Math.Round(totalPot, 2);
 

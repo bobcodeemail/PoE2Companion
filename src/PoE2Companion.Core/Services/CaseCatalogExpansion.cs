@@ -33,7 +33,57 @@ public static class CaseCatalogExpansion
         var newCases = BuildTenNewCases();
         list.AddRange(newCases);
         list.AddRange(BuildFiveGameCases());
+        list.Add(BuildDestiny2Case());
+        list.Add(BuildOmniverseAllInOneCase(list));
         return list;
+    }
+
+    private static CaseDefinition BuildDestiny2Case()
+    {
+        static CaseItemDefinition I(string name, CaseItemRarity rarity, double value) => new("Destiny 2 Exotic", name, rarity, value, 0, 0.85, false);
+        return new(
+            "destiny2_exotic",
+            "Destiny 2 — Exotic Engram Vault",
+            "Iconic Raid & Exotic weapons decrypted from Master Rahool's Golden Engrams.",
+            44.99,
+            false,
+            [
+                I("Gjallarhorn", CaseItemRarity.ExceedinglyRare, 18500),
+                I("Vex Mythoclast", CaseItemRarity.ExceedinglyRare, 14200),
+                I("One Thousand Voices", CaseItemRarity.ExceedinglyRare, 11800),
+                I("Ace of Spades", CaseItemRarity.Covert, 2400),
+                I("Anarchy", CaseItemRarity.Covert, 1950),
+                I("Divinity", CaseItemRarity.Covert, 1650),
+                I("Thorn", CaseItemRarity.Classified, 540),
+                I("The Last Word", CaseItemRarity.Classified, 480),
+                I("Whisper of the Worm", CaseItemRarity.Classified, 420),
+                I("Outbreak Perfected", CaseItemRarity.Restricted, 145),
+                I("Osteo Striga", CaseItemRarity.Restricted, 120),
+                I("Witherhoard", CaseItemRarity.Restricted, 95),
+                I("Telesto", CaseItemRarity.MilSpec, 28),
+                I("Sunshot", CaseItemRarity.MilSpec, 22),
+                I("Trinity Ghoul", CaseItemRarity.MilSpec, 16),
+                I("Riskrunner", CaseItemRarity.MilSpec, 12)
+            ]);
+    }
+
+    private static CaseDefinition BuildOmniverseAllInOneCase(List<CaseDefinition> existingCases)
+    {
+        var allItems = existingCases
+            .SelectMany(c => c.Items)
+            .GroupBy(i => i.FullName, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
+            .ToList();
+
+        return new(
+            "omniverse_all_in_one",
+            "🌌 OMNIVERSE ALL-IN-ONE VAULT (15% Wallet · Up to 5×)",
+            "Every single item from every case in the game! Costs 15% of your current Wallet per spin — top pulls pay up to 5× your current Wallet!",
+            0,
+            true,
+            allItems,
+            WalletPercentCost: 0.15,
+            MaxWinWalletMultiplier: 5.0);
     }
 
     private static IReadOnlyList<CaseDefinition> BuildFiveGameCases()

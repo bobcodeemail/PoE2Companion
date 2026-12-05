@@ -1253,6 +1253,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _equippedTitleTierLabel = "STARTER";
     [ObservableProperty] private bool _isMetaBreakTitleEquipped;
     [ObservableProperty] private bool _isTranscendentTitleEquipped;
+    [ObservableProperty] private bool _isDiamondTitleEquipped;
     [ObservableProperty] private bool _isPrestigeTitleEquipped;
     [ObservableProperty] private string _profileShopStatus = "Earn money from Cases & Minigames to unlock prestigious titles!";
 
@@ -1317,6 +1318,7 @@ public sealed partial class MainViewModel
 
     public ObservableCollection<CaseRolledItem> ProfileTopTrophies { get; } = [];
     public ObservableCollection<CaseRolledItem> ProfileAllTimePulls { get; } = [];
+    public ObservableCollection<CaseRolledItem> ProfileAllTimeCrafts { get; } = [];
     public ObservableCollection<CaseRolledItem> ProfileInventoryItems { get; } = [];
     public ObservableCollection<ProfileTitleItemVm> PrestigeTitleShopItems { get; } = [];
     public ObservableCollection<LeaderboardRowVm> FriendsLeaderboard { get; } = [];
@@ -1339,10 +1341,10 @@ public sealed partial class MainViewModel
         baseCost <= 0 ? 0 : Math.Round(baseCost * _rpgUpgrades.CaseCostMultiplier * Math.Pow(1.3, _rpgUpgrades.AscensionLevel), 2);
 
     public double GetEffectiveSellValue(double baseVal) =>
-        Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier * MonumentSellMultiplier * (1.0 + _rpgUpgrades.AscensionLevel * 0.10) * GetLiveEventMultiplier("Sell Value"), 2);
+        Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier * MonumentSellMultiplier * RefinerySellMultiplier * (1.0 + _rpgUpgrades.AscensionLevel * 0.10) * GetLiveEventMultiplier("Sell Value"), 2);
 
     public double GetMinigamePayoutMultiplier() =>
-        _rpgUpgrades.MinigamePayoutMultiplier * MonumentMinigameMultiplier * GetLiveEventMultiplier("Minigame Luck");
+        _rpgUpgrades.MinigamePayoutMultiplier * MonumentMinigameMultiplier * RefineryMinigameMultiplier * GetLiveEventMultiplier("Minigame Luck");
 
     private void InitializeProfileAndExtraMinigames(UserProfileState? savedProfile)
     {
@@ -1370,6 +1372,17 @@ public sealed partial class MainViewModel
             .Take(12);
         foreach (var item in savedLifetimePulls)
             ProfileAllTimePulls.Add(item);
+
+        ProfileAllTimeCrafts.Clear();
+        var savedCrafts = (prof.AllTimeBestCrafts ?? [])
+            .Concat(CaseInventory.Where(i => i.ModifierForgeAttempts > 0))
+            .Where(i => i.ModifierForgeAttempts > 0)
+            .GroupBy(i => (i.RolledAtUtc, i.Item.Weapon, i.Item.SkinName, i.FloatValue))
+            .Select(g => g.OrderByDescending(x => x.ValueUsd).First())
+            .OrderByDescending(i => i.ValueUsd)
+            .Take(12);
+        foreach (var cItem in savedCrafts)
+            ProfileAllTimeCrafts.Add(cItem);
 
         _recentCasePullHistory.Clear();
         var recentPulls = prof.Last30CasePulls is { Count: > 0 }
@@ -1425,6 +1438,8 @@ public sealed partial class MainViewModel
         _diamonds = Math.Max(0, prof.Diamonds);
         _retroactiveAscensionDiamondsAwarded = Math.Max(0, prof.RetroactiveAscensionDiamondsAwarded);
         _freshStartCount = Math.Max(0, prof.FreshStartCount);
+        _refineryDiamondsSynthesized = Math.Max(0, prof.RefineryDiamondsSynthesized);
+        _refineryOverclockLevel = Math.Max(0, prof.RefineryOverclockLevel);
 
         // Retroactively grant 1 Diamond per Ascension already achieved in the current cycle!
         if (_rpgUpgrades.AscensionLevel > _retroactiveAscensionDiamondsAwarded)
@@ -1438,6 +1453,7 @@ public sealed partial class MainViewModel
         EnsureBankTimerStarted();
         RefreshBankUi();
         RefreshMonumentUi();
+        RefreshRefineryUi();
         RefreshHiLoStreakUpgradeUi();
 
         RefreshRpgUpgradesUi();
@@ -1473,7 +1489,10 @@ public sealed partial class MainViewModel
         _diamonds,
         _retroactiveAscensionDiamondsAwarded,
         _freshStartCount,
-        _monumentRebirthCount);
+        _monumentRebirthCount,
+        ProfileAllTimeCrafts.ToList(),
+        _refineryDiamondsSynthesized,
+        _refineryOverclockLevel);
 
     private void EnsureBankTimerStarted()
     {
@@ -2176,12 +2195,13 @@ public sealed partial class MainViewModel
         EquippedTitleColorHex = equippedDef.ColorHex;
         EquippedTitleTierRank = ProfileTitleItemVm.GetTierRank(equippedDef.Id, equippedDef.PriceUsd);
         EquippedTitleTierLabel = ProfileTitleItemVm.GetTierLabel(EquippedTitleTierRank);
-        IsTranscendentTitleEquipped = equippedDef.PriceUsd >= 500_000_000
+        IsDiamondTitleEquipped = equippedDef.IsDiamondOnly;
+        IsTranscendentTitleEquipped = equippedDef.IsDiamondOnly || equippedDef.PriceUsd >= 500_000_000
             || (equippedDef.Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase) && int.TryParse(equippedDef.Id[4..], out int ascN) && ascN >= 11);
-        IsMetaBreakTitleEquipped = equippedDef.PriceUsd >= 250_000_000
+        IsMetaBreakTitleEquipped = equippedDef.IsDiamondOnly || equippedDef.PriceUsd >= 250_000_000
             || equippedDef.Id.Equals("metabreaker", StringComparison.OrdinalIgnoreCase)
             || (equippedDef.Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase) && int.TryParse(equippedDef.Id[4..], out int ascM) && ascM >= 10);
-        IsPrestigeTitleEquipped = equippedDef.PriceUsd >= 1_000_000 || equippedDef.Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase);
+        IsPrestigeTitleEquipped = equippedDef.IsDiamondOnly || equippedDef.PriceUsd >= 1_000_000 || equippedDef.Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase);
 
         foreach (var t in allTitles)
         {
@@ -2214,14 +2234,26 @@ public sealed partial class MainViewModel
             return;
         }
 
-        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < item.Def.PriceUsd)
+        if (item.Def.IsDiamondOnly)
         {
-            ProfileShopStatus = $"Need ${item.Def.PriceUsd:N0} in Wallet to buy '{item.Title}' (Have ${_walletBalanceUsd:N2}).";
-            return;
+            if (!IsDevInfiniteMoneyActive && _diamonds < item.Def.DiamondPrice)
+            {
+                ProfileShopStatus = $"Need 💎 {item.Def.DiamondPrice:N0} Diamonds to buy '{item.Title}' (Have 💎 {_diamonds:N0}).";
+                return;
+            }
+            if (!IsDevInfiniteMoneyActive)
+                _diamonds -= item.Def.DiamondPrice;
         }
-
-        if (!IsDevInfiniteMoneyActive)
-            _walletBalanceUsd = Math.Round(_walletBalanceUsd - item.Def.PriceUsd, 2);
+        else
+        {
+            if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < item.Def.PriceUsd)
+            {
+                ProfileShopStatus = $"Need {item.Def.PriceDisplay} in Wallet to buy '{item.Title}' (Have ${_walletBalanceUsd:N2}).";
+                return;
+            }
+            if (!IsDevInfiniteMoneyActive)
+                _walletBalanceUsd = Math.Round(_walletBalanceUsd - item.Def.PriceUsd, 2);
+        }
 
         _ownedTitleIds.Add(item.Id);
         _equippedTitleId = item.Id;

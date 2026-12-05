@@ -685,6 +685,102 @@ public sealed partial class MainViewModel
             ProfileAllTimePulls.Add(entry);
     }
 
+    private void RecordProfileCraftPull(CaseRolledItem item)
+    {
+        if (item.ModifierForgeAttempts <= 0) return;
+        var updated = ProfileAllTimeCrafts
+            .Where(c => !(c.RolledAtUtc == item.RolledAtUtc && c.Item.FullName == item.Item.FullName && c.FloatValue == item.FloatValue))
+            .Append(item)
+            .OrderByDescending(i => i.ValueUsd)
+            .Take(12)
+            .ToList();
+        ProfileAllTimeCrafts.Clear();
+        foreach (var entry in updated)
+            ProfileAllTimeCrafts.Add(entry);
+    }
+
+    // =========================================================================
+    // 4. ASTRAL REFINERY (Additional Deep Money Sink: Cash -> 💎 Diamonds & Hyper-Overclock!)
+    // =========================================================================
+    [ObservableProperty] private bool _isRefineryViewActive;
+    [ObservableProperty] private string _refineryHeadline = "Refine massive Cash fortunes directly into 💎 Ascension Diamonds or fund uncapped Astral Overclock multipliers!";
+    [ObservableProperty] private string _refineryStatusColorHex = "#A855F7";
+    [ObservableProperty] private string _refineryDiamondCountText = "Synthesized: 0 💎";
+    [ObservableProperty] private string _refineryDiamondCostText = "Synthesize 💎 1 ($500,000,000)";
+    [ObservableProperty] private string _refineryOverclockLevelText = "Overclock Lv. 0";
+    [ObservableProperty] private string _refineryOverclockBonusText = "+0% Sell · +0% Minigame Payouts";
+    [ObservableProperty] private string _refineryOverclockCostText = "Overclock ($250,000,000)";
+
+    private int _refineryDiamondsSynthesized;
+    private int _refineryOverclockLevel;
+
+    public double RefinerySellMultiplier => 1.0 + (_refineryOverclockLevel * 0.25);
+    public double RefineryMinigameMultiplier => 1.0 + (_refineryOverclockLevel * 0.15);
+
+    private double GetRefineryDiamondCost() =>
+        Math.Round(500_000_000.0 * Math.Pow(3.8, _refineryDiamondsSynthesized), 0);
+
+    private double GetRefineryOverclockCost() =>
+        Math.Round(250_000_000.0 * Math.Pow(3.5, _refineryOverclockLevel), 0);
+
+    private void RefreshRefineryUi()
+    {
+        RefineryDiamondCountText = $"Synthesized: {_refineryDiamondsSynthesized:N0} 💎";
+        RefineryDiamondCostText = $"Synthesize 💎 1 ({ProfileTitleDefinition.FormatCompactUsd(GetRefineryDiamondCost())})";
+        RefineryOverclockLevelText = $"Overclock Lv. {_refineryOverclockLevel:N0}";
+        RefineryOverclockBonusText = $"+{_refineryOverclockLevel * 25}% Sell · +{_refineryOverclockLevel * 15}% Minigame Payouts";
+        RefineryOverclockCostText = $"Overclock ({ProfileTitleDefinition.FormatCompactUsd(GetRefineryOverclockCost())})";
+    }
+
+    [RelayCommand]
+    private void SynthesizeRefineryDiamond()
+    {
+        double cost = GetRefineryDiamondCost();
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < cost)
+        {
+            RefineryHeadline = $"Need {ProfileTitleDefinition.FormatCompactUsd(cost)} in Wallet to synthesize 💎 1 Diamond!";
+            RefineryStatusColorHex = "#F87171";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - cost), 2);
+
+        _refineryDiamondsSynthesized++;
+        _diamonds++;
+        RefineryHeadline = $"💎 SYNTHESIS COMPLETE! Converted {ProfileTitleDefinition.FormatCompactUsd(cost)} into +1 💎 Diamond (Total: 💎 {_diamonds:N0})!";
+        RefineryStatusColorHex = "#38E8FF";
+        _caseAudio.PlaySlotWin();
+        RefreshRefineryUi();
+        RefreshRpgUpgradesUi();
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void UpgradeRefineryOverclock()
+    {
+        double cost = GetRefineryOverclockCost();
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < cost)
+        {
+            RefineryHeadline = $"Need {ProfileTitleDefinition.FormatCompactUsd(cost)} in Wallet for Astral Overclock Lv. {_refineryOverclockLevel + 1}!";
+            RefineryStatusColorHex = "#F87171";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+            _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - cost), 2);
+
+        _refineryOverclockLevel++;
+        RefineryHeadline = $"⚡ ASTRAL OVERCLOCK LV. {_refineryOverclockLevel}! Permanent +{_refineryOverclockLevel * 25}% Sell Value & +{_refineryOverclockLevel * 15}% Minigame Payouts!";
+        RefineryStatusColorHex = "#A855F7";
+        _caseAudio.PlaySlotWin();
+        RefreshRefineryUi();
+        RefreshRpgUpgradesUi();
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
     private CaseRolledItem? ForgeMonumentMilestoneRelic(int totalLevel)
     {
         var allCases = CaseSimulatorService.AllCases;

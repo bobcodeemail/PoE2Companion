@@ -358,10 +358,12 @@ public sealed partial class MainViewModel
         IsMarketViewActive = viewName.Equals("Market", StringComparison.OrdinalIgnoreCase);
         IsDiamondMarketViewActive = viewName.Equals("DiamondMarket", StringComparison.OrdinalIgnoreCase);
         IsMonumentViewActive = viewName.Equals("Monument", StringComparison.OrdinalIgnoreCase);
+        IsRefineryViewActive = viewName.Equals("Refinery", StringComparison.OrdinalIgnoreCase);
         if (IsCollectionBookViewActive) RefreshCollectionBookItems();
         if (IsMarketViewActive) EnsureMarketInitialized();
         if (IsDiamondMarketViewActive) EnsureDiamondMarketInitialized();
         if (IsMonumentViewActive) RefreshMonumentUi();
+        if (IsRefineryViewActive) RefreshRefineryUi();
         IsDiceViewActive = viewName.Equals("Dice", StringComparison.OrdinalIgnoreCase);
         IsPlinkoViewActive = viewName.Equals("Plinko", StringComparison.OrdinalIgnoreCase);
         if (IsCryptoViewActive) EnsureCryptoMarketInitialized();
@@ -679,7 +681,23 @@ public sealed partial class MainViewModel
         if (IsCaseSpinning || SelectedCase is null)
             return;
 
-        double unitCost = GetEffectiveCaseCost(SelectedCase.OpenCostUsd);
+        double preSpinWallet = _walletBalanceUsd;
+        double unitCost = SelectedCase.IsWalletScaledCase
+            ? Math.Round(Math.Max(0, preSpinWallet * SelectedCase.WalletPercentCost), 2)
+            : GetEffectiveCaseCost(SelectedCase.OpenCostUsd);
+        if (SelectedCase.IsWalletScaledCase && !isFreeBonus && !IsDevInfiniteMoneyActive && unitCost < 1.00)
+        {
+            if (IsAutoSpinActive)
+            {
+                IsAutoSpinActive = false;
+                AutoSpinButtonLabel = "Auto Spin: OFF";
+                _autoSpinTimer?.Stop();
+            }
+            CaseLastPullHeadline = "Need at least $6.67 in Wallet to spin the Omniverse Vault (15% of Wallet, min $1.00).";
+            CaseLastPullSubline = "Sell items or open the FREE Minecraft Loot Chest to build your balance!";
+            CaseLastPullColorHex = "#EB4B4B";
+            return;
+        }
         double totalCost = isFreeBonus ? 0.0 : Math.Round(unitCost * trackCount, 2);
         if (!isFreeBonus && !IsDevInfiniteMoneyActive && totalCost > 0 && _walletBalanceUsd + 0.001 < totalCost)
         {
@@ -746,6 +764,24 @@ public sealed partial class MainViewModel
         for (int i = 0; i < trackCount; i++)
         {
             var spin = _caseSimService.GenerateSpin(SelectedCase, _caseRng, reelLen, winIdx, luck, titleVariantOdds);
+            if (SelectedCase.IsWalletScaledCase && SelectedCase.MaxWinWalletMultiplier > 0)
+            {
+                double baseWallet = Math.Max(10.0, preSpinWallet);
+                double maxCap = Math.Round(baseWallet * SelectedCase.MaxWinWalletMultiplier, 2);
+                double rarityFactor = spin.Winner.Item.Rarity switch
+                {
+                    CaseItemRarity.ExceedinglyRare => 3.4 + (_caseRng.NextDouble() * 1.6), // up to 5.0× current Wallet!
+                    CaseItemRarity.Covert => 1.1 + (_caseRng.NextDouble() * 1.1),
+                    CaseItemRarity.Classified => 0.35 + (_caseRng.NextDouble() * 0.40),
+                    CaseItemRarity.Restricted => 0.14 + (_caseRng.NextDouble() * 0.14),
+                    _ => 0.04 + (_caseRng.NextDouble() * 0.06)
+                };
+                if (CaseItemVariantPresentation.Tier(spin.Winner.PrimaryVariant) >= 17)
+                    rarityFactor = SelectedCase.MaxWinWalletMultiplier;
+                double scaledValue = Math.Min(maxCap, Math.Round(baseWallet * rarityFactor, 2));
+                var scaledWinner = spin.Winner with { ValueUsd = Math.Max(1.0, scaledValue) };
+                spin = spin with { Winner = scaledWinner };
+            }
             double winnerCenterX = spin.WinnerIndex * stride + (CaseCardWidth / 2.0) + (spin.SubCardOffsetFraction * CaseCardWidth);
             double targetX = effectiveHalfWidth - winnerCenterX;
 

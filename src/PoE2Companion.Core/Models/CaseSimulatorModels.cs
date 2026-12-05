@@ -207,9 +207,14 @@ public sealed record CaseDefinition(
     bool HasStatTrak,
     IReadOnlyList<CaseItemDefinition> Items,
     double? MaxItemValueUsd = null,
-    double RareOddsScale = 1.0)
+    double RareOddsScale = 1.0,
+    double WalletPercentCost = 0.0,
+    double MaxWinWalletMultiplier = 0.0)
 {
-    public override string ToString() => OpenCostUsd <= 0 ? $"{Name} (FREE)" : $"{Name} (${OpenCostUsd:0.00})";
+    public bool IsWalletScaledCase => WalletPercentCost > 0;
+    public override string ToString() => WalletPercentCost > 0
+        ? $"{Name} ({WalletPercentCost * 100:0}% Wallet)"
+        : OpenCostUsd <= 0 ? $"{Name} (FREE)" : $"{Name} (${OpenCostUsd:0.00})";
 }
 
 public sealed record CaseRolledItem(
@@ -425,9 +430,13 @@ public sealed record ProfileTitleDefinition(
     string Title,
     double PriceUsd,
     string ColorHex,
-    string Description)
+    string Description,
+    int DiamondPrice = 0)
 {
-    public string PriceDisplay => PriceUsd <= 0 ? "FREE" : FormatCompactUsd(PriceUsd);
+    public bool IsDiamondOnly => DiamondPrice > 0;
+    public string PriceDisplay => DiamondPrice > 0
+        ? $"💎 {DiamondPrice:N0}"
+        : PriceUsd <= 0 ? "FREE" : FormatCompactUsd(PriceUsd);
 
     public static string FormatCompactUsd(double value)
     {
@@ -532,7 +541,10 @@ public sealed record UserProfileState(
     int Diamonds = 0,
     int RetroactiveAscensionDiamondsAwarded = 0,
     int FreshStartCount = 0,
-    int MonumentRebirthCount = 0)
+    int MonumentRebirthCount = 0,
+    List<CaseRolledItem>? AllTimeBestCrafts = null,
+    int RefineryDiamondsSynthesized = 0,
+    int RefineryOverclockLevel = 0)
 {
     public static UserProfileState Default() => new(
         "Exile",
