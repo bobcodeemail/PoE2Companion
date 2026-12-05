@@ -472,7 +472,17 @@ public sealed record FriendProfileEntry(
     double NetWorthUsd,
     int CasesOpenedCount,
     int GoldsHitCount,
-    DateTimeOffset UpdatedAtUtc);
+    DateTimeOffset UpdatedAtUtc,
+    double TotalMoneyEarnedUsd = 0.0,
+    int ResetsCount = 0,
+    int AscensionLevel = 0);
+
+public sealed record OwnedPropertyEntry(
+    string PropertyId,
+    int Quantity,
+    double TotalCostBasisUsd,
+    double CurrentMarketValueUsd,
+    DateTimeOffset LastAppreciatedUtc);
 
 public sealed record RpgUpgradeState(
     int LuckLevel = 0,
@@ -487,7 +497,8 @@ public sealed record RpgUpgradeState(
     int ModifierForgeLevel = 0,
     int CollectionBookLevel = 0,
     int EventPowerLevel = 0,
-    int SingularityLevel = 0)
+    int SingularityLevel = 0,
+    int BlackjackPokerLevel = 0)
 {
     public const int MaxUpgradeLevel = 5;
     public const int MaxAscensionLevel = 30;
@@ -503,7 +514,8 @@ public sealed record RpgUpgradeState(
         && ModifierForgeLevel >= MaxUpgradeLevel
         && CollectionBookLevel >= MaxUpgradeLevel
         && EventPowerLevel >= MaxUpgradeLevel
-        && SingularityLevel >= MaxUpgradeLevel;
+        && SingularityLevel >= MaxUpgradeLevel
+        && BlackjackPokerLevel >= MaxUpgradeLevel;
 
     public double PermanentLuckBonus => (LuckLevel * 0.12) + (AscensionLevel * 0.50);
     public double SellValueMultiplier => 1.0 + (HagglerLevel * 0.08);
@@ -513,6 +525,7 @@ public sealed record RpgUpgradeState(
     public double CrashHiLoMultiplier => 1.0 + (CrashHiLoLevel * 0.12);
     public double CryptoScratchMultiplier => 1.0 + (CryptoScratchLevel * 0.12);
     public double DiceSingularityMultiplier => 1.0 + (DicePoolLevel * 0.15) + (SingularityLevel * 0.10);
+    public double BlackjackPokerMultiplier => 1.0 + (BlackjackPokerLevel * 0.04);
     public double ModifierForgeProtection => ModifierForgeLevel * 0.02;
     public double EventPowerMultiplier => 1.0 + EventPowerLevel * 0.05;
     public double LootPoolWeightMultiplier => 1.0 + (DicePoolLevel * 0.04);
@@ -548,7 +561,9 @@ public sealed record UserProfileState(
     int MonumentRebirthCount = 0,
     List<CaseRolledItem>? AllTimeBestCrafts = null,
     int RefineryDiamondsSynthesized = 0,
-    int RefineryOverclockLevel = 0)
+    int RefineryOverclockLevel = 0,
+    List<OwnedPropertyEntry>? OwnedProperties = null,
+    DateTimeOffset? LastWheelSpinUtc = null)
 {
     public static UserProfileState Default() => new(
         "Exile",

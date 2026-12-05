@@ -249,6 +249,28 @@ public static class CaseSkinImageCatalog
             return Pack + "Val_Vandal.png";
         }
 
+        // Cosmic Observatory — Planets & Worlds
+        if (weapon.Contains("Planet", StringComparison.OrdinalIgnoreCase) || weapon.Contains("Celestial", StringComparison.OrdinalIgnoreCase))
+        {
+            if (combined.Contains("Sagittarius", StringComparison.OrdinalIgnoreCase) || combined.Contains("Black Hole", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_black_hole.png";
+            if (combined.Contains("Kepler", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_kepler.png";
+            if (combined.Contains("Saturn", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_saturn.png";
+            if (combined.Contains("Jupiter", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_jupiter.png";
+            if (combined.Contains("Neptune", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_neptune.png";
+            if (combined.Contains("Uranus", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_uranus.png";
+            if (combined.Contains("Earth", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_earth.png";
+            if (combined.Contains("Mars", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_mars.png";
+            if (combined.Contains("Titan", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_titan.png";
+            if (combined.Contains("Europa", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_europa.png";
+            if (combined.Contains("Venus", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_venus.png";
+            if (combined.Contains("Mercury", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_mercury.png";
+            if (combined.Contains("Pluto", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_pluto.png";
+            if (combined.Contains("Ceres", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_ceres.png";
+            if (combined.Contains("Comet", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_comet.png";
+            if (combined.Contains("Moon", StringComparison.OrdinalIgnoreCase)) return Pack + "planet_moon.png";
+            return Pack + "planet_earth.png";
+        }
+
         // Destiny 2 Exotic Engram Vault
         if (weapon.Contains("Destiny 2", StringComparison.OrdinalIgnoreCase))
         {

@@ -362,11 +362,23 @@ public sealed partial class MainViewModel
         IsDiamondMarketViewActive = viewName.Equals("DiamondMarket", StringComparison.OrdinalIgnoreCase);
         IsMonumentViewActive = viewName.Equals("Monument", StringComparison.OrdinalIgnoreCase);
         IsRefineryViewActive = viewName.Equals("Refinery", StringComparison.OrdinalIgnoreCase);
+        IsRealEstateViewActive = viewName.Equals("RealEstate", StringComparison.OrdinalIgnoreCase);
+        IsSpinWheelViewActive = viewName.Equals("SpinWheel", StringComparison.OrdinalIgnoreCase);
+        IsUpgradesViewActive = viewName.Equals("Upgrades", StringComparison.OrdinalIgnoreCase);
+        IsLeaderboardViewActive = viewName.Equals("Leaderboard", StringComparison.OrdinalIgnoreCase);
         if (IsCollectionBookViewActive) RefreshCollectionBookItems();
         if (IsMarketViewActive) EnsureMarketInitialized();
         if (IsDiamondMarketViewActive) EnsureDiamondMarketInitialized();
         if (IsMonumentViewActive) RefreshMonumentUi();
         if (IsRefineryViewActive) RefreshRefineryUi();
+        if (IsRealEstateViewActive) RefreshRealEstateUi();
+        if (IsSpinWheelViewActive) RefreshWheelCooldownUi();
+        if (IsUpgradesViewActive) RefreshRpgUpgradesUi();
+        if (IsLeaderboardViewActive)
+        {
+            RefreshFriendsLeaderboard();
+            _ = SyncFriendsCloudAsync();
+        }
         IsDiceViewActive = viewName.Equals("Dice", StringComparison.OrdinalIgnoreCase);
         IsPlinkoViewActive = viewName.Equals("Plinko", StringComparison.OrdinalIgnoreCase);
         if (IsCryptoViewActive) EnsureCryptoMarketInitialized();

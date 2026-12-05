@@ -61,8 +61,9 @@ public sealed record RpgUpgradeItemVm(
     string ColorHex)
 {
     public bool IsMaxed => Level >= MaxLevel;
+    public bool CanBuy => !IsMaxed;
     public string LevelDisplay => $"Lv {Level} / {MaxLevel}";
-    public string ButtonLabel => IsMaxed ? "MAXED ✓" : $"Upgrade (${NextCostUsd:N0})";
+    public string ButtonLabel => IsMaxed ? "MAXED ✓" : $"Upgrade ({ProfileTitleDefinition.FormatCompactUsd(NextCostUsd)})";
 }
 
 public sealed partial class MemoryCardVm : ObservableObject
@@ -122,7 +123,10 @@ public sealed record LeaderboardRowVm(
     string NetWorthDisplay,
     string WalletDisplay,
     string CasesOpenedText,
-    string GoldsHitText);
+    string GoldsHitText,
+    string TotalEarnedDisplay = "$0.00",
+    string ResetsDisplay = "0",
+    string AscensionsDisplay = "0 / 30");
 
 public sealed record ProfileTitleItemVm(
     ProfileTitleDefinition Def,
@@ -833,9 +837,10 @@ public sealed partial class MainViewModel
 
         if (dScore > 21 || pScore > dScore)
         {
-            double payout = Math.Round(_bjCurrentWager * 2.0, 2);
+            double profit = Math.Round(_bjCurrentWager * _rpgUpgrades.BlackjackPokerMultiplier, 2);
+            double payout = Math.Round(_bjCurrentWager + profit, 2);
             if (!IsDevInfiniteMoneyActive) _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
-            BlackjackStatusText = $"YOU WIN! ({pScore} vs {dScore}) — Payout: ${payout:N2}!";
+            BlackjackStatusText = $"YOU WIN! ({pScore} vs {dScore}) — Payout: {ProfileTitleDefinition.FormatCompactUsd(payout)}!";
             BlackjackStatusColorHex = "#4ADE80";
             _caseAudio.PlaySlotWin();
         }
@@ -1274,6 +1279,8 @@ public sealed partial class MainViewModel
     // Roguelike RPG Upgrades & Ascension Prestige (up to 10x, +0.5x permanent luck each!)
     [ObservableProperty] private string _ascensionStatusBadge = "Ascension Prestige 0 / 10  (+0.0× Permanent Luck)";
     [ObservableProperty] private string _ascensionButtonLabel = "ASCEND (Max all 12 upgrades first)";
+    [ObservableProperty] private bool _isUpgradesViewActive;
+    [ObservableProperty] private bool _isLeaderboardViewActive;
     [ObservableProperty] private bool _canAscendNow;
     [ObservableProperty] private string _diamondsBalanceDisplay = "💎 0";
     [ObservableProperty] private bool _canFreshStart;
@@ -1314,7 +1321,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _buffMinigamePayoutText = "1.00× (+0%)";
     [ObservableProperty] private string _profileInventorySummaryText = "0 items · Total Value: $0.00";
 
-    public IReadOnlyList<string> LeaderboardSortOptions { get; } = ["Net Worth", "Wallet", "Cases Opened", "★ Golds"];
+    public IReadOnlyList<string> LeaderboardSortOptions { get; } = ["Net Worth", "Total Earned", "Ascensions", "Resets", "Wallet", "Cases Opened", "★ Golds"];
 
     public ObservableCollection<CaseRolledItem> ProfileTopTrophies { get; } = [];
     public ObservableCollection<CaseRolledItem> ProfileAllTimePulls { get; } = [];
@@ -1458,6 +1465,7 @@ public sealed partial class MainViewModel
         RefreshBankUi();
         RefreshMonumentUi();
         RefreshRefineryUi();
+        InitializeRealEstateAndWheel(prof);
         RefreshHiLoStreakUpgradeUi();
 
         RefreshRpgUpgradesUi();
@@ -1497,7 +1505,9 @@ public sealed partial class MainViewModel
         _monumentRebirthCount,
         ProfileAllTimeCrafts.ToList(),
         _refineryDiamondsSynthesized,
-        _refineryOverclockLevel);
+        _refineryOverclockLevel,
+        ExportOwnedProperties(),
+        _lastWheelSpinUtc);
 
     private void EnsureBankTimerStarted()
     {
@@ -1676,6 +1686,7 @@ public sealed partial class MainViewModel
         RpgUpgradeItems.Add(new RpgUpgradeItemVm("collection_book", "Curator Insight", "+0.05% luck per completed Collection Book row per level", _rpgUpgrades.CollectionBookLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(7000, _rpgUpgrades.CollectionBookLevel, asc), $"Current: +{_rpgUpgrades.CollectionBookLevel * 0.05:0.00}% per row", "#38BDF8"));
         RpgUpgradeItems.Add(new RpgUpgradeItemVm("event_power", "Event Resonance", "Increase timed-event boosts (maximum 10×)", _rpgUpgrades.EventPowerLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(8000, _rpgUpgrades.EventPowerLevel, asc), $"Current: +{_rpgUpgrades.EventPowerLevel * 5}% event potency", "#FACC15"));
         RpgUpgradeItems.Add(new RpgUpgradeItemVm("singularity", "Singularity Core", "+10% Singularity and dice payouts per level", _rpgUpgrades.SingularityLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(9000, _rpgUpgrades.SingularityLevel, asc), $"Current: +{_rpgUpgrades.SingularityLevel * 10}% singularity payout", "#E879F9"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm("blackjack_poker", "🃏 Card Shark (BJ & Poker)", "+4% Blackjack & 3-Card Poker profits per level (Max 5 → +20%)", _rpgUpgrades.BlackjackPokerLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(5500, _rpgUpgrades.BlackjackPokerLevel, asc), $"Current: +{_rpgUpgrades.BlackjackPokerLevel * 4}% BJ & 3-Card Poker profits", "#38BDF8"));
 
         OnPropertyChanged(nameof(CollectionBookLuckBonus));
         if (IsCollectionBookViewActive || SelectedMainTabIndex == 3) RefreshCollectionBookItems();
@@ -1685,7 +1696,7 @@ public sealed partial class MainViewModel
         AscensionStatusBadge = $"Ascension Prestige {asc} / {RpgUpgradeState.MaxAscensionLevel}  (+{asc * 0.5:0.0}× Permanent Luck · Bank {_rpgUpgrades.BankInterestRatePercent:0}% / 3m)";
         AscensionButtonLabel = asc >= RpgUpgradeState.MaxAscensionLevel
             ? "MAX ASCENSION XXX REACHED 👑"
-            : (CanAscendNow ? $"⚡ ASCEND TO PRESTIGE {asc + 1} (+0.5× Luck · +2% Bank · +$100K Cap)" : "ASCEND (Max all 12 upgrades to Lv 5 first)");
+            : (CanAscendNow ? $"⚡ ASCEND TO PRESTIGE {asc + 1} (+0.5× Luck · +2% Bank · +$100K Cap)" : "ASCEND (Max all 13 upgrades to Lv 5 first)");
         RefreshBankUi();
         RefreshActiveBuffsSummary();
         UpdateCaseSpinButtonLabel();
@@ -1751,6 +1762,7 @@ public sealed partial class MainViewModel
             "collection_book" => _rpgUpgrades with { CollectionBookLevel = _rpgUpgrades.CollectionBookLevel + 1 },
             "event_power" => _rpgUpgrades with { EventPowerLevel = _rpgUpgrades.EventPowerLevel + 1 },
             "singularity" => _rpgUpgrades with { SingularityLevel = _rpgUpgrades.SingularityLevel + 1 },
+            "blackjack_poker" => _rpgUpgrades with { BlackjackPokerLevel = _rpgUpgrades.BlackjackPokerLevel + 1 },
             _ => _rpgUpgrades
         };
 
@@ -1967,7 +1979,10 @@ public sealed partial class MainViewModel
     private FriendProfileEntry BuildSelfFriendEntry()
     {
         double invVal = Math.Round(CaseInventory.Sum(i => i.ValueUsd), 2);
-        double netWorth = Math.Round(_walletBalanceUsd + invVal, 2);
+        double estatesVal = Math.Round(GetTotalRealEstateValueUsd(), 2);
+        double netWorth = Math.Round(_walletBalanceUsd + invVal + _bankBalanceUsd + estatesVal, 2);
+        double totalEarned = Math.Round(Math.Max(netWorth, _caseSoldProceedsUsd + netWorth), 2);
+        int resets = _freshStartCount + _monumentRebirthCount;
         return new FriendProfileEntry(
             _myFriendCode,
             string.IsNullOrWhiteSpace(ProfileDisplayName) ? "Exile" : ProfileDisplayName.Trim(),
@@ -1980,7 +1995,10 @@ public sealed partial class MainViewModel
             netWorth,
             _casesOpenedCount,
             _caseGoldsHitCount,
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            totalEarned,
+            resets,
+            _rpgUpgrades.AscensionLevel);
     }
 
     private void RefreshFriendsLeaderboard()
@@ -1997,6 +2015,9 @@ public sealed partial class MainViewModel
         var ordered = SelectedLeaderboardSort switch
         {
             "Wallet" => entries.OrderByDescending(x => x.Entry.WalletBalanceUsd),
+            "Total Earned" => entries.OrderByDescending(x => Math.Max(x.Entry.TotalMoneyEarnedUsd, x.Entry.NetWorthUsd)),
+            "Ascensions" => entries.OrderByDescending(x => x.Entry.AscensionLevel).ThenByDescending(x => x.Entry.NetWorthUsd),
+            "Resets" => entries.OrderByDescending(x => x.Entry.ResetsCount).ThenByDescending(x => x.Entry.NetWorthUsd),
             "Cases Opened" => entries.OrderByDescending(x => x.Entry.CasesOpenedCount),
             "★ Golds" => entries.OrderByDescending(x => x.Entry.GoldsHitCount).ThenByDescending(x => x.Entry.NetWorthUsd),
             _ => entries.OrderByDescending(x => x.Entry.NetWorthUsd)
@@ -2012,6 +2033,7 @@ public sealed partial class MainViewModel
                 3 => "#3 🥉",
                 _ => $"#{rank}"
             };
+            double earnedVal = Math.Max(e.TotalMoneyEarnedUsd, e.NetWorthUsd);
             FriendsLeaderboard.Add(new LeaderboardRowVm(
                 rankStr,
                 isSelf ? $"{e.DisplayName} (You)" : e.DisplayName,
@@ -2024,7 +2046,10 @@ public sealed partial class MainViewModel
                 ProfileTitleDefinition.FormatCompactUsd(e.NetWorthUsd),
                 ProfileTitleDefinition.FormatCompactUsd(e.WalletBalanceUsd),
                 $"{e.CasesOpenedCount:N0} cases",
-                $"★ {e.GoldsHitCount}"));
+                $"★ {e.GoldsHitCount}",
+                ProfileTitleDefinition.FormatCompactUsd(earnedVal),
+                $"{e.ResetsCount:N0}",
+                $"Asc {e.AscensionLevel}"));
             rank++;
         }
     }

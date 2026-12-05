@@ -34,8 +34,38 @@ public static class CaseCatalogExpansion
         list.AddRange(newCases);
         list.AddRange(BuildFiveGameCases());
         list.Add(BuildDestiny2Case());
+        list.Add(BuildPlanetsCase());
         list.Add(Build100DiamondSupremeCase(list));
         return list;
+    }
+
+    private static CaseDefinition BuildPlanetsCase()
+    {
+        static CaseItemDefinition I(string name, CaseItemRarity rarity, double value) => new("Celestial World", name, rarity, value, 0, 0.85, false);
+        return new(
+            "cosmos_planets",
+            "🪐 Cosmic Observatory — Planets & Worlds",
+            "Our most rewarding cash case: real planets, moons & exoplanets from across the cosmos.",
+            2500.00,
+            false,
+            [
+                I("Sagittarius A* (Black Hole)", CaseItemRarity.ExceedinglyRare, 62000),
+                I("Kepler-452b (Super-Earth)", CaseItemRarity.ExceedinglyRare, 48000),
+                I("Saturn (Diamond Rings)", CaseItemRarity.ExceedinglyRare, 41000),
+                I("Jupiter (Great Red Spot)", CaseItemRarity.Covert, 9800),
+                I("Neptune (Diamond Rain)", CaseItemRarity.Covert, 8200),
+                I("Uranus (Ice Giant)", CaseItemRarity.Covert, 6800),
+                I("Earth (Pale Blue Dot)", CaseItemRarity.Classified, 2400),
+                I("Mars (Olympus Mons)", CaseItemRarity.Classified, 1950),
+                I("Titan (Methane Seas)", CaseItemRarity.Classified, 1650),
+                I("Europa (Subsurface Ocean)", CaseItemRarity.Classified, 1450),
+                I("Venus (Golden Cloud Deck)", CaseItemRarity.Restricted, 650),
+                I("Mercury (Solar Forge)", CaseItemRarity.Restricted, 520),
+                I("Pluto (Heart of Tombaugh)", CaseItemRarity.Restricted, 420),
+                I("The Moon (Sea of Tranquility)", CaseItemRarity.MilSpec, 190),
+                I("Ceres (Dwarf World)", CaseItemRarity.MilSpec, 130),
+                I("Halley's Comet", CaseItemRarity.MilSpec, 95)
+            ]);
     }
 
     private static CaseDefinition BuildDestiny2Case()

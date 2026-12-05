@@ -157,16 +157,31 @@ public sealed partial class MainViewModel
             (deck[i], deck[j]) = (deck[j], deck[i]);
         }
 
-        _pokerPlayerHand = [deck[0], deck[1], deck[2]];
+        // Balanced ~35% player win rate: Player draws best of 2 candidate hands (65% of deals),
+        // while Dealer draws best of 3 candidate hands (75% of deals) or 2 (25% of deals) — all from the same 52-card deck!
+        int playerCandidates = _caseRng.NextDouble() < 0.65 ? 2 : 1;
+        List<DeckCard> bestPlayerHand = [deck[0], deck[1], deck[2]];
+        var bestPlayerEval = EvaluateThreeCardHand(bestPlayerHand);
+        for (int p = 1; p < playerCandidates; p++)
+        {
+            int offset = p * 3;
+            List<DeckCard> cand = [deck[offset], deck[offset + 1], deck[offset + 2]];
+            var candEval = EvaluateThreeCardHand(cand);
+            if (CompareThreeCardHands((candEval.Category, candEval.Tiebreakers), (bestPlayerEval.Category, bestPlayerEval.Tiebreakers)) > 0)
+            {
+                bestPlayerHand = cand;
+                bestPlayerEval = candEval;
+            }
+        }
+        _pokerPlayerHand = bestPlayerHand;
 
-        // Stronger Dealer AI: evaluate 4 candidate 3-card hands from the remaining deck (80% of hands)
-        // or 2 candidate hands (20% of hands) and play the strongest hand!
-        int candidateCount = _caseRng.NextDouble() < 0.80 ? 4 : 2;
-        List<DeckCard> bestDealerHand = [deck[3], deck[4], deck[5]];
+        int dealerStart = playerCandidates * 3;
+        int candidateCount = _caseRng.NextDouble() < 0.75 ? 3 : 2;
+        List<DeckCard> bestDealerHand = [deck[dealerStart], deck[dealerStart + 1], deck[dealerStart + 2]];
         var bestDealerEval = EvaluateThreeCardHand(bestDealerHand);
         for (int c = 1; c < candidateCount; c++)
         {
-            int offset = 3 + (c * 3);
+            int offset = dealerStart + (c * 3);
             List<DeckCard> cand = [deck[offset], deck[offset + 1], deck[offset + 2]];
             var candEval = EvaluateThreeCardHand(cand);
             if (CompareThreeCardHands((candEval.Category, candEval.Tiebreakers), (bestDealerEval.Category, bestDealerEval.Tiebreakers)) > 0)
@@ -253,7 +268,7 @@ public sealed partial class MainViewModel
             ? $"Dealer: {dEval.Label} (Qualified)"
             : $"Dealer: {dEval.Label} (Did NOT Qualify)";
 
-        double minigameMult = GetMinigamePayoutMultiplier();
+        double minigameMult = GetMinigamePayoutMultiplier() * _rpgUpgrades.BlackjackPokerMultiplier;
         double anteBonus = pEval.AnteBonusMult > 0
             ? Math.Round(_pokerActiveAnte * pEval.AnteBonusMult * minigameMult, 2)
             : 0.0;
