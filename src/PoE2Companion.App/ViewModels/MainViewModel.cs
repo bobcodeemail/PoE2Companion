@@ -2504,6 +2504,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         StopDiceRenderLoop();
         StopPlinkoRenderLoop();
         StopUpgraderRenderLoop();
+        _caseAudio.Dispose();
         _musicService.Dispose();
         _hotkeyService.Dispose();
         _gameTracker.Dispose();

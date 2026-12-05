@@ -38,15 +38,59 @@ public sealed partial class CoinFlipCoinVm : ObservableObject
     internal bool Completed { get; set; }
 }
 
+public sealed class CaseReelCardVm : ObservableObject
+{
+    private CaseReelCard _card;
+    public CaseReelCardVm(CaseReelCard card) => _card = card;
+    public CaseReelCard Card
+    {
+        get => _card;
+        set
+        {
+            if (!SetProperty(ref _card, value)) return;
+            OnPropertyChanged(nameof(Weapon)); OnPropertyChanged(nameof(SkinName));
+            OnPropertyChanged(nameof(RarityColorHex)); OnPropertyChanged(nameof(ImageUrl));
+            OnPropertyChanged(nameof(HasImage)); OnPropertyChanged(nameof(NeedsFallbackEmblem));
+            OnPropertyChanged(nameof(FallbackEmblem)); OnPropertyChanged(nameof(IsGoldMysteryTile));
+            OnPropertyChanged(nameof(CardBorderHex)); OnPropertyChanged(nameof(HasSpecialVariant));
+            OnPropertyChanged(nameof(VariantBadge)); OnPropertyChanged(nameof(IsStatTrak));
+            OnPropertyChanged(nameof(IsHolographic)); OnPropertyChanged(nameof(IsPearlescent));
+            OnPropertyChanged(nameof(IsWinner));
+        }
+    }
+    public string Weapon => Card.Weapon;
+    public string SkinName => Card.SkinName;
+    public string RarityColorHex => Card.RarityColorHex;
+    public string? ImageUrl => Card.ImageUrl;
+    public bool HasImage => Card.HasImage;
+    public bool NeedsFallbackEmblem => Card.NeedsFallbackEmblem;
+    public string FallbackEmblem => Card.FallbackEmblem;
+    public bool IsGoldMysteryTile => Card.IsGoldMysteryTile;
+    public string CardBorderHex => Card.CardBorderHex;
+    public bool HasSpecialVariant => Card.HasSpecialVariant;
+    public string VariantBadge => Card.VariantBadge;
+    public bool IsStatTrak => Card.IsStatTrak;
+    public bool IsHolographic => Card.IsHolographic;
+    public bool IsPearlescent => Card.IsPearlescent;
+    public bool IsWinner => Card.IsWinner;
+}
+
 public sealed partial class CaseReelTrackVm : ObservableObject
 {
     public int TrackNumber { get; init; }
+    public ObservableCollection<CaseReelCardVm> Cards { get; } = [];
 
-    [ObservableProperty] private IReadOnlyList<CaseReelCard> _cards = [];
+    internal void SetCards(IReadOnlyList<CaseReelCard> cards)
+    {
+        int shared = Math.Min(Cards.Count, cards.Count);
+        for (int i = 0; i < shared; i++) Cards[i].Card = cards[i];
+        while (Cards.Count > cards.Count) Cards.RemoveAt(Cards.Count - 1);
+        for (int i = shared; i < cards.Count; i++) Cards.Add(new CaseReelCardVm(cards[i]));
+    }
+
     [ObservableProperty] private double _offsetX;
     [ObservableProperty] private string _statusBadge = "READY";
     [ObservableProperty] private string _statusColorHex = "#64748B";
-
     internal CaseSpinResult? ActiveSpin { get; set; }
     internal double StartOffsetX { get; set; }
     internal double TargetOffsetX { get; set; }
@@ -54,7 +98,6 @@ public sealed partial class CaseReelTrackVm : ObservableObject
     internal bool IsCompleted { get; set; }
     internal int LastTickCardIndex { get; set; } = -1;
 }
-
 public sealed partial class MainViewModel
 {
     private const double CaseCardGap = 6.0;
@@ -65,6 +108,7 @@ public sealed partial class MainViewModel
     private readonly Random _caseRng = new();
     private readonly Stopwatch _caseSpinStopwatch = new();
     private bool _isCaseRenderHooked;
+    private double _lastCaseShimmerUpdate;
     private readonly List<CaseRolledItem> _currentSpinWinners = [];
     private readonly List<CaseRolledItem> _lastSpinItems = [];
     private bool _isCurrentSpinFreeBonus;
@@ -393,9 +437,9 @@ public sealed partial class MainViewModel
                 OffsetX = 0,
                 StatusBadge = "READY",
                 StatusColorHex = "#64748B",
-                Cards = preview.ReelCards
             };
 
+            track.SetCards(preview.ReelCards);
             CaseReelTracks.Clear();
             CaseReelTracks.Add(track);
             RecalculateTrackScale();
@@ -687,7 +731,7 @@ public sealed partial class MainViewModel
                 track.LastTickCardIndex = -1;
                 track.StatusBadge = trackCount > 1 ? $"#{i + 1} SPINNING..." : "SPINNING...";
                 track.StatusColorHex = "#8E8E96";
-                track.Cards = spin.ReelCards;
+                track.SetCards(spin.ReelCards);
             }
             else
             {
@@ -703,8 +747,8 @@ public sealed partial class MainViewModel
                     LastTickCardIndex = -1,
                     StatusBadge = trackCount > 1 ? $"#{i + 1} SPINNING..." : "SPINNING...",
                     StatusColorHex = "#8E8E96",
-                    Cards = spin.ReelCards
                 };
+                track.SetCards(spin.ReelCards);
                 CaseReelTracks.Add(track);
             }
         }
@@ -748,8 +792,12 @@ public sealed partial class MainViewModel
 
         double elapsed = _caseSpinStopwatch.Elapsed.TotalSeconds;
         double stride = CaseCardWidth + CaseCardGap;
-        VariantShimmerOpacity = 0.28 + 0.52 * Math.Abs(Math.Sin(elapsed * 7.2));
-        VariantShimmerSweepOffset = -0.9 + ((elapsed % 1.6) / 1.6 * 1.8);
+        if (elapsed - _lastCaseShimmerUpdate >= 1.0 / 30.0)
+        {
+            _lastCaseShimmerUpdate = elapsed;
+            VariantShimmerOpacity = 0.28 + 0.52 * Math.Abs(Math.Sin(elapsed * 7.2));
+            VariantShimmerSweepOffset = -0.9 + ((elapsed % 1.6) / 1.6 * 1.8);
+        }
         bool allDone = true;
         bool tickedThisFrame = false;
         double maxHypeProgress = 0.0;

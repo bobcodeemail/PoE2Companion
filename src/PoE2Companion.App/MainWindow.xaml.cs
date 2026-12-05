@@ -35,6 +35,7 @@ public partial class MainWindow : Window
 
     // Gold/Variant Drop Celebration Particle Burst state (VSync CompositionTarget.Rendering)
     private readonly List<GoldSpark> _goldSparks = [];
+    private GoldParticleSurface? _goldParticleSurface;
     private readonly Stopwatch _goldBurstStopwatch = new();
     private double _lastGoldBurstElapsed;
     private bool _isGoldBurstRenderHooked;
@@ -42,16 +43,48 @@ public partial class MainWindow : Window
 
     private sealed class GoldSpark
     {
-        public required Shape Visual { get; init; }
-        public required TranslateTransform Transform { get; init; }
+        public required Brush Brush { get; init; }
+        public bool IsSquare { get; init; }
+        public double Size { get; init; }
         public double X { get; set; }
         public double Y { get; set; }
         public double Vx { get; set; }
         public double Vy { get; set; }
         public double Life { get; set; }
+        public double Opacity { get; set; }
         public double MaxLife { get; init; }
     }
 
+    private sealed class GoldParticleSurface : FrameworkElement
+    {
+        private readonly DrawingVisual _visual = new();
+        private readonly VisualCollection _children;
+
+        public GoldParticleSurface()
+        {
+            _children = new VisualCollection(this) { _visual };
+            IsHitTestVisible = false;
+            SnapsToDevicePixels = false;
+        }
+
+        protected override int VisualChildrenCount => _children.Count;
+        protected override Visual GetVisualChild(int index) => _children[index];
+
+        public void Draw(IReadOnlyList<GoldSpark> sparks)
+        {
+            using var context = _visual.RenderOpen();
+            foreach (var spark in sparks)
+            {
+                if (spark.Opacity <= 0.01) continue;
+                context.PushOpacity(spark.Opacity);
+                if (spark.IsSquare)
+                    context.DrawRectangle(spark.Brush, null, new Rect(spark.X, spark.Y, spark.Size, spark.Size));
+                else
+                    context.DrawEllipse(spark.Brush, null, new Point(spark.X + spark.Size / 2, spark.Y + spark.Size / 2), spark.Size / 2, spark.Size / 2);
+                context.Pop();
+            }
+        }
+    }
     private sealed class SnowFlake
     {
         public required Shape Visual { get; init; }
@@ -941,13 +974,15 @@ public partial class MainWindow : Window
     {
         GoldSparkCanvas.Children.Clear();
         _goldSparks.Clear();
+        _goldParticleSurface = new GoldParticleSurface
+        {
+            Width = Math.Max(1, GoldSparkCanvas.ActualWidth),
+            Height = Math.Max(1, GoldSparkCanvas.ActualHeight)
+        };
+        GoldSparkCanvas.Children.Add(_goldParticleSurface);
 
-        double cx = Math.Max(ActualWidth, 1000) / 2.0;
-        double cy = Math.Max(ActualHeight, 650) / 2.0;
-
-        var diamondRotate = new RotateTransform(45);
-        diamondRotate.Freeze();
-
+        double cx = Math.Max(GoldSparkCanvas.ActualWidth, 1000) / 2.0;
+        double cy = Math.Max(GoldSparkCanvas.ActualHeight, 650) / 2.0;
         for (int i = 0; i < count; i++)
         {
             double angle = _snowRng.NextDouble() * Math.PI * 2.0;
@@ -955,32 +990,24 @@ public partial class MainWindow : Window
             double size = isMetaBreak ? 3.5 + _snowRng.NextDouble() * 9.0 : 3.0 + _snowRng.NextDouble() * 6.5;
             var brush = new SolidColorBrush(palette[_snowRng.Next(palette.Length)]);
             brush.Freeze();
-
             double sx = cx + (_snowRng.NextDouble() - 0.5) * 40;
             double sy = cy + (_snowRng.NextDouble() - 0.5) * 30;
-            var xform = new TranslateTransform(sx, sy);
-
-            Shape shape = (i % 3 == 0)
-                ? new Rectangle { Width = size, Height = size, Fill = brush, LayoutTransform = diamondRotate, RenderTransform = xform, IsHitTestVisible = false }
-                : new Ellipse { Width = size, Height = size, Fill = brush, RenderTransform = xform, IsHitTestVisible = false };
-
-            var spark = new GoldSpark
+            _goldSparks.Add(new GoldSpark
             {
-                Visual = shape,
-                Transform = xform,
+                Brush = brush,
+                IsSquare = i % 3 == 0,
+                Size = size,
                 X = sx,
                 Y = sy,
                 Vx = Math.Cos(angle) * speed,
                 Vy = Math.Sin(angle) * speed - 2.8,
                 Life = 0,
+                Opacity = 1,
                 MaxLife = (isMetaBreak ? 100 : 70) + _snowRng.Next(isMetaBreak ? 105 : 85)
-            };
-
-            GoldSparkCanvas.Children.Add(shape);
-            _goldSparks.Add(spark);
+            });
         }
+        _goldParticleSurface.Draw(_goldSparks);
     }
-
     private void OnGoldBurstRenderFrame(object? sender, EventArgs e)
     {
         if (GoldCelebrationOverlay.Visibility != Visibility.Visible)
@@ -1014,7 +1041,7 @@ public partial class MainWindow : Window
             s.Life += frameScale;
             if (s.Life >= s.MaxLife)
             {
-                s.Visual.Opacity = 0;
+                s.Opacity = 0;
                 continue;
             }
 
@@ -1025,10 +1052,11 @@ public partial class MainWindow : Window
             s.Vy = s.Vy * drag + 0.15 * frameScale;
 
             double progress = s.Life / s.MaxLife;
-            s.Visual.Opacity = Math.Max(0, 1.0 - progress * progress);
-            s.Transform.X = s.X;
-            s.Transform.Y = s.Y;
+            s.Opacity = Math.Max(0, 1.0 - progress * progress);
+
         }
+
+        _goldParticleSurface?.Draw(_goldSparks);
 
         if (alive == 0 && _shakeMagnitude <= 0.35)
             StopGoldBurstRenderLoop();
@@ -1057,6 +1085,7 @@ public partial class MainWindow : Window
         StopGoldBurstRenderLoop();
         GoldHaloRotate.BeginAnimation(RotateTransform.AngleProperty, null);
         GoldSparkCanvas.Children.Clear();
+        _goldParticleSurface = null;
         _goldSparks.Clear();
         if (SolCutsceneOverlay is not null)
             SolCutsceneOverlay.Visibility = Visibility.Collapsed;

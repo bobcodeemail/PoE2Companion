@@ -17,7 +17,11 @@ namespace PoE2Companion.App.Services;
 /// </summary>
 public static class CaseImageCache
 {
+    private const int MaxMemoryImages = 384;
     private static readonly ConcurrentDictionary<string, ImageSource?> MemoryCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, Lazy<Task<ImageSource?>>> InFlightImageLoads = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Queue<string> MemoryCacheOrder = new();
+    private static readonly object MemoryCacheLock = new();
     private static readonly ConcurrentDictionary<string, Task<byte[]?>> InFlightDownloads = new(StringComparer.OrdinalIgnoreCase);
     private static readonly HttpClient Http = CreateHttpClient();
     private static readonly string DiskCacheDir = InitCacheDir();
@@ -98,7 +102,7 @@ public static class CaseImageCache
             return;
         }
 
-        // Fast path: already in memory cache or pack:// resource or disk cache
+        // Fast path: memory cache or bundled pack resource; remote disk work stays asynchronous.
         var immediate = TryGetImmediate(url);
         if (immediate is not null)
         {
@@ -112,26 +116,54 @@ public static class CaseImageCache
 
     private static async Task LoadAndAssignAsync(Image img, string url)
     {
-        var bytes = await DownloadWithDiskCacheAsync(url);
-        if (bytes is null || bytes.Length < 64)
-            return;
-
-        // Decode & freeze on threadpool (safe with MemoryStream + CacheOption.OnLoad + Freeze!)
-        var bmp = DecodeFrozenFromBytes(bytes);
-        if (bmp is null)
-            return;
-
-        MemoryCache[url] = bmp;
-
-        var disp = img.Dispatcher;
-        if (disp is null) return;
-        await disp.InvokeAsync(() =>
+        var source = await LoadImageSourceAsync(url);
+        if (source is null || img.Dispatcher is not { } dispatcher) return;
+        await dispatcher.InvokeAsync(() =>
         {
             if (string.Equals(GetAsyncSource(img), url, StringComparison.OrdinalIgnoreCase))
-                img.Source = bmp;
+                img.Source = source;
         });
     }
 
+    private static Task<ImageSource?> LoadImageSourceAsync(string url)
+    {
+        if (MemoryCache.TryGetValue(url, out var cached)) return Task.FromResult(cached);
+        return InFlightImageLoads.GetOrAdd(url, key => new Lazy<Task<ImageSource?>>(
+            () => LoadImageSourceCoreAsync(key), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+    }
+
+    private static async Task<ImageSource?> LoadImageSourceCoreAsync(string url)
+    {
+        try
+        {
+            if (MemoryCache.TryGetValue(url, out var cached)) return cached;
+            var bytes = await DownloadWithDiskCacheAsync(url);
+            if (bytes is null || bytes.Length < 64) return null;
+            var bitmap = DecodeFrozenFromBytes(bytes);
+            return bitmap is null ? null : CacheImage(url, bitmap);
+        }
+        finally
+        {
+            InFlightImageLoads.TryRemove(url, out _);
+        }
+    }
+
+    private static ImageSource CacheImage(string key, ImageSource image)
+    {
+        if (!MemoryCache.TryAdd(key, image))
+        {
+            MemoryCache[key] = image;
+            return image;
+        }
+
+        lock (MemoryCacheLock)
+        {
+            MemoryCacheOrder.Enqueue(key);
+            while (MemoryCache.Count > MaxMemoryImages && MemoryCacheOrder.Count > 0)
+                MemoryCache.TryRemove(MemoryCacheOrder.Dequeue(), out _);
+        }
+        return image;
+    }
     private static Task<byte[]?> DownloadWithDiskCacheAsync(string url)
     {
         return InFlightDownloads.GetOrAdd(url, static async key =>
@@ -177,80 +209,32 @@ public static class CaseImageCache
         if (MemoryCache.TryGetValue(uriString, out var cached))
             return cached;
 
-        if (uriString.StartsWith("pack://", StringComparison.OrdinalIgnoreCase))
-        {
-            try
-            {
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.UriSource = new Uri(uriString, UriKind.Absolute);
-                bmp.DecodePixelWidth = 140;
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-                bmp.EndInit();
-                if (bmp.CanFreeze) bmp.Freeze();
-                MemoryCache[uriString] = bmp;
-                return bmp;
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        // Check local disk cache synchronously if already downloaded
-        try
-        {
-            var diskPath = GetDiskPath(uriString);
-            if (File.Exists(diskPath))
-            {
-                var bytes = File.ReadAllBytes(diskPath);
-                if (bytes.Length > 64)
-                {
-                    var bmp = DecodeFrozenFromBytes(bytes);
-                    if (bmp is not null)
-                    {
-                        MemoryCache[uriString] = bmp;
-                        return bmp;
-                    }
-                }
-            }
-        }
-        catch { }
-
-        return null;
-    }
-
-    public static ImageSource? Get(string? uriString)
-    {
-        if (string.IsNullOrWhiteSpace(uriString))
-            return null;
-
-        var immediate = TryGetImmediate(uriString);
-        if (immediate is not null)
-            return immediate;
-
-        // Kick off background HttpClient download for next time & fallback to direct BitmapImage on UI thread
-        _ = DownloadWithDiskCacheAsync(uriString);
-        var disp = Application.Current?.Dispatcher;
-        if (disp is not null && !disp.CheckAccess())
+        if (!uriString.StartsWith("pack://", StringComparison.OrdinalIgnoreCase))
             return null;
 
         try
         {
             var bmp = new BitmapImage();
             bmp.BeginInit();
-            bmp.UriSource = new Uri(NormalizeDownloadUrl(uriString), UriKind.Absolute);
+            bmp.UriSource = new Uri(uriString, UriKind.Absolute);
             bmp.DecodePixelWidth = 140;
             bmp.CacheOption = BitmapCacheOption.OnLoad;
             bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
             bmp.EndInit();
-            if (!bmp.IsDownloading && bmp.CanFreeze) bmp.Freeze();
-            return bmp;
+            if (bmp.CanFreeze) bmp.Freeze();
+            return CacheImage(uriString, bmp);
         }
         catch
         {
             return null;
         }
+    }
+    public static ImageSource? Get(string? uriString)
+    {
+        if (string.IsNullOrWhiteSpace(uriString)) return null;
+        var immediate = TryGetImmediate(uriString);
+        if (immediate is not null) return immediate;
+        _ = LoadImageSourceAsync(uriString);
+        return null;
     }
 }
