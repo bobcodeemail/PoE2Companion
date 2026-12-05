@@ -150,15 +150,16 @@
                 <Canvas x:Name="GoldSparkCanvas" IsHitTestVisible="False" ClipToBounds="True"/>
 
                 <!-- Unique METABREAK Reality-Shatter Geometric Shard Layer -->
-                <Grid x:Name="MetaBreakShardLayer" Visibility="Collapsed" IsHitTestVisible="False">
-                    <Polygon Points="0,0 420,90 120,260" Fill="#44FF1E56" HorizontalAlignment="Left" VerticalAlignment="Top"/>
-                    <Polygon Points="0,0 320,210 70,380" Fill="#3300F5FF" HorizontalAlignment="Left" VerticalAlignment="Top"/>
-                    <Polygon Points="420,0 0,110 310,270" Fill="#4400F5FF" HorizontalAlignment="Right" VerticalAlignment="Top"/>
-                    <Polygon Points="360,0 80,230 340,360" Fill="#38FF1E56" HorizontalAlignment="Right" VerticalAlignment="Top"/>
-                    <Polygon Points="0,300 440,210 150,0" Fill="#3800F5FF" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
-                    <Polygon Points="440,300 0,200 280,0" Fill="#44FF1E56" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
-                    <Ellipse Width="640" Height="640" Stroke="#88FF1E56" StrokeThickness="4" StrokeDashArray="16 8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    <Ellipse Width="540" Height="540" Stroke="#8800F5FF" StrokeThickness="3" StrokeDashArray="8 12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Grid x:Name="MetaBreakShardLayer" Visibility="Collapsed" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform><RotateTransform x:Name="MetaBreakShardRotate" Angle="0"/></Grid.RenderTransform>
+                    <Polygon Points="0,0 420,90 120,260" Fill="#66FF1E56" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                    <Polygon Points="0,0 320,210 70,380" Fill="#5500F5FF" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                    <Polygon Points="420,0 0,110 310,270" Fill="#66B026FF" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                    <Polygon Points="360,0 80,230 340,360" Fill="#55B026FF" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                    <Polygon Points="0,300 440,210 150,0" Fill="#6600F5FF" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
+                    <Polygon Points="440,300 0,200 280,0" Fill="#66FF1E56" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                    <Ellipse Width="640" Height="640" Stroke="#CCFF1E56" StrokeThickness="5" StrokeDashArray="16 8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Ellipse Width="540" Height="540" Stroke="#CCB026FF" StrokeThickness="4" StrokeDashArray="8 12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Grid>
 
                 <!-- Expanding Dual Radial Shockwave Rings -->

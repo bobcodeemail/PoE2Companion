@@ -655,6 +655,11 @@ public partial class MainWindow : Window
 
         if (MetaBreakShardLayer is not null)
             MetaBreakShardLayer.Visibility = item.IsMetaBreak ? Visibility.Visible : Visibility.Collapsed;
+        if (item.IsMetaBreak && MetaBreakShardLayer is not null)
+        {
+            MetaBreakShardRotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(-7, 7, TimeSpan.FromMilliseconds(420)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+            MetaBreakShardLayer.BeginAnimation(OpacityProperty, new DoubleAnimation(0.62, 1.0, TimeSpan.FromMilliseconds(360)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+        }
 
         if (item.IsMultiVariant && !item.IsMetaBreak)
         {
@@ -668,9 +673,9 @@ public partial class MainWindow : Window
         {
             GoldCelebrateBannerText.Text = "⚡🔥  M E T A B R E A K  —  R E A L I T Y   S H A T T E R E D  (18×)  🔥⚡";
             accentColor = Color.FromRgb(255, 30, 86);
-            sparkPalette = [Color.FromRgb(255, 30, 86), Color.FromRgb(0, 245, 255), Color.FromRgb(255, 255, 255), Color.FromRgb(255, 215, 0), Color.FromRgb(168, 85, 247), Color.FromRgb(56, 232, 255)];
-            sparkCount = 220;
-            _shakeMagnitude = 28.0;
+            sparkPalette = [Color.FromRgb(255, 20, 94), Color.FromRgb(0, 245, 255), Color.FromRgb(255, 255, 255), Color.FromRgb(176, 38, 255), Color.FromRgb(255, 215, 0), Color.FromRgb(68, 255, 210)];
+            sparkCount = 360;
+            _shakeMagnitude = 36.0;
         }
         else if (item.IsHolographic)
         {
@@ -725,8 +730,8 @@ public partial class MainWindow : Window
             GoldCelebrateBannerText.Text = "★  EXCEEDINGLY RARE GOLD DROP  ★";
             accentColor = Color.FromRgb(255, 215, 0);
             sparkPalette = [Color.FromRgb(255, 215, 0), Color.FromRgb(255, 236, 130), Color.FromRgb(255, 180, 40), Color.FromRgb(255, 250, 210)];
-            sparkCount = 145;
-            _shakeMagnitude = 12.0;
+            sparkCount = 250;
+            _shakeMagnitude = 17.0;
         }
         else
         {
@@ -779,9 +784,9 @@ public partial class MainWindow : Window
             SolCoreGlow.Opacity = 0.72;
             SolOrbitRing.Opacity = 0.78;
 
-            int cutsceneMs = item.IsMetaBreak ? 2300 : (useHeavyImpactFrames ? 1650 : 800);
-            double targetSpin = item.IsMetaBreak ? 1260.0 : (useHeavyImpactFrames ? 810.0 : 360.0);
-            double peakScale = item.IsMetaBreak ? 3.0 : (useHeavyImpactFrames ? 2.45 : 1.7);
+            int cutsceneMs = item.IsMetaBreak ? 2800 : (useHeavyImpactFrames ? 1650 : 800);
+            double targetSpin = item.IsMetaBreak ? 2160.0 : (useHeavyImpactFrames ? 810.0 : 360.0);
+            double peakScale = item.IsMetaBreak ? 3.8 : (useHeavyImpactFrames ? 2.45 : 1.7);
             var accelEase = new PowerEase { Power = 3.2, EasingMode = EasingMode.EaseIn };
 
             var starSpin = new DoubleAnimation(0, targetSpin, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = accelEase };
@@ -804,11 +809,11 @@ public partial class MainWindow : Window
                 new DoubleAnimation(0.05, 0.88, TimeSpan.FromMilliseconds(cutsceneMs)) { AutoReverse = true, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
 
             // Rhythmic Sol's RNG expanding pulse rings during the buildup
-            int pulses = item.IsMetaBreak ? 4 : (useHeavyImpactFrames ? 3 : 2);
+            int pulses = item.IsMetaBreak ? 6 : (useHeavyImpactFrames ? 3 : 2);
             int stepMs = cutsceneMs / pulses;
             for (int p = 0; p < pulses; p++)
             {
-                var pScale = new DoubleAnimation(0.2, 4.2, TimeSpan.FromMilliseconds(Math.Max(280, stepMs))) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+                var pScale = new DoubleAnimation(0.15, item.IsMetaBreak ? 6.2 : 4.2, TimeSpan.FromMilliseconds(Math.Max(280, stepMs))) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
                 var pFade = new DoubleAnimation(0.95, 0.0, TimeSpan.FromMilliseconds(Math.Max(280, stepMs)));
                 SolPulseScale.BeginAnimation(ScaleTransform.ScaleXProperty, pScale);
                 SolPulseScale.BeginAnimation(ScaleTransform.ScaleYProperty, pScale);
@@ -841,7 +846,7 @@ public partial class MainWindow : Window
             if (item.IsMetaBreak)
             {
                 // Reality-shatter 5-frame chromatic overload
-                _shakeMagnitude = 26.0;
+                _shakeMagnitude = 36.0;
                 ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(0, 245, 255));
                 ImpactFlashOverlay.Opacity = 0.94;
                 await Task.Delay(38);
@@ -886,14 +891,14 @@ public partial class MainWindow : Window
 
         // Explosive heavy slam-in scale animation on the showcase card
         var popEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = item.IsMetaBreak ? 0.95 : 0.72 };
-        var scaleAnim = new DoubleAnimation(0.12, 1.0, TimeSpan.FromMilliseconds(item.IsMetaBreak ? 520 : 470)) { EasingFunction = popEase };
+        var scaleAnim = new DoubleAnimation(0.08, 1.0, TimeSpan.FromMilliseconds(item.IsMetaBreak ? 640 : 470)) { EasingFunction = popEase };
         GoldCardScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleAnim);
         GoldCardScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
 
         // Dual staggered expanding shockwave rings
         var ringEase = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var ringScale = new DoubleAnimation(0.18, 3.6, TimeSpan.FromMilliseconds(680)) { EasingFunction = ringEase };
-        var ringFade = new DoubleAnimation(0.98, 0.0, TimeSpan.FromMilliseconds(680));
+        var ringScale = new DoubleAnimation(0.12, item.IsMetaBreak ? 5.2 : 3.6, TimeSpan.FromMilliseconds(item.IsMetaBreak ? 920 : 680)) { EasingFunction = ringEase };
+        var ringFade = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(item.IsMetaBreak ? 920 : 680));
         GoldShockwaveScale.BeginAnimation(ScaleTransform.ScaleXProperty, ringScale);
         GoldShockwaveScale.BeginAnimation(ScaleTransform.ScaleYProperty, ringScale);
         GoldShockwaveRing.BeginAnimation(OpacityProperty, ringFade);
@@ -909,10 +914,10 @@ public partial class MainWindow : Window
         }
 
         // Continuous radiant halo rotation
-        var spinAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(item.IsMetaBreak ? 3.2 : 7.5)) { RepeatBehavior = RepeatBehavior.Forever };
+        var spinAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(item.IsMetaBreak ? 1.7 : 7.5)) { RepeatBehavior = RepeatBehavior.Forever };
         GoldHaloRotate.BeginAnimation(RotateTransform.AngleProperty, spinAnim);
 
-        SpawnGoldSparkBurst(sparkPalette, sparkCount);
+        SpawnGoldSparkBurst(sparkPalette, sparkCount, item.IsMetaBreak);
         if (!_isGoldBurstRenderHooked)
         {
             _goldBurstStopwatch.Restart();
@@ -932,7 +937,7 @@ public partial class MainWindow : Window
         _goldBurstStopwatch.Stop();
     }
 
-    private void SpawnGoldSparkBurst(Color[] palette, int count)
+    private void SpawnGoldSparkBurst(Color[] palette, int count, bool isMetaBreak = false)
     {
         GoldSparkCanvas.Children.Clear();
         _goldSparks.Clear();
@@ -946,8 +951,8 @@ public partial class MainWindow : Window
         for (int i = 0; i < count; i++)
         {
             double angle = _snowRng.NextDouble() * Math.PI * 2.0;
-            double speed = 3.2 + _snowRng.NextDouble() * 14.5;
-            double size = 3.0 + _snowRng.NextDouble() * 6.5;
+            double speed = isMetaBreak ? 6.0 + _snowRng.NextDouble() * 23.0 : 3.2 + _snowRng.NextDouble() * 14.5;
+            double size = isMetaBreak ? 3.5 + _snowRng.NextDouble() * 9.0 : 3.0 + _snowRng.NextDouble() * 6.5;
             var brush = new SolidColorBrush(palette[_snowRng.Next(palette.Length)]);
             brush.Freeze();
 
@@ -968,7 +973,7 @@ public partial class MainWindow : Window
                 Vx = Math.Cos(angle) * speed,
                 Vy = Math.Sin(angle) * speed - 2.8,
                 Life = 0,
-                MaxLife = 70 + _snowRng.Next(85)
+                MaxLife = (isMetaBreak ? 100 : 70) + _snowRng.Next(isMetaBreak ? 105 : 85)
             };
 
             GoldSparkCanvas.Children.Add(shape);
@@ -1068,7 +1073,12 @@ public partial class MainWindow : Window
         SolPulseScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
         SolPulseRing.BeginAnimation(OpacityProperty, null);
         if (MetaBreakShardLayer is not null)
+        {
+            MetaBreakShardRotate.BeginAnimation(RotateTransform.AngleProperty, null);
+            MetaBreakShardLayer.BeginAnimation(OpacityProperty, null);
+            MetaBreakShardLayer.Opacity = 1;
             MetaBreakShardLayer.Visibility = Visibility.Collapsed;
+        }
         GoldCelebrationOverlay.Visibility = Visibility.Collapsed;
     }
 

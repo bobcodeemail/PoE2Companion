@@ -172,34 +172,43 @@ public sealed class CaseAudioService : IDisposable
     // High-dopamine Gold Impact: heavy sub-bass slam + metallic shimmer + triumphant brass-bell fanfare
     private static float[] SynthesizeGoldImpactFanfare()
     {
-        double[] notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98];
-        int n = (int)(SampleRate * 1.45);
+        double[] notes = [392.00, 523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98, 2093.00];
+        int n = (int)(SampleRate * 2.15);
         var buf = new float[n];
         var rng = new Random(7);
+        double[] impactTimes = [0.0, 0.34];
         for (int i = 0; i < n; i++)
         {
             double t = (double)i / SampleRate;
             double sig = 0;
-            // Heavy impact bass punch (0..0.55s)
-            double bassFreq = 92.0 * Math.Exp(-t * 5.0) + 48.0;
-            sig += Math.Sin(2 * Math.PI * bassFreq * t) * Math.Exp(-t * 2.6) * 0.52;
-            // Crisp impact transient burst (0..0.06s)
-            if (t < 0.06)
-                sig += (rng.NextDouble() * 2 - 1) * Math.Exp(-t * 65.0) * 0.32;
-            // Triumphant rising golden chord
+            // Two cinematic impacts give the win a clear hit, then a second confirmation slam.
+            foreach (double hit in impactTimes)
+            {
+                double dt = t - hit;
+                if (dt >= 0 && dt < 0.75)
+                {
+                    double bass = 42 + 105 * Math.Exp(-dt * 7.5);
+                    sig += Math.Sin(2 * Math.PI * bass * dt) * Math.Exp(-dt * 4.4) * (hit == 0 ? 0.62 : 0.35);
+                    sig += (Math.Sin(2 * Math.PI * 145 * dt) + 0.45 * Math.Sin(2 * Math.PI * 213 * dt)) * Math.Exp(-dt * 13) * 0.16;
+                    if (dt < 0.055) sig += (rng.NextDouble() * 2 - 1) * Math.Exp(-dt * 75) * 0.22;
+                }
+            }
+            // Wide, ascending golden fanfare with bright bell harmonics and a sustained triumphant bed.
             for (int k = 0; k < notes.Length; k++)
             {
-                double start = 0.04 + k * 0.055;
+                double start = 0.16 + k * 0.105;
                 if (t < start) continue;
                 double dt = t - start;
-                double env = Math.Min(1.0, dt * 70.0) * Math.Exp(-dt * 2.0);
-                sig += (Math.Sin(2 * Math.PI * notes[k] * dt) * 0.65 + Math.Sin(2 * Math.PI * notes[k] * 2.0 * dt) * 0.25) * env * 0.22;
+                double env = Math.Min(1.0, dt * 45) * Math.Exp(-dt * 1.55);
+                double vibrato = 1 + 0.0025 * Math.Sin(2 * Math.PI * 5.2 * dt);
+                sig += (Math.Sin(2 * Math.PI * notes[k] * vibrato * dt) * 0.72 + Math.Sin(2 * Math.PI * notes[k] * 2 * dt) * 0.24) * env * 0.19;
             }
-            buf[i] = (float)Math.Clamp(sig * 0.65, -0.98, 0.98);
+            double shimmer = Math.Exp(-t * 1.45) * (Math.Sin(2 * Math.PI * 2637 * t) + 0.55 * Math.Sin(2 * Math.PI * 3136 * t));
+            sig += shimmer * (0.035 + 0.045 * Math.Pow(Math.Max(0, Math.Sin(t * 17)), 8));
+            buf[i] = (float)Math.Clamp(Math.Tanh(sig * 1.22) * 0.88, -0.98, 0.98);
         }
         return buf;
     }
-
     private static float[] SynthesizeShinyChime()
     {
         double[] notes = [1046.50, 1318.51, 1567.98, 2093.00, 2637.02];
@@ -267,46 +276,50 @@ public sealed class CaseAudioService : IDisposable
     // METABREAK: glitch-stutter impact frames -> colossal sub-bass reality shatter -> soaring harmonic overdrive
     private static float[] SynthesizeMetaBreakShatter()
     {
-        double[] notes = [293.66, 440.0, 587.33, 739.99, 880.0, 1174.66, 1760.0];
-        int n = (int)(SampleRate * 1.85);
+        double[] notes = [164.81, 246.94, 329.63, 493.88, 659.25, 987.77, 1318.51, 1975.53, 2637.02];
+        int n = (int)(SampleRate * 2.75);
         var buf = new float[n];
         var rng = new Random(999);
+        double[] impactTimes = [0.30, 0.47, 0.68];
         for (int i = 0; i < n; i++)
         {
             double t = (double)i / SampleRate;
             double sig = 0;
-
-            // Phase 1: Triple glitch impact-frame stutters (0..0.15s)
-            if (t < 0.15)
+            // Stuttering digital overload, followed by three staggered sub impacts.
+            if (t < 0.34)
             {
-                double gate = ((int)(t * 40) % 2 == 0) ? 1.0 : 0.15;
-                double glitchFreq = 180 + ((int)(t * 80) % 5) * 420;
-                sig += (Math.Tanh(Math.Sin(2 * Math.PI * glitchFreq * t) * 2.5) * 0.45 + (rng.NextDouble() * 2 - 1) * 0.35) * gate;
+                double gate = ((int)(t * 32) % 2 == 0) ? 1.0 : 0.08;
+                double pitch = 120 + ((int)(t * 53) % 7) * 310;
+                double grit = rng.NextDouble() * 2 - 1;
+                sig += (Math.Tanh(Math.Sin(2 * Math.PI * pitch * t) * 3) * 0.38 + grit * 0.24) * gate;
             }
-            else
+            foreach (double hit in impactTimes)
             {
-                double dt = t - 0.15;
-                // Phase 2: Massive sub-bass reality drop
-                double subFreq = 115.0 * Math.Exp(-dt * 2.8) + 38.0;
-                sig += Math.Tanh(Math.Sin(2 * Math.PI * subFreq * dt) * 1.8) * Math.Exp(-dt * 1.45) * 0.55;
-
-                // Phase 3: Soaring chromatic cosmic chord
-                for (int k = 0; k < notes.Length; k++)
+                double dt = t - hit;
+                if (dt >= 0 && dt < 0.95)
                 {
-                    double start = k * 0.04;
-                    if (dt < start) continue;
-                    double nt = dt - start;
-                    double env = Math.Min(1.0, nt * 45.0) * Math.Exp(-nt * 1.35);
-                    double vib = 1.0 + 0.008 * Math.Sin(2 * Math.PI * 8.0 * nt);
-                    sig += (Math.Sin(2 * Math.PI * notes[k] * vib * nt) * 0.7 + Math.Sin(2 * Math.PI * notes[k] * 2.0 * nt) * 0.25) * env * 0.16;
+                    double sub = 34 + 125 * Math.Exp(-dt * 4.4);
+                    double gain = hit == 0.30 ? 0.7 : (hit == 0.47 ? 0.42 : 0.30);
+                    sig += Math.Tanh(Math.Sin(2 * Math.PI * sub * dt) * 2.2) * Math.Exp(-dt * 2.6) * gain;
+                    if (dt < 0.075) sig += (rng.NextDouble() * 2 - 1) * Math.Exp(-dt * 55) * gain * 0.35;
                 }
             }
-
-            buf[i] = (float)Math.Clamp(sig * 0.72, -0.98, 0.98);
+            // Dissonant chromatic rise resolves into a huge, shimmering octave stack.
+            for (int k = 0; k < notes.Length; k++)
+            {
+                double start = 0.44 + k * 0.075;
+                if (t < start) continue;
+                double dt = t - start;
+                double env = Math.Min(1.0, dt * 34) * Math.Exp(-dt * 1.12);
+                double vibrato = 1 + 0.009 * Math.Sin(2 * Math.PI * (7 + k * 0.3) * dt);
+                sig += (Math.Sin(2 * Math.PI * notes[k] * vibrato * dt) * 0.62 + Math.Sin(2 * Math.PI * notes[k] * 1.5 * dt) * 0.22 + Math.Sin(2 * Math.PI * notes[k] * 2 * dt) * 0.16) * env * 0.13;
+            }
+            double electricSweep = Math.Sin(2 * Math.PI * (520 + 1650 * t) * t) * Math.Exp(-Math.Max(0, t - 0.3) * 1.0);
+            sig += electricSweep * (0.08 + 0.06 * Math.Sin(2 * Math.PI * 11 * t));
+            buf[i] = (float)Math.Clamp(Math.Tanh(sig * 1.12) * 0.88, -0.98, 0.98);
         }
         return buf;
     }
-
     private static float[] SynthesizeChord(double[] freqs, double duration, double gain)
     {
         int n = (int)(SampleRate * duration);
