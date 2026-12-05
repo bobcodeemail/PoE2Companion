@@ -394,7 +394,9 @@ public sealed partial class MainViewModel
         if (IsLeaderboardViewActive)
         {
             RefreshFriendsLeaderboard();
+            RefreshSocialSelectableInventory();
             _ = SyncFriendsCloudAsync();
+            _ = PollSocialInboxAsync();
         }
         IsDiceViewActive = viewName.Equals("Dice", StringComparison.OrdinalIgnoreCase);
         IsPlinkoViewActive = viewName.Equals("Plinko", StringComparison.OrdinalIgnoreCase);

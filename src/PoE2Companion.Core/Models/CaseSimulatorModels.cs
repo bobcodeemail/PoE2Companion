@@ -509,6 +509,19 @@ public sealed record OwnedPropertyEntry(
     double CurrentMarketValueUsd,
     DateTimeOffset LastAppreciatedUtc);
 
+public sealed record SocialInboxMessage(
+    string MessageId,
+    string Type, // "TradeOffer", "TradeReturn", "BattleChallenge", "BattleResult", "BattleDecline"
+    string FromCode,
+    string FromName,
+    string ToCode,
+    DateTimeOffset SentAtUtc,
+    CaseRolledItem? PrimaryItem = null,
+    CaseRolledItem? SecondaryItem = null,
+    string? WinnerCode = null,
+    string? WinnerName = null,
+    string? Note = null);
+
 public sealed record OwnedVentureEntry(
     string VentureId,
     int Level);
@@ -608,7 +621,8 @@ public sealed record UserProfileState(
     int PhilanthropyDiamondsAwarded = 0,
     string? EquippedEmblemId = null,
     List<string>? OwnedEmblemIds = null,
-    List<string>? OwnedMuseumExhibitIds = null)
+    List<string>? OwnedMuseumExhibitIds = null,
+    List<string>? ProcessedSocialMessageIds = null)
 {
     public static UserProfileState Default() => new(
         "Exile",

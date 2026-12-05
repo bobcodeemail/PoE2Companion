@@ -1361,6 +1361,7 @@ public sealed partial class MainViewModel
         {
             SyncFriendsFolder();
             _ = SyncFriendsCloudAsync();
+            _ = PollSocialInboxAsync();
         };
         BuildPlinkoBoard();
         StartNewMemoryGame();
@@ -1469,6 +1470,7 @@ public sealed partial class MainViewModel
         InitializeVentures(prof);
         InitializePhilanthropy(prof);
         InitializeEmblemsAndMuseum(prof);
+        InitializeSocialInbox(prof);
         RefreshHiLoStreakUpgradeUi();
 
         RefreshRpgUpgradesUi();
@@ -1516,7 +1518,8 @@ public sealed partial class MainViewModel
         _philanthropyDiamondsAwarded,
         _equippedEmblemId,
         _ownedEmblemIds.ToList(),
-        _ownedMuseumExhibits.ToList());
+        _ownedMuseumExhibits.ToList(),
+        ExportProcessedSocialIds());
 
     private void EnsureBankTimerStarted()
     {
