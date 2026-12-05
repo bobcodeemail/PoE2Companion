@@ -3518,7 +3518,8 @@
                                                             IsSpinCompleted="{Binding IsSpinCompleted}"
                                                             WinnerSummary="{Binding WinnerSummary}"
                                                             WinnerValueText="{Binding WinnerValueText}"
-                                                            WinnerAccentHex="{Binding StatusColorHex}"/>
+                                                            WinnerAccentHex="{Binding StatusColorHex}"
+                                                            PerformanceMode="{Binding DataContext.PerformanceMode, RelativeSource={RelativeSource AncestorType=Window}}"/>
 
                                                         <Border Width="4" Background="#FFD700" HorizontalAlignment="Center" IsHitTestVisible="False"/>
                                                         <Polygon Points="0,0 13,0 6.5,8" Fill="#FFD700" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False"/>
@@ -7095,6 +7096,8 @@
                                 <CheckBox Content="Enable Global Hotkeys" IsChecked="{Binding EnableGlobalHotkeys}" Margin="0,0,0,6"/>
                                 <CheckBox Content="Enable Rare Drop &amp; Variant Celebration Animations / Impact Frames" IsChecked="{Binding EnableCelebrationAnimations}" Margin="0,0,0,6"
                                           ToolTip="Toggle full-screen impact frames and rare pull celebration overlays"/>
+                                <CheckBox Content="Performance Mode (plain icons, no animated variant effects)" IsChecked="{Binding PerformanceMode}" Margin="0,0,0,6"
+                                          ToolTip="Turn on if the reels stutter. Variant icons (Glitter, Shiny, Foil, Holographic, MetaBreak, Galaxy...) keep their plain look instead of their animated effects."/>
                                 <CheckBox Content="Cancel Auto-Spin on Rare Hype Zoom-In" IsChecked="{Binding StopAutoSpinOnHypeZoom}" Margin="0,0,0,10"
                                           ToolTip="Automatically stop Auto-Spin whenever a rare Gold / MetaBreak+ hype zoom-in triggers"/>
 

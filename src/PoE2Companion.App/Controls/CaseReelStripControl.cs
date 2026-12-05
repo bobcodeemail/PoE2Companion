@@ -69,6 +69,17 @@ public sealed class CaseReelStripControl : FrameworkElement
         nameof(WinnerAccentHex), typeof(string), typeof(CaseReelStripControl),
         new FrameworkPropertyMetadata("#FFD700", FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>When true the animated variant effects are skipped and the plain cards are drawn (cheaper on weak GPUs).</summary>
+    public static readonly DependencyProperty PerformanceModeProperty = DependencyProperty.Register(
+        nameof(PerformanceMode), typeof(bool), typeof(CaseReelStripControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public bool PerformanceMode
+    {
+        get => (bool)GetValue(PerformanceModeProperty);
+        set => SetValue(PerformanceModeProperty, value);
+    }
+
     public IReadOnlyList<CaseReelCard>? Cards
     {
         get => (IReadOnlyList<CaseReelCard>?)GetValue(CardsProperty);
@@ -125,10 +136,38 @@ public sealed class CaseReelStripControl : FrameworkElement
 
     private bool _pendingAsyncRedraw;
 
+    // ~30 fps redraw clock that only runs while an animated variant card is actually on screen.
+    private System.Windows.Threading.DispatcherTimer? _animTimer;
+    private bool _drewAnimatedCard;
+
     public CaseReelStripControl()
     {
         IsHitTestVisible = false;
         SnapsToDevicePixels = false;
+        Unloaded += (_, _) => StopAnimTimer();
+        IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is false) StopAnimTimer();
+            else InvalidateVisual();
+        };
+    }
+
+    private void StartAnimTimer()
+    {
+        if (_animTimer is null)
+        {
+            _animTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render)
+            {
+                Interval = TimeSpan.FromMilliseconds(33)
+            };
+            _animTimer.Tick += (_, _) => InvalidateVisual();
+        }
+        if (!_animTimer.IsEnabled) _animTimer.Start();
+    }
+
+    private void StopAnimTimer()
+    {
+        _animTimer?.Stop();
     }
 
     private void RequestDeferredRedraw()
@@ -167,6 +206,9 @@ public sealed class CaseReelStripControl : FrameworkElement
 
         CaseReelCard? landedWinnerCard = null;
         Rect landedWinnerRect = Rect.Empty;
+        bool animate = !PerformanceMode;
+        double animT = animate ? VariantEffects.Now : 0;
+        _drewAnimatedCard = false;
 
         for (int i = firstIdx; i <= lastIdx; i++)
         {
@@ -181,15 +223,22 @@ public sealed class CaseReelStripControl : FrameworkElement
                 landedWinnerRect = rect;
             }
 
-            DrawCard(dc, card, rect, dpi, completed && !card.IsWinner);
+            DrawCard(dc, card, rect, dpi, completed && !card.IsWinner, i, animate, animT, completed && card.IsWinner);
         }
+
+        if (_drewAnimatedCard) StartAnimTimer();
+        else StopAnimTimer();
 
         // When the reel finishes, highlight the winning card with a crisp luminous frame + readable result pill!
         if (completed && landedWinnerCard is not null && !landedWinnerRect.IsEmpty)
         {
             var accentHex = string.IsNullOrWhiteSpace(WinnerAccentHex) ? landedWinnerCard.CardBorderHex : WinnerAccentHex;
-            var glowPen = GetPen(accentHex, 3.0);
-            var outerGlowPen = GetPen(accentHex, 5.5, 95);
+            // Landed special variants breathe: the frame pulses in time with the card's own effects.
+            byte outerAlpha = 95;
+            if (animate && landedWinnerCard.HasSpecialVariant)
+                outerAlpha = (byte)(72 + (int)(120 * (0.5 + 0.5 * Math.Sin(animT * 6.0))) / 8 * 8);
+            var glowPen = GetPen(accentHex, animate && landedWinnerCard.HasSpecialVariant ? 3.6 : 3.0);
+            var outerGlowPen = GetPen(accentHex, 5.5, outerAlpha);
             var expanded = new Rect(landedWinnerRect.X - 1.5, landedWinnerRect.Y - 1.5, landedWinnerRect.Width + 3.0, landedWinnerRect.Height + 3.0);
             dc.DrawRoundedRectangle(null, outerGlowPen, expanded, 7, 7);
             dc.DrawRoundedRectangle(null, glowPen, landedWinnerRect, 6, 6);
@@ -232,7 +281,8 @@ public sealed class CaseReelStripControl : FrameworkElement
         }
     }
 
-    private void DrawCard(DrawingContext dc, CaseReelCard card, Rect rect, double dpi, bool dimNonWinner)
+    private void DrawCard(DrawingContext dc, CaseReelCard card, Rect rect, double dpi, bool dimNonWinner,
+        int index, bool animate, double animT, bool isLandedWinner)
     {
         var bg = GetBrush(card.CardBackgroundHex, FallbackBgBrush);
         var borderPen = GetPen(card.CardBorderHex, card.HasSpecialVariant ? 2.6 : 1.6);
@@ -280,6 +330,13 @@ public sealed class CaseReelStripControl : FrameworkElement
             var embFt = new FormattedText(card.FallbackEmblem, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
                 BoldTypeface, Math.Clamp(imgAreaH * 0.55, 16, 26), WhiteTextBrush, dpi);
             dc.DrawText(embFt, new Point(rect.X + (rect.Width - embFt.Width) * 0.5, imgAreaTop + (imgAreaH - embFt.Height) * 0.5));
+        }
+
+        // Animated variant effects (skipped in Performance Mode and for dimmed, already-resolved cards)
+        if (animate && card.HasSpecialVariant && !dimNonWinner)
+        {
+            VariantEffects.Draw(dc, rect, card, index, animT, isLandedWinner ? 1.0 : 0.75);
+            _drewAnimatedCard = true;
         }
 
         // Top-left variant badge

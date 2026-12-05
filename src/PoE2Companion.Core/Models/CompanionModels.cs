@@ -211,7 +211,8 @@ public sealed record AppSettings(
     bool AutoInstallUpdates = false,
     bool EnableSnowOverlay = false,
     double AudioVolume = 0.85,
-    bool EnableCelebrationAnimations = true)
+    bool EnableCelebrationAnimations = true,
+    bool PerformanceMode = false)
 {
     public static AppSettings Default => new(
         League: "Standard",
@@ -235,7 +236,8 @@ public sealed record AppSettings(
         AutoInstallUpdates: false,
         EnableSnowOverlay: false,
         AudioVolume: 0.85,
-        EnableCelebrationAnimations: true);
+        EnableCelebrationAnimations: true,
+        PerformanceMode: false);
 }
 
 public sealed record GitHubReleaseInfo(

@@ -74,6 +74,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OverlayOpacity = Math.Clamp(Settings.OverlayOpacity <= 0 || Math.Abs(Settings.OverlayOpacity - 0.94) < 0.001 ? 1.0 : Settings.OverlayOpacity, 0.55, 1.0);
         AlwaysOnTopOverlay = Settings.AlwaysOnTopOverlay;
         EnableCelebrationAnimations = Settings.EnableCelebrationAnimations;
+        PerformanceMode = Settings.PerformanceMode;
         GitHubRepo = string.IsNullOrWhiteSpace(Settings.GitHubRepo) ? "bobcodeemail/PoE2Companion" : Settings.GitHubRepo;
         GitHubToken = Settings.GitHubToken ?? string.Empty;
         AutoCheckUpdates = Settings.AutoCheckUpdates;
@@ -275,6 +276,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (Settings is not null && Settings.AlwaysOnTopOverlay != value)
         {
             Settings = Settings with { AlwaysOnTopOverlay = value };
+            _db.SaveSettings(Settings);
+        }
+    }
+
+    // Performance mode: reel icons keep the plain look instead of the animated per-variant effects.
+    [ObservableProperty] private bool _performanceMode;
+
+    partial void OnPerformanceModeChanged(bool value)
+    {
+        if (Settings is not null && Settings.PerformanceMode != value)
+        {
+            Settings = Settings with { PerformanceMode = value };
             _db.SaveSettings(Settings);
         }
     }
@@ -2472,7 +2485,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             AutoInstallUpdates: AutoInstallUpdates,
             EnableSnowOverlay: IsSnowAnimationEnabled,
             AudioVolume: Math.Clamp(AudioVolume, 0.0, 1.0),
-            EnableCelebrationAnimations: EnableCelebrationAnimations);
+            EnableCelebrationAnimations: EnableCelebrationAnimations,
+            PerformanceMode: PerformanceMode);
 
         _db.SaveSettings(Settings);
 
