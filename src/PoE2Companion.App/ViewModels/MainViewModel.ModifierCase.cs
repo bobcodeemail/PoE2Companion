@@ -66,8 +66,8 @@ public sealed partial class MainViewModel
         ModifierCaseRiskSummary = $"{item.ModifierForgeAttempts + 1}{GetOrdinalSuffix(item.ModifierForgeAttempts + 1)} attempt · {1.0 - lossChance:P0} chance to add a modifier · {lossChance:P0} item-loss chance · {applied}/16 modifiers";
     }
 
-    private static double GetModifierCaseLossChance(CaseRolledItem item) =>
-        Math.Min(0.88, item.AllVariants.Count * 0.08);
+    private double GetModifierCaseLossChance(CaseRolledItem item) =>
+        Math.Max(0, Math.Min(0.88, item.AllVariants.Count * 0.08) - _rpgUpgrades.ModifierForgeProtection);
 
     private static string GetOrdinalSuffix(int value) => value % 100 is >= 11 and <= 13
         ? "th"
@@ -112,6 +112,7 @@ public sealed partial class MainViewModel
         ModifierCaseReelGlyph = "◇";
         ModifierCaseStatus = $"Risking {item.DisplayTitle} · {item.ValueDisplay}";
         IsModifierCaseSpinning = true;
+        _caseAudio.PlayModifierCharge();
         _modifierCaseTimer.Tick -= OnModifierCaseTimerTick;
         _modifierCaseTimer.Tick += OnModifierCaseTimerTick;
         _modifierCaseTimer.Start();

@@ -30,8 +30,24 @@ public static class CaseCatalogExpansion
             }
         }
 
-        list.AddRange(BuildTenNewCases());
+        var newCases = BuildTenNewCases();
+        list.AddRange(newCases);
+        list.AddRange(BuildFiveFollowupCases(newCases));
         return list;
+    }
+
+    private static IReadOnlyList<CaseDefinition> BuildFiveFollowupCases(IReadOnlyList<CaseDefinition> cases)
+    {
+        CaseDefinition ById(string id) => cases.First(c => c.Id == id);
+        CaseDefinition Clone(CaseDefinition source, string id, string name, string subtitle, double cost) => source with { Id = id, Name = name, Subtitle = subtitle, OpenCostUsd = cost };
+        return
+        [
+            Clone(ById("fortnite_ch1"), "fortnite_pirate_cache", "Fortnite - Pirate Cache", "A second voyage for Pirate Shop and Chapter 1 loot.", 14.99),
+            Clone(ById("osrs_casket"), "osrs_elite_casket", "OSRS - Elite Clue Casket", "Elite RuneScape rewards and clue casket drops.", 29.99),
+            Clone(ById("terraria_moonlord"), "terraria_lunar_vault", "Terraria - Lunar Vault", "Moon Lord era drops and endgame gear.", 18.99),
+            Clone(ById("pokemon_vintage"), "pokemon_legendary_booster", "Pokemon - Legendary Booster", "Vintage cards and headline chase pulls.", 149.99),
+            Clone(ById("elden_ring"), "elden_ring_shardbearer", "Elden Ring - Shardbearer Reliquary", "Legendary armaments and remembrance rewards.", 24.99)
+        ];
     }
 
     private static IReadOnlyList<CaseItemDefinition> GetBonusItemsForExistingCase(string caseId) => caseId switch

@@ -932,11 +932,11 @@ public sealed partial class MainViewModel
         _singularityTotalBurned += cost;
         _singularityLastTick = -1;
         IsSingularitySpinning = true;
+        _caseAudio.PlayModifierCharge();
         SingularityCoreColorHex = "#F472B6";
         SingularityCoreText = "CHARGING";
         SingularityHeadline = $"⚡ Sacrificed ${cost:N2} into the Vaal Singularity... Stabilizing event horizon...";
         SingularityHeadlineColorHex = "#C084FC";
-        _caseAudio.PlayUnlock();
 
         _singularityStopwatch.Restart();
         if (!_isSingularityRenderHooked)
@@ -953,9 +953,9 @@ public sealed partial class MainViewModel
         double t = Math.Clamp(elapsed / duration, 0.0, 1.0);
 
         double accel = 1.0 + t * t * 14.0;
-        SingularityOuterAngle = (SingularityOuterAngle + accel * 2.4) % 360.0;
-        SingularityInnerAngle = (SingularityInnerAngle - accel * 3.8) % 360.0;
-        SingularityCoreScale = 1.0 + Math.Sin(elapsed * (8.0 + t * 24.0)) * (0.06 + t * 0.14);
+        SingularityOuterAngle = (SingularityOuterAngle + accel * 3.2) % 360.0;
+        SingularityInnerAngle = (SingularityInnerAngle - accel * 5.2) % 360.0;
+        SingularityCoreScale = 1.0 + Math.Sin(elapsed * (8.0 + t * 34.0)) * (0.09 + t * 0.23);
 
         int tick = (int)Math.Floor(elapsed * (4.0 + t * 8.0));
         if (tick != _singularityLastTick && t < 0.96)
@@ -1023,6 +1023,7 @@ public sealed partial class MainViewModel
         }
 
         double payout = mult > 0 ? Math.Round(_singularityStaked * mult * (mult >= 1.0 ? GetMinigamePayoutMultiplier() * _rpgUpgrades.DiceSingularityMultiplier : 1.0), 2) : 0.0;
+        if (mult >= 3.0) _caseAudio.PlaySingularityImpact();
         if (payout > 0 && !IsDevInfiniteMoneyActive)
             _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
 

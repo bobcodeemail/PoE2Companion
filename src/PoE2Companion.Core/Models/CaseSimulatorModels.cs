@@ -421,10 +421,14 @@ public sealed record RpgUpgradeState(
     int AscensionLevel = 0,
     int CrashHiLoLevel = 0,
     int CryptoScratchLevel = 0,
-    int DicePoolLevel = 0)
+    int DicePoolLevel = 0,
+    int ModifierForgeLevel = 0,
+    int CollectionBookLevel = 0,
+    int EventPowerLevel = 0,
+    int SingularityLevel = 0)
 {
     public const int MaxUpgradeLevel = 5;
-    public const int MaxAscensionLevel = 20;
+    public const int MaxAscensionLevel = 30;
     public bool CanAscend => AscensionLevel < MaxAscensionLevel
         && LuckLevel >= MaxUpgradeLevel
         && HagglerLevel >= MaxUpgradeLevel
@@ -433,7 +437,11 @@ public sealed record RpgUpgradeState(
         && HighRollerLevel >= MaxUpgradeLevel
         && CrashHiLoLevel >= MaxUpgradeLevel
         && CryptoScratchLevel >= MaxUpgradeLevel
-        && DicePoolLevel >= MaxUpgradeLevel;
+        && DicePoolLevel >= MaxUpgradeLevel
+        && ModifierForgeLevel >= MaxUpgradeLevel
+        && CollectionBookLevel >= MaxUpgradeLevel
+        && EventPowerLevel >= MaxUpgradeLevel
+        && SingularityLevel >= MaxUpgradeLevel;
 
     public double PermanentLuckBonus => (LuckLevel * 0.12) + (AscensionLevel * 0.50);
     public double SellValueMultiplier => 1.0 + (HagglerLevel * 0.08);
@@ -442,7 +450,9 @@ public sealed record RpgUpgradeState(
     public double MinigamePayoutMultiplier => 1.0 + (HighRollerLevel * 0.10);
     public double CrashHiLoMultiplier => 1.0 + (CrashHiLoLevel * 0.12);
     public double CryptoScratchMultiplier => 1.0 + (CryptoScratchLevel * 0.12);
-    public double DiceSingularityMultiplier => 1.0 + (DicePoolLevel * 0.15);
+    public double DiceSingularityMultiplier => 1.0 + (DicePoolLevel * 0.15) + (SingularityLevel * 0.10);
+    public double ModifierForgeProtection => ModifierForgeLevel * 0.02;
+    public double EventPowerMultiplier => 1.0 + EventPowerLevel * 0.05;
     public double LootPoolWeightMultiplier => 1.0 + (DicePoolLevel * 0.04);
     public double MaxBankDepositUsd => (AscensionLevel + 1) * 100_000.0;
     public double BankInterestRatePercent => 1.0 + (AscensionLevel * 2.0);

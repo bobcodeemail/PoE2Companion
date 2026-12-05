@@ -16,16 +16,20 @@ public sealed record CollectionBookItemVm(
     string BestValueText,
     string TimesFoundText);
 
-public sealed record CollectionBookSectionVm(string Header, IReadOnlyList<CollectionBookItemVm> Items);
+public sealed record CollectionBookSectionVm(string Header, IReadOnlyList<CollectionBookItemVm> Items, bool IsComplete = false);
 
 public sealed partial class MainViewModel
 {
     private readonly Dictionary<string, CollectionBookEntry> _collectionBookRecords = new(StringComparer.OrdinalIgnoreCase);
     private List<(CaseDefinition Case, CaseItemDefinition Item, string Game, string ItemKey)>? _collectionBookCatalog;
+    private readonly Dictionary<string, List<string>> _collectionBookRowsByItemKey = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (int Total, HashSet<string> Owned)> _collectionBookRowProgress = new(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty] private bool _isCollectionBookViewActive;
     [ObservableProperty] private string _collectionBookSearchText = string.Empty;
     [ObservableProperty] private string _collectionBookSummary = "0 / 0 discovered";
+    public int CollectionBookCompletedRows { get; private set; }
+    public double CollectionBookLuckBonus => CollectionBookCompletedRows * (0.0025 + _rpgUpgrades.CollectionBookLevel * 0.0005);
     [ObservableProperty] private string _selectedCollectionBookGame = "All Games";
     [ObservableProperty] private string _selectedCollectionBookCase = "All Cases";
     [ObservableProperty] private string _selectedCollectionBookRarity = "All Rarities";
@@ -61,6 +65,7 @@ public sealed partial class MainViewModel
     {
         var key = GetCollectionBookKey(item.Item);
         var now = item.RolledAtUtc;
+        bool newlyDiscovered = !_collectionBookRecords.ContainsKey(key);
         if (_collectionBookRecords.TryGetValue(key, out var existing))
         {
             _collectionBookRecords[key] = existing with
@@ -75,7 +80,8 @@ public sealed partial class MainViewModel
         {
             _collectionBookRecords[key] = new CollectionBookEntry(key, item.ValueUsd, 1, now, now);
         }
-        if (IsCollectionBookViewActive || SelectedMainTabIndex == 10) RefreshCollectionBookItems();
+        if (newlyDiscovered) UpdateCollectionBookRowProgress(key);
+        if (IsCollectionBookViewActive || SelectedMainTabIndex == 3) RefreshCollectionBookItems();
     }
 
     private void RefreshCollectionBookItems()
@@ -87,7 +93,7 @@ public sealed partial class MainViewModel
             .Select(g => g.First())
             .ToList();
 
-        var games = _collectionBookCatalog.Select(e => e.Game).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
+        if (_collectionBookRowsByItemKey.Count == 0) BuildCollectionBookRowIndex();        var games = _collectionBookCatalog.Select(e => e.Game).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
         var cases = _collectionBookCatalog.Select(e => e.Case.Name).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
         if (!CollectionBookGameFilters.Skip(1).SequenceEqual(games, StringComparer.OrdinalIgnoreCase))
         {
@@ -135,30 +141,83 @@ public sealed partial class MainViewModel
         foreach (var item in cardByItemKey.Values.OrderByDescending(i => i.IsOwned).ThenBy(i => i.ItemName, StringComparer.OrdinalIgnoreCase))
             CollectionBookItems.Add(item);
 
+        CollectionBookCompletedRows = _collectionBookCatalog.GroupBy(e => (e.Game, e.Case.Name, e.Item.Rarity)).Count(g => g.All(e => _collectionBookRecords.ContainsKey(e.ItemKey)));
         var sections = entries
             .GroupBy(e => (e.Game, e.Case.Name, e.Item.Rarity))
             .OrderBy(g => g.Key.Game, StringComparer.OrdinalIgnoreCase)
             .ThenBy(g => g.Key.Name, StringComparer.OrdinalIgnoreCase)
             .ThenByDescending(g => g.Key.Rarity)
-            .Select(g => new CollectionBookSectionVm(
-                $"{g.Key.Game}  ›  {g.Key.Name}  ›  {g.Key.Rarity}",
-                g.Select(e => cardByItemKey[e.ItemKey])
+            .Select(g =>
+            {
+                bool complete = _collectionBookCatalog
+                    .Where(e => e.Game == g.Key.Game && e.Case.Name == g.Key.Name && e.Item.Rarity == g.Key.Rarity)
+                    .All(e => _collectionBookRecords.ContainsKey(e.ItemKey));
+                var items = g.Select(e => cardByItemKey[e.ItemKey])
                     .OrderByDescending(i => i.IsOwned)
                     .ThenBy(i => i.ItemName, StringComparer.OrdinalIgnoreCase)
-                    .ToList()))
+                    .ToList();
+                double rowLuck = 0.25 + _rpgUpgrades.CollectionBookLevel * 0.05;
+                string header = $"{g.Key.Game}  ›  {g.Key.Name}  ›  {g.Key.Rarity}" + (complete ? $"  ✓ ROW COMPLETE · +{rowLuck:0.00}% LUCK" : string.Empty);
+                return new CollectionBookSectionVm(header, items, complete);
+            })
             .ToList();
         CollectionBookSections.Clear();
         foreach (var section in sections) CollectionBookSections.Add(section);
 
         var knownItemKeys = _collectionBookCatalog.Select(e => e.ItemKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
         int discovered = _collectionBookRecords.Keys.Count(knownItemKeys.Contains);
-        CollectionBookSummary = $"{discovered:N0} / {knownItemKeys.Count:N0} discovered";
+        /* completed rows are computed from the full catalog so filters do not change rewards */
+        OnPropertyChanged(nameof(CollectionBookCompletedRows));
+        OnPropertyChanged(nameof(CollectionBookLuckBonus));
+        CollectionBookSummary = $"{discovered:N0} / {knownItemKeys.Count:N0} discovered · {CollectionBookCompletedRows:N0} complete rows · +{CollectionBookLuckBonus:P2} permanent luck";
     }
 
+    private void BuildCollectionBookRowIndex()
+    {
+        _collectionBookRowsByItemKey.Clear();
+        _collectionBookRowProgress.Clear();
+        CollectionBookCompletedRows = 0;
+        foreach (var group in _collectionBookCatalog!.GroupBy(e => (e.Game, e.Case.Name, e.Item.Rarity)))
+        {
+            string rowId = $"{group.Key.Game}|{group.Key.Name}|{group.Key.Rarity}";
+            var keys = group.Select(e => e.ItemKey).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var owned = keys.Where(_collectionBookRecords.ContainsKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            _collectionBookRowProgress[rowId] = (keys.Count, owned);
+            if (keys.Count > 0 && owned.Count == keys.Count) CollectionBookCompletedRows++;
+            foreach (var key in keys)
+            {
+                if (!_collectionBookRowsByItemKey.TryGetValue(key, out var rows)) _collectionBookRowsByItemKey[key] = rows = [];
+                rows.Add(rowId);
+            }
+        }
+        OnPropertyChanged(nameof(CollectionBookCompletedRows));
+        OnPropertyChanged(nameof(CollectionBookLuckBonus));
+    }
+
+    private void UpdateCollectionBookRowProgress(string itemKey)
+    {
+        if (!_collectionBookRowsByItemKey.TryGetValue(itemKey, out var rows)) return;
+        foreach (var rowId in rows)
+        {
+            if (!_collectionBookRowProgress.TryGetValue(rowId, out var row)) continue;
+            bool wasComplete = row.Total > 0 && row.Owned.Count == row.Total;
+            row.Owned.Add(itemKey);
+            bool isComplete = row.Total > 0 && row.Owned.Count == row.Total;
+            if (!wasComplete && isComplete) CollectionBookCompletedRows++;
+        }
+        OnPropertyChanged(nameof(CollectionBookCompletedRows));
+        OnPropertyChanged(nameof(CollectionBookLuckBonus));
+    }
     private static string ClassifyCollectionBookGame(CaseDefinition caseDefinition)
     {
         var source = $"{caseDefinition.Id} {caseDefinition.Name}";
         if (source.Contains("minecraft", StringComparison.OrdinalIgnoreCase)) return "Minecraft";
+        if (source.Contains("osrs", StringComparison.OrdinalIgnoreCase) || source.Contains("runescape", StringComparison.OrdinalIgnoreCase)) return "Old School RuneScape";
+        if (source.Contains("pc components", StringComparison.OrdinalIgnoreCase) || source.Contains("pc_master", StringComparison.OrdinalIgnoreCase)) return "PC Components";
+        if (source.Contains("pokémon", StringComparison.OrdinalIgnoreCase) || source.Contains("pokemon", StringComparison.OrdinalIgnoreCase)) return "Pokémon";
+        if (source.Contains("r6 siege", StringComparison.OrdinalIgnoreCase) || source.Contains("rainbow six", StringComparison.OrdinalIgnoreCase) || source.Contains("r6_alpha", StringComparison.OrdinalIgnoreCase)) return "Rainbow Six Siege";
+        if (source.Contains("terraria", StringComparison.OrdinalIgnoreCase)) return "Terraria";
+        if (source.Contains("valorant", StringComparison.OrdinalIgnoreCase)) return "Valorant";
         if (source.Contains("fortnite", StringComparison.OrdinalIgnoreCase)) return "Fortnite";
         if (source.Contains("elden", StringComparison.OrdinalIgnoreCase)) return "Elden Ring";
         if (source.Contains("poe2", StringComparison.OrdinalIgnoreCase) || source.Contains("path of exile", StringComparison.OrdinalIgnoreCase) || source.Contains("reliquary", StringComparison.OrdinalIgnoreCase)) return "Path of Exile 2";

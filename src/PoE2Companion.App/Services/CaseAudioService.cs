@@ -43,11 +43,15 @@ public sealed class CaseAudioService : IDisposable
         _clips["reveal_holo"] = SynthesizeHoloSweep();
         _clips["reveal_metabreak"] = SynthesizeMetaBreakShatter();
         _clips["slot_win"] = SynthesizeArpeggio([659.25, 783.99, 1046.50, 1318.51, 1567.98], 0.05, 0.65, 0.40);
+        _clips["forge_charge"] = SynthesizeForgeCharge();
+        _clips["singularity_impact"] = SynthesizeArpeggio([65.4, 98.0, 146.8, 220.0, 440.0, 880.0, 1760.0], 0.12, 1.25, 0.58);
     }
 
     public void PlayUnlock() => PlayClip("unlock");
     public void PlayPlinkoPeg() => PlayClip("peg");
     public void PlaySlotWin() => PlayClip("slot_win");
+    public void PlayModifierCharge() => PlayClip("forge_charge");
+    public void PlaySingularityImpact() => PlayClip("singularity_impact");
 
     public void PlayReelTick()
     {
@@ -76,6 +80,21 @@ public sealed class CaseAudioService : IDisposable
             }
         };
         PlayClip(key);
+    }
+
+    private static float[] SynthesizeForgeCharge()
+    {
+        const double seconds = 3.65;
+        int count = (int)(SampleRate * seconds); var samples = new float[count];
+        for (int i = 0; i < count; i++)
+        {
+            double t = i / (double)SampleRate, p = t / seconds;
+            double envelope = Math.Pow(p, 0.7) * (1.0 - p) * 1.7;
+            double freq = 95 + 540 * p * p;
+            double trem = 0.72 + 0.28 * Math.Sin(2 * Math.PI * (4 + 12 * p) * t);
+            samples[i] = (float)(envelope * trem * (Math.Sin(2 * Math.PI * freq * t) * 0.62 + Math.Sin(2 * Math.PI * freq * 1.51 * t) * 0.20 + (Random.Shared.NextDouble() - 0.5) * 0.08));
+        }
+        return samples;
     }
 
     private void PlayClip(string key)

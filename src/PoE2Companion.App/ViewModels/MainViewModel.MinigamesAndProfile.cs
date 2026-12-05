@@ -200,11 +200,43 @@ public sealed partial class MainViewModel
     private double _activeLuckMultiplier = 1.0;
     private DateTimeOffset _luckBoostExpiresUtc = DateTimeOffset.MinValue;
     private readonly DispatcherTimer _luckBoostTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _liveEventTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly Random _liveEventRng = new();
+    private DateTimeOffset _nextLiveEventUtc = DateTimeOffset.UtcNow.AddMinutes(5);
+    private DateTimeOffset _liveEventEndsUtc = DateTimeOffset.MinValue;
+    private string _liveEventType = string.Empty;
+    private double _liveEventMultiplier = 1.0;
+    [ObservableProperty] private string _liveEventNameText = "Next event in";
+    [ObservableProperty] private string _liveEventTimerText = "05:00";
+    [ObservableProperty] private bool _isLiveEventActive;
     private MemoryCardVm? _memoryFirstPick;
     private bool _memoryInputLocked;
 
     public double GetActiveLuckMultiplier() =>
         DateTimeOffset.UtcNow < _luckBoostExpiresUtc ? _activeLuckMultiplier : 1.0;
+
+    private double GetLiveEventMultiplier(string type) => IsLiveEventActive && _liveEventType == type ? Math.Min(10.0, _liveEventMultiplier * _rpgUpgrades.EventPowerMultiplier) : 1.0;
+
+    private void OnLiveEventTimerTick(object? sender, EventArgs e)
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (IsLiveEventActive && now >= _liveEventEndsUtc)
+        {
+            IsLiveEventActive = false; _liveEventType = string.Empty; _liveEventMultiplier = 1.0;
+            LiveEventNameText = "Next event in";
+        }
+        if (!IsLiveEventActive && now >= _nextLiveEventUtc)
+        {
+            string[] types = ["Luck", "Variant Chance", "Sell Value", "Minigame Luck"];
+            _liveEventType = types[_liveEventRng.Next(types.Length)];
+            _liveEventMultiplier = _liveEventRng.Next(2, 11);
+            IsLiveEventActive = true; _liveEventEndsUtc = now.AddMinutes(2); _nextLiveEventUtc = now.AddMinutes(5);
+            LiveEventNameText = $"⚡ {_liveEventType.ToUpperInvariant()} · {_liveEventMultiplier:0}×";
+        }
+        var remaining = (IsLiveEventActive ? _liveEventEndsUtc : _nextLiveEventUtc) - now;
+        LiveEventTimerText = $"{Math.Max(0, (int)remaining.TotalMinutes):00}:{Math.Max(0, remaining.Seconds):00}";
+        RefreshActiveBuffsSummary();
+    }
 
     private void RefreshLuckBoostTicker()
     {
@@ -308,7 +340,7 @@ public sealed partial class MainViewModel
     }
 
     // ==================== PLINKO (SYMMETRICAL 8-ROW PYRAMID + UP TO 5 BALLS AT ONCE) ====================
-    public IReadOnlyList<string> PlinkoRiskModes { get; } = ["Low", "Medium", "High"];
+    public IReadOnlyList<string> PlinkoRiskModes { get; } = ["Low", "Medium", "High", "Max"];
     public IReadOnlyList<int> AvailablePlinkoBallCounts { get; } = [1, 2, 3, 4, 5];
     public ObservableCollection<PlinkoPegVm> PlinkoPegs { get; } = [];
     public ObservableCollection<PlinkoBucketVm> PlinkoBuckets { get; } = [];
@@ -332,6 +364,7 @@ public sealed partial class MainViewModel
     {
         "Low" => [3.2, 1.7, 1.1, 0.8, 0.5, 0.8, 1.1, 1.7, 3.2],
         "High" => [22.0, 4.0, 1.2, 0.2, 0.1, 0.2, 1.2, 4.0, 22.0],
+        "Max" => [28.0, 5.0, 1.0, 0.0, 0.0, 0.0, 1.0, 5.0, 28.0],
         _ => [8.0, 2.5, 1.2, 0.5, 0.2, 0.5, 1.2, 2.5, 8.0]
     };
 
@@ -1239,9 +1272,9 @@ public sealed partial class MainViewModel
 
     // Roguelike RPG Upgrades & Ascension Prestige (up to 10x, +0.5x permanent luck each!)
     [ObservableProperty] private string _ascensionStatusBadge = "Ascension Prestige 0 / 10  (+0.0× Permanent Luck)";
-    [ObservableProperty] private string _ascensionButtonLabel = "ASCEND (Max all 5 upgrades first)";
+    [ObservableProperty] private string _ascensionButtonLabel = "ASCEND (Max all 12 upgrades first)";
     [ObservableProperty] private bool _canAscendNow;
-    [ObservableProperty] private string _rpgUpgradeStatusText = "Buy incremental upgrades to power up your luck, sell prices, discounts & payouts. Max all 5 to Ascend (+0.5× permanent luck & exclusive title, up to 10×)!";
+    [ObservableProperty] private string _rpgUpgradeStatusText = "Buy incremental upgrades to power up your luck, sell prices, discounts & payouts. Max all 12 to Ascend (+0.5× permanent luck & exclusive title, up to 10×)!";
 
     // Ascension Confirmation & 50/50 Inventory Coinflip Modal
     [ObservableProperty] private bool _isAscensionModalOpen;
@@ -1285,24 +1318,24 @@ public sealed partial class MainViewModel
     partial void OnSelectedLeaderboardSortChanged(string value) => RefreshFriendsLeaderboard();
 
     public double GetTotalLuckMultiplier() =>
-        Math.Round(GetActiveLuckMultiplier() + _rpgUpgrades.PermanentLuckBonus, 2);
+        Math.Round((GetActiveLuckMultiplier() + _rpgUpgrades.PermanentLuckBonus + CollectionBookLuckBonus) * GetLiveEventMultiplier("Luck"), 2);
 
     public double GetTitleVariantOddsMultiplier()
     {
         double bonus = 0.0;
         foreach (var tid in _ownedTitleIds)
             bonus += CaseSimulatorService.GetTitleVariantOddsBonus(tid);
-        return Math.Round(1.0 + bonus, 2);
+        return Math.Round((1.0 + bonus) * GetLiveEventMultiplier("Variant Chance"), 2);
     }
 
     public double GetEffectiveCaseCost(double baseCost) =>
         baseCost <= 0 ? 0 : Math.Round(baseCost * _rpgUpgrades.CaseCostMultiplier * Math.Pow(1.3, _rpgUpgrades.AscensionLevel), 2);
 
     public double GetEffectiveSellValue(double baseVal) =>
-        Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier, 2);
+        Math.Round(baseVal * _rpgUpgrades.SellValueMultiplier * (1.0 + _rpgUpgrades.AscensionLevel * 0.10) * GetLiveEventMultiplier("Sell Value"), 2);
 
     public double GetMinigamePayoutMultiplier() =>
-        _rpgUpgrades.MinigamePayoutMultiplier;
+        _rpgUpgrades.MinigamePayoutMultiplier * GetLiveEventMultiplier("Minigame Luck");
 
     private void InitializeProfileAndExtraMinigames(UserProfileState? savedProfile)
     {
@@ -1345,6 +1378,10 @@ public sealed partial class MainViewModel
         InitializeCollectionBook(prof);
 
         _rpgUpgrades = prof.RpgUpgrades ?? new RpgUpgradeState();
+        RefreshCollectionBookItems();
+        _liveEventTimer.Tick -= OnLiveEventTimerTick;
+        _liveEventTimer.Tick += OnLiveEventTimerTick;
+        _liveEventTimer.Start();
         _myFriendCode = string.IsNullOrWhiteSpace(prof.FriendCode)
             ? CaseSimulatorService.GenerateFriendCode(_caseRng)
             : prof.FriendCode;
@@ -1539,7 +1576,7 @@ public sealed partial class MainViewModel
             "haggler", "💰 Master Haggler", "+8% Sell Value on all unboxed items per level",
             _rpgUpgrades.HagglerLevel, RpgUpgradeState.MaxUpgradeLevel,
             ComputeUpgradeCost(2000, _rpgUpgrades.HagglerLevel, asc),
-            $"Current: +{_rpgUpgrades.HagglerLevel * 8}% Sell Value", "#FFD700"));
+            $"Current: +{_rpgUpgrades.HagglerLevel * 8}% Haggler +{_rpgUpgrades.AscensionLevel * 10}% Ascension", "#FFD700"));
         RpgUpgradeItems.Add(new RpgUpgradeItemVm(
             "discount", "🏷 Bulk Discount Card", "-5% Case Opening Cost per level (up to -25%)",
             _rpgUpgrades.DiscountLevel, RpgUpgradeState.MaxUpgradeLevel,
@@ -1571,11 +1608,18 @@ public sealed partial class MainViewModel
             ComputeUpgradeCost(4500, _rpgUpgrades.DicePoolLevel, asc),
             $"Current: +{_rpgUpgrades.DicePoolLevel * 15}% Dice/Void · +{_rpgUpgrades.DicePoolLevel * 4}% Pool", "#FB7185"));
 
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm("modifier_forge", "Modifier Forge Ward", "Reduce Modifier Case item-loss chance by 2% per level", _rpgUpgrades.ModifierForgeLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(6500, _rpgUpgrades.ModifierForgeLevel, asc), $"Current: -{_rpgUpgrades.ModifierForgeLevel * 2}% forge loss chance", "#FB923C"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm("collection_book", "Curator Insight", "+0.05% luck per completed Collection Book row per level", _rpgUpgrades.CollectionBookLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(7000, _rpgUpgrades.CollectionBookLevel, asc), $"Current: +{_rpgUpgrades.CollectionBookLevel * 0.05:0.00}% per row", "#38BDF8"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm("event_power", "Event Resonance", "Increase timed-event boosts (maximum 10×)", _rpgUpgrades.EventPowerLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(8000, _rpgUpgrades.EventPowerLevel, asc), $"Current: +{_rpgUpgrades.EventPowerLevel * 5}% event potency", "#FACC15"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm("singularity", "Singularity Core", "+10% Singularity and dice payouts per level", _rpgUpgrades.SingularityLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(9000, _rpgUpgrades.SingularityLevel, asc), $"Current: +{_rpgUpgrades.SingularityLevel * 10}% singularity payout", "#E879F9"));
+
+        OnPropertyChanged(nameof(CollectionBookLuckBonus));
+        if (IsCollectionBookViewActive || SelectedMainTabIndex == 3) RefreshCollectionBookItems();
         CanAscendNow = _rpgUpgrades.CanAscend;
         AscensionStatusBadge = $"Ascension Prestige {asc} / {RpgUpgradeState.MaxAscensionLevel}  (+{asc * 0.5:0.0}× Permanent Luck · Bank {_rpgUpgrades.BankInterestRatePercent:0}% / 3m)";
         AscensionButtonLabel = asc >= RpgUpgradeState.MaxAscensionLevel
-            ? "MAX ASCENSION XX REACHED 👑"
-            : (CanAscendNow ? $"⚡ ASCEND TO PRESTIGE {asc + 1} (+0.5× Luck · +2% Bank · +$100K Cap)" : "ASCEND (Max all 8 upgrades to Lv 5 first)");
+            ? "MAX ASCENSION XXX REACHED 👑"
+            : (CanAscendNow ? $"⚡ ASCEND TO PRESTIGE {asc + 1} (+0.5× Luck · +2% Bank · +$100K Cap)" : "ASCEND (Max all 12 upgrades to Lv 5 first)");
         RefreshBankUi();
         RefreshActiveBuffsSummary();
         UpdateCaseSpinButtonLabel();
@@ -1586,10 +1630,11 @@ public sealed partial class MainViewModel
         double memBoost = GetActiveLuckMultiplier();
         double charmBonus = _rpgUpgrades.LuckLevel * 0.12;
         double ascBonus = _rpgUpgrades.AscensionLevel * 0.50;
-        double totalLuck = Math.Round(memBoost + charmBonus + ascBonus, 2);
+        double totalLuck = Math.Round(memBoost + charmBonus + ascBonus + CollectionBookLuckBonus, 2);
 
         BuffTotalLuckText = $"{totalLuck:0.00}×";
         var parts = new List<string> { "Base 1.00×" };
+        if (CollectionBookLuckBonus > 0) parts.Add($"Collection +{CollectionBookLuckBonus:0.00}×");
         if (charmBonus > 0) parts.Add($"Charm +{charmBonus:0.00}×");
         if (ascBonus > 0) parts.Add($"Ascension +{ascBonus:0.00}×");
         if (memBoost > 1.0) parts.Add($"Memory +{memBoost - 1.0:0.00}×");
@@ -1600,7 +1645,7 @@ public sealed partial class MainViewModel
         double combinedVarMult = Math.Round(rpgVarMult * titleVarMult, 2);
         BuffVariantPowerText = $"{combinedVarMult:0.00}× (+{Math.Round((titleVarMult - 1.0) * 100):0}% Titles)";
 
-        double sellMult = _rpgUpgrades.SellValueMultiplier;
+        double sellMult = _rpgUpgrades.SellValueMultiplier * (1.0 + _rpgUpgrades.AscensionLevel * 0.10);
         BuffSellValueText = $"{sellMult:0.00}× (+{Math.Round((sellMult - 1.0) * 100):0}%)";
 
         int discPct = _rpgUpgrades.DiscountLevel * 5;
@@ -1609,7 +1654,7 @@ public sealed partial class MainViewModel
             ? $"{ascCostMult * _rpgUpgrades.CaseCostMultiplier:0.00}× (-{discPct}% · ×{ascCostMult:0.00} Asc)"
             : (discPct > 0 ? $"-{discPct}% Cost" : "0% Off");
 
-        double payMult = _rpgUpgrades.MinigamePayoutMultiplier;
+        double payMult = _rpgUpgrades.MinigamePayoutMultiplier * GetLiveEventMultiplier("Minigame Luck");
         BuffMinigamePayoutText = $"{payMult:0.00}× (+{Math.Round((payMult - 1.0) * 100):0}%)";
     }
 
@@ -1636,6 +1681,10 @@ public sealed partial class MainViewModel
             "crash_hilo" => _rpgUpgrades with { CrashHiLoLevel = _rpgUpgrades.CrashHiLoLevel + 1 },
             "crypto_scratch" => _rpgUpgrades with { CryptoScratchLevel = _rpgUpgrades.CryptoScratchLevel + 1 },
             "dice_pool" => _rpgUpgrades with { DicePoolLevel = _rpgUpgrades.DicePoolLevel + 1 },
+            "modifier_forge" => _rpgUpgrades with { ModifierForgeLevel = _rpgUpgrades.ModifierForgeLevel + 1 },
+            "collection_book" => _rpgUpgrades with { CollectionBookLevel = _rpgUpgrades.CollectionBookLevel + 1 },
+            "event_power" => _rpgUpgrades with { EventPowerLevel = _rpgUpgrades.EventPowerLevel + 1 },
+            "singularity" => _rpgUpgrades with { SingularityLevel = _rpgUpgrades.SingularityLevel + 1 },
             _ => _rpgUpgrades
         };
 
@@ -1652,7 +1701,7 @@ public sealed partial class MainViewModel
         if (IsModifierCaseSpinning) return;
         if (!_rpgUpgrades.CanAscend)
         {
-            RpgUpgradeStatusText = "Max all 5 RPG upgrades to Level 5 before Ascending!";
+            RpgUpgradeStatusText = "Max all 12 RPG upgrades to Level 5 before Ascending!";
             return;
         }
 

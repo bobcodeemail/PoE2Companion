@@ -188,7 +188,17 @@ public sealed class CaseSimulatorService
         17 => new("asc_17", "☄️ Ascendant XVII — Supernova King ☄️", 0, "#FB7185", "Ascension Prestige XVII (+8.5× permanent luck & 35% Bank interest!)."),
         18 => new("asc_18", "🐉 Ascendant XVIII — Abyssal Dragon 🐉", 0, "#FACC15", "Ascension Prestige XVIII (+9.0× permanent luck & 37% Bank interest!)."),
         19 => new("asc_19", "👑 Ascendant XIX — Eternal Demiurge 👑", 0, "#FFD700", "Ascension Prestige XIX (+9.5× permanent luck & 39% Bank interest!)."),
-        _ => new("asc_20", "👑🌌∞ ASCENDED XX — SUPREME IMMORTAL ∞🌌👑", 0, "#FFFFFF", "MAX ASCENSION PRESTIGE XX (+10.0× permanent luck, 41% Bank interest & Supreme Wings!).")
+        20 => new("asc_20", "👑🌌∞ ASCENDED XX — SUPREME IMMORTAL ∞🌌👑", 0, "#FFFFFF", "Ascension Prestige XX (+10.0× permanent luck & 41% Bank interest!)."),
+        21 => new("asc_21", "🌠 Ascendant XXI — Event Horizon 🌠", 0, "#38E8FF", "Prestige XXI · +10.5× permanent luck."),
+        22 => new("asc_22", "🔥 Ascendant XXII — Star Eater 🔥", 0, "#FB7045", "Prestige XXII · +11.0× permanent luck."),
+        23 => new("asc_23", "🌀 Ascendant XXIII — Void Cartographer 🌀", 0, "#A78BFA", "Prestige XXIII · +11.5× permanent luck."),
+        24 => new("asc_24", "⚡ Ascendant XXIV — Reality Engine ⚡", 0, "#FACC15", "Prestige XXIV · +12.0× permanent luck."),
+        25 => new("asc_25", "👑 Ascendant XXV — Infinite Sovereign 👑", 0, "#FFFFFF", "Prestige XXV · +12.5× permanent luck."),
+        26 => new("asc_26", "💠 Ascendant XXVI — Prism Singularity 💠", 0, "#2DD4BF", "Prestige XXVI · +13.0× permanent luck."),
+        27 => new("asc_27", "☄️ Ascendant XXVII — Cosmic Architect ☄️", 0, "#F472B6", "Prestige XXVII · +13.5× permanent luck."),
+        28 => new("asc_28", "🐉 Ascendant XXVIII — Worldforged Dragon 🐉", 0, "#F97316", "Prestige XXVIII · +14.0× permanent luck."),
+        29 => new("asc_29", "🌌 Ascendant XXIX — Eternal Multiverse 🌌", 0, "#C084FC", "Prestige XXIX · +14.5× permanent luck."),
+        _ => new("asc_30", "👑∞ ASCENDED XXX — THE LAST HORIZON ∞👑", 0, "#FFFFFF", "MAX PRESTIGE XXX · +15× permanent luck.")
     };
 
     public static double GetTitleVariantOddsBonus(string titleId) => titleId switch
@@ -235,6 +245,16 @@ public sealed class CaseSimulatorService
         "asc_18" => 1.08,
         "asc_19" => 1.14,
         "asc_20" => 1.20,
+        "asc_21" => 1.26,
+        "asc_22" => 1.32,
+        "asc_23" => 1.38,
+        "asc_24" => 1.44,
+        "asc_25" => 1.50,
+        "asc_26" => 1.56,
+        "asc_27" => 1.62,
+        "asc_28" => 1.68,
+        "asc_29" => 1.74,
+        "asc_30" => 1.80,
         _ => 0.02
     };
 

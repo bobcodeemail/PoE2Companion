@@ -253,10 +253,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     partial void OnSelectedMainTabIndexChanged(int value)
     {
         // Stop Case Sim Auto-Spin immediately if the user switches away from the Minigames tab!
-        // Tab order: 0=Economy, 1=Price Check, 2=Crafting, 3=Atziri Temple, 4=Well of Souls, 5=Ritual, 6=Regex, 7=Speedrun, 8=Minigames, 9=Profile, 10=Collection Book, 11=Settings
-        if (value != 8)
+        // Tab order: 0=POE, 1=Minigames, 2=Profile, 3=Collection Book, 4=Settings
+        if (value != 1)
             StopAutoSpin();
-        if (value == 10)
+        if (value == 3)
             RefreshCollectionBookItems();
     }
 
@@ -2494,6 +2494,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         StopAutoSpin();
         _cryptoTimer?.Stop();
         _luckBoostTimer.Stop();
+        _liveEventTimer.Stop();
         _friendsAutoSyncTimer.Stop();
         _bankInterestTimer?.Stop();
         _slotsTimer.Stop();

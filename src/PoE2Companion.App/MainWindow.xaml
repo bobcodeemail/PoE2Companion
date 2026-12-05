@@ -679,6 +679,9 @@
                                 <TextBlock Text="{Binding WalletBalanceDisplay}" FontSize="11.5" FontWeight="Bold" Foreground="#4ADE80" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>
+                        <Border Background="#251E293B" BorderBrush="#665B8DEF" BorderThickness="1" CornerRadius="6" Padding="7,3" Margin="0,0,7,0" VerticalAlignment="Center" ToolTip="Random event every 5 minutes; each runs for 2 minutes.">
+                            <StackPanel><TextBlock Text="{Binding LiveEventNameText}" FontSize="9.5" FontWeight="Bold" Foreground="#C4B5FD"/><TextBlock Text="{Binding LiveEventTimerText}" FontSize="9" Foreground="#A5B4FC" HorizontalAlignment="Center"/></StackPanel>
+                        </Border>
                         <Button Content="{Binding SnowToggleLabel}"
                                 Command="{Binding ToggleSnowAnimationCommand}"
                                 Padding="8,3" FontSize="10.5" Margin="0,0,6,0"
@@ -900,6 +903,14 @@
             </TabControl.Resources>
 
             <!-- 1. Overview & Economy -->
+            <TabItem Header="POE">
+                <TabControl Background="Transparent" BorderThickness="0" Padding="2,4,2,2">
+                    <TabControl.ItemContainerStyle>
+                        <Style TargetType="TabItem">
+                            <Setter Property="Foreground" Value="{DynamicResource TextMuted}"/><Setter Property="Background" Value="{DynamicResource TabInactiveBg}"/>
+                            <Setter Property="Padding" Value="11,6"/><Setter Property="Margin" Value="0,0,5,5"/><Setter Property="FontSize" Value="11.5"/>
+                        </Style>
+                    </TabControl.ItemContainerStyle>
             <TabItem Header="Economy">
                 <Grid Margin="4,10,4,4">
                     <Grid.RowDefinitions>
@@ -2540,6 +2551,9 @@
                         </DockPanel>
                     </Border>
                 </Grid>
+            </TabItem>
+
+                </TabControl>
             </TabItem>
 
             <!-- 6b. Minigames Hub (Case Simulator, Vault Coin Flip & Full Inventory) -->
