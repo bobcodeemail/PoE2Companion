@@ -3512,6 +3512,9 @@
                                                                               Canvas.Top="{Binding DataContext.CaseCardTopOffset, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                               SnapsToDevicePixels="False"
                                                                               UseLayoutRounding="False">
+                                                                    <ItemsControl.CacheMode>
+                                                                        <BitmapCache EnableClearType="False" RenderAtScale="1"/>
+                                                                    </ItemsControl.CacheMode>
                                                                     <ItemsControl.RenderTransform>
                                                                         <TranslateTransform X="{Binding OffsetX}"/>
                                                                     </ItemsControl.RenderTransform>
@@ -3525,25 +3528,24 @@
                                                                             <Border Width="{Binding DataContext.CaseCardWidth, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                                     Height="{Binding DataContext.CaseCardHeight, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                                     Margin="0,0,6,0"
-                                                                                    Background="{Binding CardBackgroundHex}"
-                                                                                    BorderBrush="{Binding CardBorderHex}"
+                                                                                    Background="{Binding CardBackgroundBrush}"
+                                                                                    BorderBrush="{Binding CardBorderBrush}"
                                                                                     BorderThickness="1.8"
                                                                                     CornerRadius="6"
                                                                                     ClipToBounds="True">
                                                                                 <DockPanel>
-                                                                                    <Border DockPanel.Dock="Bottom" Height="5" Background="{Binding RarityColorHex}"/>
+                                                                                    <Border DockPanel.Dock="Bottom" Height="5" Background="{Binding RarityBrush}"/>
                                                                                     <Grid Margin="5,3">
                                                                                         <Grid.RowDefinitions>
                                                                                             <RowDefinition Height="*"/>
                                                                                             <RowDefinition Height="Auto"/>
                                                                                         </Grid.RowDefinitions>
 
-                                                                                        <!-- Animated VSync Variant Glow & Metallic Shimmer Sweep (Zero Storyboard Leaks!) -->
+                                                                                        <!-- Lightweight GPU-Cached Variant Glow & Sheen (Zero per-frame binding storm!) -->
                                                                                         <Grid Grid.RowSpan="2" Margin="-5,-3" IsHitTestVisible="False"
                                                                                               Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}">
-                                                                                            <Border BorderBrush="{Binding CardBorderHex}" BorderThickness="2" CornerRadius="5"
-                                                                                                    Opacity="{Binding DataContext.VariantShimmerOpacity, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                                                                                            <Rectangle Opacity="{Binding DataContext.VariantShimmerOpacity, RelativeSource={RelativeSource AncestorType=Window}}">
+                                                                                            <Border BorderBrush="{Binding CardBorderBrush}" BorderThickness="2.5" CornerRadius="5" Opacity="0.82"/>
+                                                                                            <Rectangle Opacity="0.34">
                                                                                                 <Rectangle.Fill>
                                                                                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                                                                                         <GradientStop Color="#00FFFFFF" Offset="0.0"/>
@@ -3552,8 +3554,8 @@
                                                                                                     </LinearGradientBrush>
                                                                                                 </Rectangle.Fill>
                                                                                             </Rectangle>
-                                                                                            <Ellipse Width="64" Height="64" Fill="{Binding CardBorderHex}"
-                                                                                                     Opacity="{Binding DataContext.VariantShimmerOpacity, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                                            <Ellipse Width="58" Height="58" Fill="{Binding CardBorderBrush}"
+                                                                                                     Opacity="0.22"
                                                                                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                                                         </Grid>
 
@@ -3599,7 +3601,7 @@
                                                                                                    VerticalAlignment="Center"
                                                                                                    Visibility="{Binding IsGoldMysteryTile, Converter={StaticResource BoolToVis}}"/>
 
-                                                                                        <Border Grid.Row="0" Background="{Binding CardBorderHex}" CornerRadius="3" Padding="4,0.5"
+                                                                                        <Border Grid.Row="0" Background="{Binding CardBorderBrush}" CornerRadius="3" Padding="4,0.5"
                                                                                                 HorizontalAlignment="Left" VerticalAlignment="Top"
                                                                                                 MaxWidth="110" ToolTip="{Binding VariantBadge}"
                                                                                                 Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}">
@@ -3612,17 +3614,16 @@
 
                                                                                         <StackPanel Grid.Row="1" VerticalAlignment="Bottom">
                                                                                             <TextBlock Text="{Binding Weapon}" FontSize="9.5" FontWeight="Bold" Foreground="#CBD5E1" TextTrimming="CharacterEllipsis"/>
-                                                                                            <TextBlock Text="{Binding SkinName}" FontSize="10" FontWeight="SemiBold" Foreground="{Binding RarityColorHex}" TextTrimming="CharacterEllipsis"/>
+                                                                                            <TextBlock Text="{Binding SkinName}" FontSize="10" FontWeight="SemiBold" Foreground="{Binding RarityBrush}" TextTrimming="CharacterEllipsis"/>
                                                                                         </StackPanel>
-                                                                                        <!-- Premium variant finish: luminous rim, iridescent tint, and winner-only sweep -->
+                                                                                        <!-- Premium variant finish: luminous rim & sigil -->
                                                                                         <Grid Grid.RowSpan="2" Margin="-5,-3" IsHitTestVisible="False"
                                                                                               Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}">
-                                                                                            <Border BorderBrush="{Binding CardBorderHex}" BorderThickness="4" CornerRadius="5"
-                                                                                                    Opacity="{Binding DataContext.VariantShimmerOpacity, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                                                            <Border BorderBrush="{Binding CardBorderBrush}" BorderThickness="3.2" CornerRadius="5" Opacity="0.86"/>
                                                                                             <Border BorderBrush="#CCFFFFFF" BorderThickness="0.8" CornerRadius="5" Opacity="0.72"/>
                                                                                             <Border HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0" Opacity="0.14">
                                                                                                 <TextBlock Text="{Binding VariantSigil}"
-                                                                                                           Foreground="{Binding CardBorderHex}"
+                                                                                                           Foreground="{Binding CardBorderBrush}"
                                                                                                            FontSize="42" FontWeight="Black"
                                                                                                            Opacity="{Binding DataContext.VariantShimmerOpacity, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                                                            RenderTransformOrigin="0.5,0.5">
@@ -7408,12 +7409,12 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding ColorHex}" BorderThickness="1.4" CornerRadius="9" Padding="10,8" Margin="0,0,8,8">
-                                                <DockPanel>
-                                                    <Button DockPanel.Dock="Right" Content="{Binding ActionButtonLabel}"
-                                                            Command="{Binding DataContext.BuyOrEquipTitleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                            CommandParameter="{Binding}"
-                                                            Style="{StaticResource PrimaryButton}" Padding="11,5" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                                    <StackPanel VerticalAlignment="Center">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
                                                         <!-- Animated 1:1 MW2 Calling Card Preview (shown for MW2 Calling Card titles) -->
                                                         <Border Height="38" CornerRadius="5" ClipToBounds="True" Margin="0,0,0,4" BorderBrush="{Binding ColorHex}" BorderThickness="1"
                                                                 Visibility="{Binding Def.HasBannerImage, Converter={StaticResource BoolToVis}}">
@@ -7440,10 +7441,21 @@
                                                                 </Rectangle>
                                                             </Grid>
                                                         </Border>
-                                                        <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" Foreground="{Binding ColorHex}" TextTrimming="CharacterEllipsis"/>
-                                                        <TextBlock Text="{Binding Description}" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" Foreground="{Binding ColorHex}" TextTrimming="CharacterEllipsis"/>
+                                                            <Border Background="#1AFFFFFF" BorderBrush="{Binding ColorHex}" BorderThickness="0.8" CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding PriceDisplay}" FontSize="9.5" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Description}" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                     </StackPanel>
-                                                </DockPanel>
+                                                    <Button Grid.Column="1"
+                                                            Command="{Binding DataContext.BuyOrEquipTitleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            Style="{StaticResource PrimaryButton}" MinWidth="92" Padding="11,5" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding ActionButtonLabel}" Foreground="#FFFFFF" FontSize="11" FontWeight="Bold"/>
+                                                    </Button>
+                                                </Grid>
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

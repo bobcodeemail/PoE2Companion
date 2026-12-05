@@ -96,6 +96,8 @@ public static class CaseImageCache
     {
         if (d is not Image img) return;
         var url = e.NewValue as string;
+        if (string.Equals(e.OldValue as string, url, StringComparison.OrdinalIgnoreCase) && img.Source is not null)
+            return;
         if (string.IsNullOrWhiteSpace(url))
         {
             img.Source = null;
@@ -112,6 +114,24 @@ public static class CaseImageCache
 
         img.Source = null;
         _ = LoadAndAssignAsync(img, url);
+    }
+
+    public static void PrewarmUrls(IEnumerable<string?> urls)
+    {
+        var list = urls
+            .Where(u => !string.IsNullOrWhiteSpace(u) && !MemoryCache.ContainsKey(u!))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(64)
+            .ToList();
+        if (list.Count == 0) return;
+
+        _ = Task.Run(async () =>
+        {
+            foreach (var u in list)
+            {
+                try { await LoadImageSourceAsync(u!).ConfigureAwait(false); } catch { }
+            }
+        });
     }
 
     private static async Task LoadAndAssignAsync(Image img, string url)

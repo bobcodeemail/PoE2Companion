@@ -40,6 +40,33 @@ public sealed partial class CoinFlipCoinVm : ObservableObject
 
 public sealed class CaseReelCardVm : ObservableObject
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Brush> FrozenBrushCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private static Brush GetFrozenBrush(string? hex, Color fallback)
+    {
+        if (string.IsNullOrWhiteSpace(hex))
+            return FrozenBrushCache.GetOrAdd("#64748B", _ => CreateFrozen(fallback));
+        return FrozenBrushCache.GetOrAdd(hex, static h =>
+        {
+            try
+            {
+                var c = (Color)ColorConverter.ConvertFromString(h);
+                return CreateFrozen(c);
+            }
+            catch
+            {
+                return CreateFrozen(Color.FromRgb(100, 116, 139));
+            }
+        });
+    }
+
+    private static Brush CreateFrozen(Color c)
+    {
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        return b;
+    }
+
     private CaseReelCard _card;
     public CaseReelCardVm(CaseReelCard card) => _card = card;
     public CaseReelCard Card
@@ -47,31 +74,63 @@ public sealed class CaseReelCardVm : ObservableObject
         get => _card;
         set
         {
+            var prev = _card;
             if (!SetProperty(ref _card, value)) return;
-            OnPropertyChanged(nameof(Weapon)); OnPropertyChanged(nameof(SkinName));
-            OnPropertyChanged(nameof(RarityColorHex)); OnPropertyChanged(nameof(ImageUrl));
-            OnPropertyChanged(nameof(HasImage)); OnPropertyChanged(nameof(NeedsFallbackEmblem));
-            OnPropertyChanged(nameof(FallbackEmblem)); OnPropertyChanged(nameof(IsGoldMysteryTile));
-            OnPropertyChanged(nameof(CardBorderHex)); OnPropertyChanged(nameof(CardBackgroundHex));
-            OnPropertyChanged(nameof(IsBlackIce)); OnPropertyChanged(nameof(IsMagma)); OnPropertyChanged(nameof(IsFrostburn));
-            OnPropertyChanged(nameof(IsFractured)); OnPropertyChanged(nameof(IsDesecrated)); OnPropertyChanged(nameof(IsEnlightened));
-            OnPropertyChanged(nameof(IsVoid)); OnPropertyChanged(nameof(IsDark)); OnPropertyChanged(nameof(IsGlitch));
-            OnPropertyChanged(nameof(IsOmnipotent)); OnPropertyChanged(nameof(VariantSigil)); OnPropertyChanged(nameof(HasSpecialVariant));
-            OnPropertyChanged(nameof(VariantBadge)); OnPropertyChanged(nameof(IsStatTrak));
-            OnPropertyChanged(nameof(IsHolographic)); OnPropertyChanged(nameof(IsPearlescent));
-            OnPropertyChanged(nameof(IsWinner));
+
+            if (!string.Equals(prev.Weapon, value.Weapon, StringComparison.Ordinal)) OnPropertyChanged(nameof(Weapon));
+            if (!string.Equals(prev.SkinName, value.SkinName, StringComparison.Ordinal)) OnPropertyChanged(nameof(SkinName));
+            if (!string.Equals(prev.RarityColorHex, value.RarityColorHex, StringComparison.Ordinal))
+            {
+                OnPropertyChanged(nameof(RarityColorHex));
+                OnPropertyChanged(nameof(RarityBrush));
+            }
+            if (!string.Equals(prev.ImageUrl, value.ImageUrl, StringComparison.OrdinalIgnoreCase)) OnPropertyChanged(nameof(ImageUrl));
+            if (prev.HasImage != value.HasImage) OnPropertyChanged(nameof(HasImage));
+            if (prev.NeedsFallbackEmblem != value.NeedsFallbackEmblem) OnPropertyChanged(nameof(NeedsFallbackEmblem));
+            if (!string.Equals(prev.FallbackEmblem, value.FallbackEmblem, StringComparison.Ordinal)) OnPropertyChanged(nameof(FallbackEmblem));
+            if (prev.IsGoldMysteryTile != value.IsGoldMysteryTile) OnPropertyChanged(nameof(IsGoldMysteryTile));
+            if (!string.Equals(prev.CardBorderHex, value.CardBorderHex, StringComparison.Ordinal))
+            {
+                OnPropertyChanged(nameof(CardBorderHex));
+                OnPropertyChanged(nameof(CardBorderBrush));
+            }
+            if (!string.Equals(prev.CardBackgroundHex, value.CardBackgroundHex, StringComparison.Ordinal))
+            {
+                OnPropertyChanged(nameof(CardBackgroundHex));
+                OnPropertyChanged(nameof(CardBackgroundBrush));
+            }
+            if (prev.IsBlackIce != value.IsBlackIce) OnPropertyChanged(nameof(IsBlackIce));
+            if (prev.IsMagma != value.IsMagma) OnPropertyChanged(nameof(IsMagma));
+            if (prev.IsFrostburn != value.IsFrostburn) OnPropertyChanged(nameof(IsFrostburn));
+            if (prev.IsFractured != value.IsFractured) OnPropertyChanged(nameof(IsFractured));
+            if (prev.IsDesecrated != value.IsDesecrated) OnPropertyChanged(nameof(IsDesecrated));
+            if (prev.IsEnlightened != value.IsEnlightened) OnPropertyChanged(nameof(IsEnlightened));
+            if (prev.IsVoid != value.IsVoid) OnPropertyChanged(nameof(IsVoid));
+            if (prev.IsDark != value.IsDark) OnPropertyChanged(nameof(IsDark));
+            if (prev.IsGlitch != value.IsGlitch) OnPropertyChanged(nameof(IsGlitch));
+            if (prev.IsOmnipotent != value.IsOmnipotent) OnPropertyChanged(nameof(IsOmnipotent));
+            if (!string.Equals(prev.VariantSigil, value.VariantSigil, StringComparison.Ordinal)) OnPropertyChanged(nameof(VariantSigil));
+            if (prev.HasSpecialVariant != value.HasSpecialVariant) OnPropertyChanged(nameof(HasSpecialVariant));
+            if (!string.Equals(prev.VariantBadge, value.VariantBadge, StringComparison.Ordinal)) OnPropertyChanged(nameof(VariantBadge));
+            if (prev.IsStatTrak != value.IsStatTrak) OnPropertyChanged(nameof(IsStatTrak));
+            if (prev.IsHolographic != value.IsHolographic) OnPropertyChanged(nameof(IsHolographic));
+            if (prev.IsPearlescent != value.IsPearlescent) OnPropertyChanged(nameof(IsPearlescent));
+            if (prev.IsWinner != value.IsWinner) OnPropertyChanged(nameof(IsWinner));
         }
     }
     public string Weapon => Card.Weapon;
     public string SkinName => Card.SkinName;
     public string RarityColorHex => Card.RarityColorHex;
+    public Brush RarityBrush => GetFrozenBrush(Card.RarityColorHex, Color.FromRgb(100, 116, 139));
     public string? ImageUrl => Card.ImageUrl;
     public bool HasImage => Card.HasImage;
     public bool NeedsFallbackEmblem => Card.NeedsFallbackEmblem;
     public string FallbackEmblem => Card.FallbackEmblem;
     public bool IsGoldMysteryTile => Card.IsGoldMysteryTile;
     public string CardBorderHex => Card.CardBorderHex;
+    public Brush CardBorderBrush => GetFrozenBrush(Card.CardBorderHex, Color.FromRgb(100, 116, 139));
     public string CardBackgroundHex => Card.CardBackgroundHex;
+    public Brush CardBackgroundBrush => GetFrozenBrush(Card.CardBackgroundHex, Color.FromRgb(17, 24, 39));
     public bool IsBlackIce => Card.IsBlackIce;
     public bool IsMagma => Card.IsMagma;
     public bool IsFrostburn => Card.IsFrostburn;
@@ -494,6 +553,7 @@ public sealed partial class MainViewModel
         if (value is null) return;
         UpdateCaseSpinButtonLabel();
         RebuildSelectedCaseContents(value);
+        CaseImageCache.PrewarmUrls(value.Items.Select(i => CaseSkinImageCatalog.ResolveImageUrl(i.Weapon, i.SkinName)));
 
         if (!IsCaseSpinning)
         {
@@ -702,7 +762,7 @@ public sealed partial class MainViewModel
             ImageUrl: CaseSkinImageCatalog.ResolveImageUrl(itemDef.Weapon, itemDef.SkinName),
             Variant: variant);
 
-        _caseAudio.PlayReveal(previewItem.Item.Rarity, previewItem.Variant);
+        _caseAudio.PlayReveal(previewItem.Item.Rarity, previewItem.PrimaryVariant);
         GoldItemUnboxedRequested?.Invoke(this, new CaseRevealEventArgs(previewItem, 1, previewItem.ValueUsd));
     }
 
@@ -819,19 +879,26 @@ public sealed partial class MainViewModel
         double trackH = Math.Clamp((availableHeight / rows) - headerAndMargin, minTrackH, 128.0);
         double cardH = Math.Max(48.0, trackH - 10.0);
         double cardW = Math.Clamp(cardH * 1.18, 76.0, 132.0);
-        CaseTrackHeight = Math.Round(trackH, 1);
-        CaseCardHeight = Math.Round(cardH, 1);
-        CaseCardWidth = Math.Round(cardW, 1);
-        CaseCardImageHeight = Math.Round(Math.Max(24.0, cardH - 32.0), 1);
-        CaseCardTopOffset = Math.Round(Math.Max(2.0, (trackH - cardH) / 2.0), 1);
+        double trackHRound = Math.Round(trackH, 1);
+        double cardHRound = Math.Round(cardH, 1);
+        double cardWRound = Math.Round(cardW, 1);
+        double cardImgHRound = Math.Round(Math.Max(24.0, cardH - 32.0), 1);
+        double cardTopRound = Math.Round(Math.Max(2.0, (trackH - cardH) / 2.0), 1);
+        if (Math.Abs(CaseTrackHeight - trackHRound) > 0.1) CaseTrackHeight = trackHRound;
+        if (Math.Abs(CaseCardHeight - cardHRound) > 0.1) CaseCardHeight = cardHRound;
+        if (Math.Abs(CaseCardWidth - cardWRound) > 0.1) CaseCardWidth = cardWRound;
+        if (Math.Abs(CaseCardImageHeight - cardImgHRound) > 0.1) CaseCardImageHeight = cardImgHRound;
+        if (Math.Abs(CaseCardTopOffset - cardTopRound) > 0.1) CaseCardTopOffset = cardTopRound;
 
         double stride = CaseCardWidth + CaseCardGap;
-        double baseDuration = CaseQuickSpin ? 0.85 : 4.75;
-        double staggerStep = CaseQuickSpin ? 0.10 : 0.25;
+        double baseDuration = CaseQuickSpin ? 0.85 : 4.55;
+        double staggerStep = CaseQuickSpin ? 0.08 : 0.22;
 
-        // Dynamically calculate right-side tail cards from actual column width so there is NEVER a blank gap on the right!
-        int tailCards = Math.Max(14, (int)Math.Ceiling(effectiveHalfWidth / stride) + 5);
-        int winIdx = trackCount >= 4 ? 46 : 56;
+        // Dynamically calculate right-side tail cards with compact multi-spin length so 10× starts instantaneously with zero blank gap!
+        int tailCards = Math.Max(8, (int)Math.Ceiling(effectiveHalfWidth / stride) + 3);
+        int winIdx = trackCount >= 6
+            ? (CaseQuickSpin ? 20 : 30)
+            : (CaseQuickSpin ? 26 : 44);
         int reelLen = winIdx + tailCards;
         double luck = GetTotalLuckMultiplier();
         double titleVariantOdds = GetTitleVariantOddsMultiplier();
@@ -937,12 +1004,6 @@ public sealed partial class MainViewModel
 
         double elapsed = _caseSpinStopwatch.Elapsed.TotalSeconds;
         double stride = CaseCardWidth + CaseCardGap;
-        if (elapsed - _lastCaseShimmerUpdate >= 1.0 / 24.0)
-        {
-            _lastCaseShimmerUpdate = elapsed;
-            VariantShimmerOpacity = 0.28 + 0.52 * Math.Abs(Math.Sin(elapsed * 7.2));
-            VariantShimmerSweepOffset = -0.9 + ((elapsed % 1.6) / 1.6 * 1.8);
-        }
         bool allDone = true;
         bool tickedThisFrame = false;
         double maxHypeProgress = 0.0;
@@ -991,7 +1052,7 @@ public sealed partial class MainViewModel
                 track.StatusColorHex = winner.VariantAccentHex;
 
                 _currentSpinWinners.Add(winner);
-                CompleteCaseRoll(winner, updateHeadline: CaseReelTracks.Count == 1);
+                CompleteCaseRoll(winner, updateHeadline: CaseReelTracks.Count == 1, deferUiRefresh: CaseReelTracks.Count > 1);
             }
             else
             {
@@ -1087,7 +1148,7 @@ public sealed partial class MainViewModel
             bool showedPopup = false;
             if (hasSpecialDrop && showcaseItem is not null)
             {
-                _caseAudio.PlayReveal(showcaseItem.Item.Rarity, showcaseItem.Variant);
+                _caseAudio.PlayReveal(showcaseItem.Item.Rarity, showcaseItem.PrimaryVariant);
                 if (EnableCelebrationAnimations && CaseShowPopups)
                 {
                     showedPopup = true;
@@ -1096,7 +1157,7 @@ public sealed partial class MainViewModel
             }
             else if (best is not null)
             {
-                _caseAudio.PlayReveal(best.Item.Rarity, best.Variant);
+                _caseAudio.PlayReveal(best.Item.Rarity, best.PrimaryVariant);
             }
 
             // 1-in-1,000 Rare Mystery Jackpot Event: Double-or-Nothing OR Free 20x Spin!
@@ -1135,6 +1196,13 @@ public sealed partial class MainViewModel
                 }
             }
 
+            if (CaseReelTracks.Count > 1)
+            {
+                RebuildRecentPulls();
+                RefreshProfileAllTimePullsBatch(_currentSpinWinners);
+                RefreshCaseKpis();
+            }
+
             RebuildFilteredInventory();
             SaveCaseSimState();
 
@@ -1143,7 +1211,21 @@ public sealed partial class MainViewModel
         }
     }
 
-    private void CompleteCaseRoll(CaseRolledItem rolled, bool updateHeadline = true)
+    private void RefreshProfileAllTimePullsBatch(IEnumerable<CaseRolledItem> additions)
+    {
+        var lifetimePulls = ProfileAllTimePulls
+            .Concat(additions)
+            .GroupBy(i => (i.RolledAtUtc, i.CaseName, i.Item.Weapon, i.Item.SkinName, i.Variant, i.FloatValue))
+            .Select(group => group.First())
+            .OrderByDescending(i => i.ValueUsd)
+            .Take(12)
+            .ToList();
+        ProfileAllTimePulls.Clear();
+        foreach (var item in lifetimePulls)
+            ProfileAllTimePulls.Add(item);
+    }
+
+    private void CompleteCaseRoll(CaseRolledItem rolled, bool updateHeadline = true, bool deferUiRefresh = false)
     {
         _casesOpenedCount++;
         if (rolled.Item.Rarity == CaseItemRarity.ExceedinglyRare)
@@ -1157,7 +1239,6 @@ public sealed partial class MainViewModel
             var oldest = _recentCasePullHistory.OrderBy(i => i.RolledAtUtc).Take(_recentCasePullHistory.Count - 30).ToArray();
             foreach (var item in oldest) _recentCasePullHistory.Remove(item);
         }
-        RebuildRecentPulls();
         while (CaseInventory.Count > MaxStoredInventoryItems)
         {
             int removable = CaseInventory.Count - 1;
@@ -1166,16 +1247,11 @@ public sealed partial class MainViewModel
             CaseInventory.RemoveAt(removable);
         }
 
-        var lifetimePulls = ProfileAllTimePulls
-            .Append(rolled)
-            .GroupBy(i => (i.RolledAtUtc, i.CaseName, i.Item.Weapon, i.Item.SkinName, i.Variant, i.FloatValue))
-            .Select(group => group.First())
-            .OrderByDescending(i => i.ValueUsd)
-            .Take(12)
-            .ToList();
-        ProfileAllTimePulls.Clear();
-        foreach (var item in lifetimePulls)
-            ProfileAllTimePulls.Add(item);
+        if (!deferUiRefresh)
+        {
+            RebuildRecentPulls();
+            RefreshProfileAllTimePullsBatch([rolled]);
+        }
 
         if (updateHeadline)
         {
@@ -1187,7 +1263,8 @@ public sealed partial class MainViewModel
             HasCaseLastPullImage = rolled.HasImage;
         }
 
-        RefreshCaseKpis();
+        if (!deferUiRefresh)
+            RefreshCaseKpis();
     }
 
     [RelayCommand]
@@ -1720,6 +1797,10 @@ public sealed partial class MainViewModel
         RefreshHiLoStreakUpgradeUi();
     }
 
+    private readonly object _asyncSaveLock = new();
+    private CaseSimPersistentState? _queuedSaveState;
+    private bool _isBackgroundSaveRunning;
+
     private void SaveCaseSimState()
     {
         var state = new CaseSimPersistentState(
@@ -1732,11 +1813,59 @@ public sealed partial class MainViewModel
             _walletBalanceUsd,
             BuildCurrentProfileState(),
             CaseSimulatorService.CurrentEconomyResetVersion);
-        CaseSimulatorService.SavePersistentState(state);
+
+        bool shouldStartWorker = false;
+        lock (_asyncSaveLock)
+        {
+            _queuedSaveState = state;
+            if (!_isBackgroundSaveRunning)
+            {
+                _isBackgroundSaveRunning = true;
+                shouldStartWorker = true;
+            }
+        }
+
+        if (shouldStartWorker)
+        {
+            _ = Task.Run(() =>
+            {
+                while (true)
+                {
+                    CaseSimPersistentState? next;
+                    lock (_asyncSaveLock)
+                    {
+                        next = _queuedSaveState;
+                        _queuedSaveState = null;
+                        if (next is null)
+                        {
+                            _isBackgroundSaveRunning = false;
+                            return;
+                        }
+                    }
+
+                    try { CaseSimulatorService.SavePersistentState(next); } catch { }
+                }
+            });
+        }
+
         RefreshProfileTrophies();
-        SyncFriendsFolder();
         _ = PublishSelfToCloudAsync();
-        RefreshFriendsLeaderboard();
+        if (IsLeaderboardViewActive)
+            RefreshFriendsLeaderboard();
+    }
+
+    internal void FlushPendingSaveSynchronously()
+    {
+        CaseSimPersistentState? pending;
+        lock (_asyncSaveLock)
+        {
+            pending = _queuedSaveState;
+            _queuedSaveState = null;
+        }
+        if (pending is not null)
+        {
+            try { CaseSimulatorService.SavePersistentState(pending); } catch { }
+        }
     }
 }
 

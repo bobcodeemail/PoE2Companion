@@ -657,7 +657,12 @@ public partial class MainWindow : Window
             _vm.CaseReelViewportHalfWidth = e.NewSize.Width / 2.0;
     }
 
+    private enum ParticleMotionMode { RadialBurst, VolcanicPlume, VortexImplosion, GlitchSquares, DivineAscent, GalaxySpiral }
     private double _shakeMagnitude;
+    private ParticleMotionMode _particleMotionMode = ParticleMotionMode.RadialBurst;
+    private double _burstCenterX = 500;
+    private double _burstCenterY = 325;
+    private readonly List<(double TriggerSeconds, double ShakeBoost)> _aftershocks = [];
 
     private async void PlayGoldCelebration(CaseRevealEventArgs args)
     {
@@ -665,6 +670,10 @@ public partial class MainWindow : Window
             return;
 
         var item = args.Item;
+        var primaryVar = item.PrimaryVariant;
+        int varTier = CaseItemVariantPresentation.Tier(primaryVar);
+        bool isPostMetaBreak = varTier > CaseItemVariantPresentation.Tier(CaseItemVariant.MetaBreak);
+
         _goldCelebrationShownUtc = DateTime.UtcNow;
         GoldCelebrateTitle.Text = item.DisplayTitle;
         GoldCelebrateMeta.Text = $"{item.RarityLabel}  ·  {item.WearName} (Float {item.FloatValue:0.0000})  ·  {item.CaseName}";
@@ -684,67 +693,197 @@ public partial class MainWindow : Window
         }
 
         Color accentColor;
+        Color innerRingColor = Colors.White;
         Color[] sparkPalette;
         int sparkCount = 110;
-        bool useHeavyImpactFrames = item.Item.Rarity == CaseItemRarity.ExceedinglyRare || item.IsMetaBreak || item.IsHolographic || item.IsBlackIce || item.IsMultiVariant
-            || item.IsVoid || item.IsDark || item.IsGlitch || item.IsOmnipotent
-            || item.IsMythic || item.IsPrimordial || item.IsOneAboveAll || item.IsImagineDying || item.IsGalaxy;
+        _particleMotionMode = ParticleMotionMode.RadialBurst;
+        _aftershocks.Clear();
+        bool useShardLayer = item.IsMetaBreak || varTier >= CaseItemVariantPresentation.Tier(CaseItemVariant.Fractured);
+        bool useHeavyImpactFrames = item.Item.Rarity == CaseItemRarity.ExceedinglyRare || item.IsMetaBreak || item.IsHolographic || item.IsBlackIce || item.IsMultiVariant || isPostMetaBreak;
+
+        int cutsceneMs = item.IsMetaBreak ? 2800 : (useHeavyImpactFrames ? 1650 : 800);
+        double targetSpin = item.IsMetaBreak ? 2160.0 : (useHeavyImpactFrames ? 810.0 : 360.0);
+        double peakScale = item.IsMetaBreak ? 3.8 : (useHeavyImpactFrames ? 2.45 : 1.7);
+        int pulses = item.IsMetaBreak ? 6 : (useHeavyImpactFrames ? 3 : 2);
+        double haloSeconds = item.IsMetaBreak ? 1.7 : 7.5;
 
         if (MetaBreakShardLayer is not null)
-            MetaBreakShardLayer.Visibility = item.IsMetaBreak ? Visibility.Visible : Visibility.Collapsed;
-        if (item.IsMetaBreak && MetaBreakShardLayer is not null)
+            MetaBreakShardLayer.Visibility = useShardLayer ? Visibility.Visible : Visibility.Collapsed;
+        if (useShardLayer && MetaBreakShardLayer is not null)
         {
-            MetaBreakShardRotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(-7, 7, TimeSpan.FromMilliseconds(420)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
-            MetaBreakShardLayer.BeginAnimation(OpacityProperty, new DoubleAnimation(0.62, 1.0, TimeSpan.FromMilliseconds(360)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
+            double shardAmp = varTier >= 17 ? 14 : 7;
+            int shardMs = varTier >= 17 ? 260 : 420;
+            MetaBreakShardRotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(-shardAmp, shardAmp, TimeSpan.FromMilliseconds(shardMs)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+            MetaBreakShardLayer.BeginAnimation(OpacityProperty, new DoubleAnimation(0.62, 1.0, TimeSpan.FromMilliseconds(Math.Max(220, shardMs - 40))) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever });
         }
 
         if (item.IsGalaxy)
         {
-            GoldCelebrateBannerText.Text = $"🌌✨  G A L A X Y   A N O M A L Y  (1,500×)  ·  {item.VariantBadge}  ✨🌌";
+            GoldCelebrateBannerText.Text = $"🌌✨  G A L A X Y   S U P E R N O V A  (1,500×)  ·  {item.VariantBadge}  ✨🌌";
             accentColor = Color.FromRgb(185, 131, 255);
-            sparkPalette = [Color.FromRgb(185, 131, 255), Color.FromRgb(56, 232, 255), Color.FromRgb(255, 255, 255), Color.FromRgb(255, 122, 245), Color.FromRgb(250, 204, 21)];
-            sparkCount = 720;
-            _shakeMagnitude = 58.0;
+            innerRingColor = Color.FromRgb(56, 232, 255);
+            sparkPalette = [Color.FromRgb(185, 131, 255), Color.FromRgb(56, 232, 255), Color.FromRgb(255, 255, 255), Color.FromRgb(255, 122, 245), Color.FromRgb(250, 204, 21), Color.FromRgb(129, 140, 248)];
+            sparkCount = 820;
+            _shakeMagnitude = 72.0;
+            _particleMotionMode = ParticleMotionMode.GalaxySpiral;
+            cutsceneMs = 3600; targetSpin = 3600.0; peakScale = 4.6; pulses = 10; haloSeconds = 1.1;
+            _aftershocks.Add((0.48, 52.0)); _aftershocks.Add((1.05, 42.0)); _aftershocks.Add((1.65, 34.0));
         }
         else if (item.IsImagineDying)
         {
             GoldCelebrateBannerText.Text = $"💀⚡  I M A G I N E D Y I N G  (1,000×)  ·  {item.VariantBadge}  ⚡💀";
             accentColor = Color.FromRgb(255, 0, 85);
+            innerRingColor = Color.FromRgb(0, 245, 255);
             sparkPalette = [Color.FromRgb(255, 0, 85), Color.FromRgb(255, 255, 255), Color.FromRgb(0, 245, 255), Color.FromRgb(255, 215, 0), Color.FromRgb(168, 85, 247)];
-            sparkCount = 650;
-            _shakeMagnitude = 54.0;
+            sparkCount = 760;
+            _shakeMagnitude = 68.0;
+            _particleMotionMode = ParticleMotionMode.GlitchSquares;
+            cutsceneMs = 3450; targetSpin = 3240.0; peakScale = 4.4; pulses = 9; haloSeconds = 1.2;
+            _aftershocks.Add((0.40, 50.0)); _aftershocks.Add((0.88, 40.0)); _aftershocks.Add((1.42, 30.0));
         }
         else if (item.IsOneAboveAll)
         {
-            GoldCelebrateBannerText.Text = $"👑☀️  ONE ABOVE ALL  (500×)  ·  {item.VariantBadge}  ☀️👑";
+            GoldCelebrateBannerText.Text = $"👑☀️  O N E   A B O V E   A L L  (500×)  ·  {item.VariantBadge}  ☀️👑";
             accentColor = Color.FromRgb(255, 251, 235);
+            innerRingColor = Color.FromRgb(255, 215, 0);
             sparkPalette = [Color.FromRgb(255, 251, 235), Color.FromRgb(255, 215, 0), Color.FromRgb(255, 255, 255), Color.FromRgb(56, 232, 255)];
-            sparkCount = 600;
-            _shakeMagnitude = 50.0;
+            sparkCount = 700;
+            _shakeMagnitude = 62.0;
+            _particleMotionMode = ParticleMotionMode.DivineAscent;
+            cutsceneMs = 3300; targetSpin = 2880.0; peakScale = 4.3; pulses = 8; haloSeconds = 1.3;
+            _aftershocks.Add((0.50, 44.0)); _aftershocks.Add((1.10, 34.0));
         }
         else if (item.IsPrimordial)
         {
-            GoldCelebrateBannerText.Text = $"🔥🌋  PRIMORDIAL FIRST FLAME  (250×)  ·  {item.VariantBadge}  🌋🔥";
+            GoldCelebrateBannerText.Text = $"🔥🌋  P R I M O R D I A L   F I R S T   F L A M E  (250×)  ·  {item.VariantBadge}  🌋🔥";
             accentColor = Color.FromRgb(255, 87, 34);
-            sparkPalette = [Color.FromRgb(255, 87, 34), Color.FromRgb(255, 193, 7), Color.FromRgb(255, 255, 255), Color.FromRgb(239, 68, 68)];
-            sparkCount = 560;
-            _shakeMagnitude = 46.0;
+            innerRingColor = Color.FromRgb(255, 215, 0);
+            sparkPalette = [Color.FromRgb(255, 87, 34), Color.FromRgb(255, 193, 7), Color.FromRgb(255, 255, 255), Color.FromRgb(239, 68, 68), Color.FromRgb(251, 146, 60)];
+            sparkCount = 650;
+            _shakeMagnitude = 58.0;
+            _particleMotionMode = ParticleMotionMode.VolcanicPlume;
+            cutsceneMs = 3150; targetSpin = 2700.0; peakScale = 4.2; pulses = 8; haloSeconds = 1.4;
+            _aftershocks.Add((0.44, 42.0)); _aftershocks.Add((0.98, 32.0));
         }
         else if (item.IsMythic)
         {
-            GoldCelebrateBannerText.Text = $"🌟✨  MYTHIC ANOMALY  (150×)  ·  {item.VariantBadge}  ✨🌟";
+            GoldCelebrateBannerText.Text = $"🌟✨  M Y T H I C   A N O M A L Y  (150×)  ·  {item.VariantBadge}  ✨🌟";
             accentColor = Color.FromRgb(255, 122, 245);
+            innerRingColor = Color.FromRgb(168, 85, 247);
             sparkPalette = [Color.FromRgb(255, 122, 245), Color.FromRgb(168, 85, 247), Color.FromRgb(255, 255, 255), Color.FromRgb(56, 232, 255)];
-            sparkCount = 540;
-            _shakeMagnitude = 44.0;
+            sparkCount = 600;
+            _shakeMagnitude = 54.0;
+            _particleMotionMode = ParticleMotionMode.GalaxySpiral;
+            cutsceneMs = 3050; targetSpin = 2520.0; peakScale = 4.1; pulses = 7; haloSeconds = 1.5;
+            _aftershocks.Add((0.42, 38.0)); _aftershocks.Add((0.92, 28.0));
         }
         else if (item.IsOmnipotent)
         {
-            GoldCelebrateBannerText.Text = $"👑  OMNIPOTENT — 1 IN 200,000  ·  {item.VariantBadge}  👑";
+            GoldCelebrateBannerText.Text = $"👑  O M N I P O T E N T  (100×)  ·  {item.VariantBadge}  👑";
             accentColor = Color.FromRgb(255, 241, 168);
+            innerRingColor = Color.FromRgb(168, 139, 250);
             sparkPalette = [Color.FromRgb(255, 241, 168), Color.FromRgb(255, 255, 255), Color.FromRgb(168, 139, 250), Color.FromRgb(0, 245, 212)];
-            sparkCount = 520;
+            sparkCount = 560;
+            _shakeMagnitude = 50.0;
+            _particleMotionMode = ParticleMotionMode.DivineAscent;
+            cutsceneMs = 2950; targetSpin = 2400.0; peakScale = 4.0; pulses = 7; haloSeconds = 1.6;
+            _aftershocks.Add((0.46, 36.0)); _aftershocks.Add((0.96, 26.0));
+        }
+        else if (item.IsGlitch)
+        {
+            GoldCelebrateBannerText.Text = $"👾⚡  G L I T C H   O V E R L O A D  (70×)  ·  {item.VariantBadge}  ⚡👾";
+            accentColor = Color.FromRgb(0, 245, 212);
+            innerRingColor = Color.FromRgb(255, 0, 128);
+            sparkPalette = [Color.FromRgb(0, 245, 212), Color.FromRgb(255, 0, 128), Color.FromRgb(163, 230, 53), Color.FromRgb(255, 255, 255), Color.FromRgb(0, 0, 0)];
+            sparkCount = 480;
+            _shakeMagnitude = 46.0;
+            _particleMotionMode = ParticleMotionMode.GlitchSquares;
+            cutsceneMs = 2850; targetSpin = 2340.0; peakScale = 3.9; pulses = 7; haloSeconds = 1.5;
+            _aftershocks.Add((0.36, 34.0)); _aftershocks.Add((0.76, 26.0));
+        }
+        else if (item.IsDark)
+        {
+            GoldCelebrateBannerText.Text = $"🌑🩸  D A R K   E C L I P S E  (55×)  ·  {item.VariantBadge}  🩸🌑";
+            accentColor = Color.FromRgb(220, 38, 38);
+            innerRingColor = Color.FromRgb(20, 20, 28);
+            sparkPalette = [Color.FromRgb(220, 38, 38), Color.FromRgb(153, 27, 27), Color.FromRgb(255, 255, 255), Color.FromRgb(30, 30, 40)];
+            sparkCount = 440;
             _shakeMagnitude = 44.0;
+            _particleMotionMode = ParticleMotionMode.VortexImplosion;
+            cutsceneMs = 2700; targetSpin = 2160.0; peakScale = 3.8; pulses = 6; haloSeconds = 1.8;
+            _aftershocks.Add((0.40, 32.0));
+        }
+        else if (item.IsVoid)
+        {
+            GoldCelebrateBannerText.Text = $"🕳️🌌  V O I D   S I N G U L A R I T Y  (45×)  ·  {item.VariantBadge}  🌌🕳️";
+            accentColor = Color.FromRgb(168, 85, 247);
+            innerRingColor = Color.FromRgb(232, 121, 249);
+            sparkPalette = [Color.FromRgb(168, 85, 247), Color.FromRgb(88, 28, 135), Color.FromRgb(232, 121, 249), Color.FromRgb(255, 255, 255)];
+            sparkCount = 440;
+            _shakeMagnitude = 42.0;
+            _particleMotionMode = ParticleMotionMode.VortexImplosion;
+            cutsceneMs = 2750; targetSpin = 2160.0; peakScale = 3.9; pulses = 6; haloSeconds = 1.7;
+            _aftershocks.Add((0.52, 34.0));
+        }
+        else if (item.IsEnlightened)
+        {
+            GoldCelebrateBannerText.Text = $"☀️✨  E N L I G H T E N E D   A S C E N T  (36×)  ·  {item.VariantBadge}  ✨☀️";
+            accentColor = Color.FromRgb(253, 224, 71);
+            innerRingColor = Color.FromRgb(255, 255, 255);
+            sparkPalette = [Color.FromRgb(253, 224, 71), Color.FromRgb(254, 249, 195), Color.FromRgb(255, 255, 255), Color.FromRgb(245, 158, 11)];
+            sparkCount = 420;
+            _shakeMagnitude = 38.0;
+            _particleMotionMode = ParticleMotionMode.DivineAscent;
+            cutsceneMs = 2600; targetSpin = 1980.0; peakScale = 3.6; pulses = 6; haloSeconds = 2.0;
+            _aftershocks.Add((0.45, 26.0));
+        }
+        else if (item.IsDesecrated)
+        {
+            GoldCelebrateBannerText.Text = $"☠️💚  D E S E C R A T E D   C U R S E  (30×)  ·  {item.VariantBadge}  💚☠️";
+            accentColor = Color.FromRgb(74, 222, 128);
+            innerRingColor = Color.FromRgb(16, 185, 129);
+            sparkPalette = [Color.FromRgb(74, 222, 128), Color.FromRgb(22, 163, 74), Color.FromRgb(163, 230, 53), Color.FromRgb(20, 30, 24)];
+            sparkCount = 400;
+            _shakeMagnitude = 36.0;
+            _particleMotionMode = ParticleMotionMode.VolcanicPlume;
+            cutsceneMs = 2500; targetSpin = 1800.0; peakScale = 3.5; pulses = 5; haloSeconds = 2.1;
+            _aftershocks.Add((0.60, 26.0));
+        }
+        else if (item.IsFractured)
+        {
+            GoldCelebrateBannerText.Text = $"💎💥  F R A C T U R E D   R E A L I T Y  (26×)  ·  {item.VariantBadge}  💥💎";
+            accentColor = Color.FromRgb(245, 158, 11);
+            innerRingColor = Color.FromRgb(192, 132, 252);
+            sparkPalette = [Color.FromRgb(245, 158, 11), Color.FromRgb(251, 191, 36), Color.FromRgb(192, 132, 252), Color.FromRgb(255, 255, 255)];
+            sparkCount = 390;
+            _shakeMagnitude = 34.0;
+            _particleMotionMode = ParticleMotionMode.RadialBurst;
+            cutsceneMs = 2450; targetSpin = 1800.0; peakScale = 3.5; pulses = 5; haloSeconds = 2.0;
+            _aftershocks.Add((0.38, 24.0));
+        }
+        else if (item.IsFrostburn)
+        {
+            GoldCelebrateBannerText.Text = $"❄️🔥  F R O S T B U R N   C A T A C L Y S M  (22×)  ·  {item.VariantBadge}  🔥❄️";
+            accentColor = Color.FromRgb(56, 232, 255);
+            innerRingColor = Color.FromRgb(255, 107, 43);
+            sparkPalette = [Color.FromRgb(56, 232, 255), Color.FromRgb(186, 245, 255), Color.FromRgb(255, 107, 43), Color.FromRgb(255, 215, 0), Color.FromRgb(255, 255, 255)];
+            sparkCount = 380;
+            _shakeMagnitude = 32.0;
+            _particleMotionMode = ParticleMotionMode.VolcanicPlume;
+            cutsceneMs = 2350; targetSpin = 1620.0; peakScale = 3.4; pulses = 5; haloSeconds = 2.2;
+            _aftershocks.Add((0.42, 22.0));
+        }
+        else if (item.IsMagma)
+        {
+            GoldCelebrateBannerText.Text = $"🌋🔥  M A G M A   E R U P T I O N  (20×)  ·  {item.VariantBadge}  🔥🌋";
+            accentColor = Color.FromRgb(255, 94, 26);
+            innerRingColor = Color.FromRgb(255, 193, 7);
+            sparkPalette = [Color.FromRgb(255, 94, 26), Color.FromRgb(239, 68, 68), Color.FromRgb(250, 204, 21), Color.FromRgb(255, 255, 255)];
+            sparkCount = 370;
+            _shakeMagnitude = 30.0;
+            _particleMotionMode = ParticleMotionMode.VolcanicPlume;
+            cutsceneMs = 2300; targetSpin = 1620.0; peakScale = 3.3; pulses = 5; haloSeconds = 2.3;
+            _aftershocks.Add((0.55, 22.0));
         }
         else if (item.IsMultiVariant && !item.IsMetaBreak)
         {
@@ -758,6 +897,7 @@ public partial class MainWindow : Window
         {
             GoldCelebrateBannerText.Text = "⚡🔥  M E T A B R E A K  —  R E A L I T Y   S H A T T E R E D  (18×)  🔥⚡";
             accentColor = Color.FromRgb(255, 30, 86);
+            innerRingColor = Color.FromRgb(0, 245, 255);
             sparkPalette = [Color.FromRgb(255, 20, 94), Color.FromRgb(0, 245, 255), Color.FromRgb(255, 255, 255), Color.FromRgb(176, 38, 255), Color.FromRgb(255, 215, 0), Color.FromRgb(68, 255, 210)];
             sparkCount = 360;
             _shakeMagnitude = 36.0;
@@ -871,7 +1011,8 @@ public partial class MainWindow : Window
             SolCenterStar.Fill = accentBrush;
             SolCenterStarGlow.Stroke = accentBrush;
             SolOuterRing.Stroke = accentBrush;
-            SolInnerRing.Stroke = item.IsMetaBreak ? new SolidColorBrush(Color.FromRgb(0, 245, 255)) : Brushes.White;
+            var innerBrush = new SolidColorBrush(innerRingColor); innerBrush.Freeze();
+            SolInnerRing.Stroke = innerBrush;
             SolPulseRing.Stroke = accentBrush;
             SolOrbitRing.Stroke = new SolidColorBrush(Color.FromArgb(190, accentColor.R, accentColor.G, accentColor.B));
             SolGlowHot.Color = Color.FromArgb(190, accentColor.R, accentColor.G, accentColor.B);
@@ -879,10 +1020,7 @@ public partial class MainWindow : Window
             SolCoreGlow.Opacity = 0.72;
             SolOrbitRing.Opacity = 0.78;
 
-            int cutsceneMs = item.IsMetaBreak ? 2800 : (useHeavyImpactFrames ? 1650 : 800);
-            double targetSpin = item.IsMetaBreak ? 2160.0 : (useHeavyImpactFrames ? 810.0 : 360.0);
-            double peakScale = item.IsMetaBreak ? 3.8 : (useHeavyImpactFrames ? 2.45 : 1.7);
-            var accelEase = new PowerEase { Power = 3.2, EasingMode = EasingMode.EaseIn };
+            var accelEase = new PowerEase { Power = isPostMetaBreak ? 3.6 : 3.2, EasingMode = EasingMode.EaseIn };
 
             var starSpin = new DoubleAnimation(0, targetSpin, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = accelEase };
             var starGrow = new DoubleAnimation(0.22, peakScale, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = accelEase };
@@ -895,21 +1033,20 @@ public partial class MainWindow : Window
             SolOuterRingRotate.BeginAnimation(RotateTransform.AngleProperty, outerSpin);
             SolInnerRingRotate.BeginAnimation(RotateTransform.AngleProperty, innerSpin);
             SolOrbitRotate.BeginAnimation(RotateTransform.AngleProperty,
-                new DoubleAnimation(-24, 336, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = accelEase });
+                new DoubleAnimation(-24, isPostMetaBreak ? 720 : 336, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = accelEase });
             SolCoreGlowScale.BeginAnimation(ScaleTransform.ScaleXProperty,
-                new DoubleAnimation(0.22, item.IsMetaBreak ? 1.7 : 1.4, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+                new DoubleAnimation(0.22, isPostMetaBreak ? 2.1 : (item.IsMetaBreak ? 1.7 : 1.4), TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
             SolCoreGlowScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-                new DoubleAnimation(0.22, item.IsMetaBreak ? 1.7 : 1.4, TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+                new DoubleAnimation(0.22, isPostMetaBreak ? 2.1 : (item.IsMetaBreak ? 1.7 : 1.4), TimeSpan.FromMilliseconds(cutsceneMs)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
             SolCoreGlow.BeginAnimation(OpacityProperty,
-                new DoubleAnimation(0.05, 0.88, TimeSpan.FromMilliseconds(cutsceneMs)) { AutoReverse = true, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+                new DoubleAnimation(0.05, 0.94, TimeSpan.FromMilliseconds(cutsceneMs)) { AutoReverse = true, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
 
             // Rhythmic Sol's RNG expanding pulse rings during the buildup
-            int pulses = item.IsMetaBreak ? 6 : (useHeavyImpactFrames ? 3 : 2);
-            int stepMs = cutsceneMs / pulses;
+            int stepMs = Math.Max(180, cutsceneMs / pulses);
             for (int p = 0; p < pulses; p++)
             {
-                var pScale = new DoubleAnimation(0.15, item.IsMetaBreak ? 6.2 : 4.2, TimeSpan.FromMilliseconds(Math.Max(280, stepMs))) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-                var pFade = new DoubleAnimation(0.95, 0.0, TimeSpan.FromMilliseconds(Math.Max(280, stepMs)));
+                var pScale = new DoubleAnimation(0.15, isPostMetaBreak ? 7.4 : (item.IsMetaBreak ? 6.2 : 4.2), TimeSpan.FromMilliseconds(Math.Max(260, stepMs))) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+                var pFade = new DoubleAnimation(0.95, 0.0, TimeSpan.FromMilliseconds(Math.Max(260, stepMs)));
                 SolPulseScale.BeginAnimation(ScaleTransform.ScaleXProperty, pScale);
                 SolPulseScale.BeginAnimation(ScaleTransform.ScaleYProperty, pScale);
                 SolPulseRing.BeginAnimation(OpacityProperty, pFade);
@@ -921,59 +1058,81 @@ public partial class MainWindow : Window
             SolCutsceneOverlay.Visibility = Visibility.Collapsed;
         }
 
-        // Phase 1: Ultra-Hard Anime Impact Frames (Blinding White -> Pitch Black Invert -> Chromatic Overdrive!)
+        // Phase 1: Ultra-Hard Anime Impact Frames — Unique Choreography Per Post-MetaBreak Variant!
         if (ImpactFlashOverlay is not null)
         {
             ImpactFlashOverlay.Visibility = Visibility.Visible;
-
-            // Hit 1: Blinding white impact frame with stark black radial speed-lines
-            ImpactFlashOverlay.Background = Brushes.White;
-            ImpactFlashOverlay.Opacity = 0.98;
-            if (ImpactSpeedLines is not null) ImpactSpeedLines.Opacity = 0.92;
-            await Task.Delay(useHeavyImpactFrames ? 70 : 42);
-
-            // Hit 2: Stark pitch-black invert hit-stop frame
-            ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(4, 4, 8));
-            ImpactFlashOverlay.Opacity = 0.98;
-            if (ImpactSpeedLines is not null) ImpactSpeedLines.Opacity = 0.65;
-            await Task.Delay(useHeavyImpactFrames ? 82 : 48);
-
-            if (item.IsMetaBreak)
+            (Color Bg, double Op, int Ms)[] frames = primaryVar switch
             {
-                // Reality-shatter 5-frame chromatic overload
-                _shakeMagnitude = 36.0;
-                ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(0, 245, 255));
-                ImpactFlashOverlay.Opacity = 0.94;
-                await Task.Delay(38);
-                ImpactFlashOverlay.Background = Brushes.Black;
-                ImpactFlashOverlay.Opacity = 0.98;
-                await Task.Delay(44);
-                ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(255, 30, 86));
-                ImpactFlashOverlay.Opacity = 0.94;
-                await Task.Delay(70);
-                ImpactFlashOverlay.Background = Brushes.White;
-                ImpactFlashOverlay.Opacity = 0.98;
-                await Task.Delay(48);
-            }
-            else if (useHeavyImpactFrames)
+                CaseItemVariant.Galaxy => [
+                    (Colors.White, 1.0, 55), (Color.FromRgb(6, 4, 16), 0.99, 65),
+                    (Color.FromRgb(185, 131, 255), 0.95, 48), (Color.FromRgb(56, 232, 255), 0.94, 44),
+                    (Colors.Black, 0.99, 55), (Color.FromRgb(255, 122, 245), 0.95, 48),
+                    (Color.FromRgb(250, 204, 21), 0.92, 42), (Colors.White, 1.0, 65)],
+                CaseItemVariant.ImagineDying => [
+                    (Color.FromRgb(255, 0, 85), 0.98, 42), (Colors.Black, 0.99, 46),
+                    (Color.FromRgb(0, 245, 255), 0.96, 36), (Colors.Black, 0.99, 42),
+                    (Colors.White, 1.0, 48), (Color.FromRgb(255, 0, 85), 0.98, 52),
+                    (Colors.Black, 0.99, 50), (Colors.White, 1.0, 58)],
+                CaseItemVariant.OneAboveAll => [
+                    (Colors.White, 1.0, 75), (Color.FromRgb(5, 5, 8), 0.99, 70),
+                    (Color.FromRgb(255, 215, 0), 0.96, 55), (Colors.White, 1.0, 60),
+                    (Color.FromRgb(56, 232, 255), 0.92, 45), (Colors.White, 1.0, 70)],
+                CaseItemVariant.Primordial => [
+                    (Color.FromRgb(255, 87, 34), 0.96, 50), (Colors.Black, 0.99, 58),
+                    (Color.FromRgb(255, 193, 7), 0.96, 48), (Color.FromRgb(239, 68, 68), 0.95, 52),
+                    (Colors.White, 1.0, 64)],
+                CaseItemVariant.Mythic => [
+                    (Color.FromRgb(255, 122, 245), 0.95, 48), (Colors.Black, 0.98, 55),
+                    (Color.FromRgb(168, 85, 247), 0.95, 46), (Color.FromRgb(56, 232, 255), 0.94, 44),
+                    (Colors.White, 1.0, 58)],
+                CaseItemVariant.Omnipotent => [
+                    (Colors.White, 0.99, 62), (Colors.Black, 0.99, 64),
+                    (Color.FromRgb(255, 241, 168), 0.95, 52), (Color.FromRgb(168, 139, 250), 0.94, 48),
+                    (Colors.White, 0.99, 56)],
+                CaseItemVariant.Glitch => [
+                    (Color.FromRgb(0, 245, 212), 0.96, 32), (Colors.Black, 0.99, 34),
+                    (Color.FromRgb(255, 0, 128), 0.96, 32), (Color.FromRgb(163, 230, 53), 0.94, 30),
+                    (Colors.Black, 0.99, 36), (Colors.White, 0.99, 48)],
+                CaseItemVariant.Dark => [
+                    (Colors.Black, 1.0, 95), (Color.FromRgb(220, 38, 38), 0.96, 48),
+                    (Colors.Black, 1.0, 75), (Colors.White, 0.96, 42), (Color.FromRgb(153, 27, 27), 0.94, 55)],
+                CaseItemVariant.Void => [
+                    (Colors.Black, 1.0, 110), (Color.FromRgb(88, 28, 135), 0.96, 55),
+                    (Colors.Black, 0.99, 55), (Color.FromRgb(232, 121, 249), 0.94, 48), (Colors.White, 0.98, 52)],
+                CaseItemVariant.Enlightened => [
+                    (Colors.White, 1.0, 70), (Color.FromRgb(253, 224, 71), 0.95, 55),
+                    (Colors.White, 1.0, 62), (Color.FromRgb(245, 158, 11), 0.90, 48)],
+                CaseItemVariant.Desecrated => [
+                    (Colors.Black, 0.99, 85), (Color.FromRgb(74, 222, 128), 0.94, 52),
+                    (Colors.Black, 0.99, 65), (Color.FromRgb(163, 230, 53), 0.92, 48)],
+                CaseItemVariant.Fractured => [
+                    (Colors.White, 0.99, 48), (Color.FromRgb(245, 158, 11), 0.94, 42),
+                    (Colors.Black, 0.98, 50), (Color.FromRgb(192, 132, 252), 0.94, 46), (Colors.White, 0.98, 48)],
+                CaseItemVariant.Frostburn => [
+                    (Color.FromRgb(56, 232, 255), 0.96, 50), (Colors.Black, 0.98, 52),
+                    (Color.FromRgb(255, 107, 43), 0.96, 52), (Colors.White, 0.98, 48)],
+                CaseItemVariant.Magma => [
+                    (Color.FromRgb(255, 94, 26), 0.96, 55), (Colors.Black, 0.99, 60),
+                    (Color.FromRgb(250, 204, 21), 0.94, 48), (Colors.White, 0.96, 46)],
+                CaseItemVariant.MetaBreak => [
+                    (Colors.White, 0.98, 65), (Color.FromRgb(4, 4, 8), 0.98, 75),
+                    (Color.FromRgb(0, 245, 255), 0.94, 38), (Colors.Black, 0.98, 44),
+                    (Color.FromRgb(255, 30, 86), 0.94, 70), (Colors.White, 0.98, 48)],
+                _ when useHeavyImpactFrames => [
+                    (Colors.White, 0.98, 65), (Color.FromRgb(4, 4, 8), 0.98, 75),
+                    (accentColor, 0.90, 42), (Colors.White, 0.95, 34), (Color.FromRgb(6, 6, 10), 0.92, 36)],
+                _ => [
+                    (Colors.White, 0.95, 40), (Color.FromRgb(4, 4, 8), 0.95, 44), (accentColor, 0.80, 36)]
+            };
+
+            for (int f = 0; f < frames.Length; f++)
             {
-                // Heavy Gold / Holo double-impact frame slam
-                _shakeMagnitude = item.Item.Rarity == CaseItemRarity.ExceedinglyRare ? 20.0 : 16.0;
-                ImpactFlashOverlay.Background = accentBrush;
-                ImpactFlashOverlay.Opacity = 0.90;
-                await Task.Delay(42);
-                ImpactFlashOverlay.Background = Brushes.White;
-                ImpactFlashOverlay.Opacity = 0.95;
-                await Task.Delay(34);
-                ImpactFlashOverlay.Background = new SolidColorBrush(Color.FromRgb(6, 6, 10));
-                ImpactFlashOverlay.Opacity = 0.92;
-                await Task.Delay(36);
-            }
-            else
-            {
-                ImpactFlashOverlay.Background = accentBrush;
-                ImpactFlashOverlay.Opacity = 0.80;
-                await Task.Delay(36);
+                var fb = new SolidColorBrush(frames[f].Bg); fb.Freeze();
+                ImpactFlashOverlay.Background = fb;
+                ImpactFlashOverlay.Opacity = frames[f].Op;
+                if (ImpactSpeedLines is not null) ImpactSpeedLines.Opacity = f % 2 == 0 ? 0.95 : 0.65;
+                await Task.Delay(frames[f].Ms);
             }
 
             ImpactFlashOverlay.Visibility = Visibility.Collapsed;
@@ -985,34 +1144,36 @@ public partial class MainWindow : Window
         GoldCelebrationOverlay.BeginAnimation(OpacityProperty, fadeIn);
 
         // Explosive heavy slam-in scale animation on the showcase card
-        var popEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = item.IsMetaBreak ? 0.95 : 0.72 };
-        var scaleAnim = new DoubleAnimation(0.08, 1.0, TimeSpan.FromMilliseconds(item.IsMetaBreak ? 640 : 470)) { EasingFunction = popEase };
+        var popEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = isPostMetaBreak ? 1.15 : (item.IsMetaBreak ? 0.95 : 0.72) };
+        var scaleAnim = new DoubleAnimation(0.06, 1.0, TimeSpan.FromMilliseconds(isPostMetaBreak ? 700 : (item.IsMetaBreak ? 640 : 470))) { EasingFunction = popEase };
         GoldCardScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleAnim);
         GoldCardScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
 
         // Dual staggered expanding shockwave rings
         var ringEase = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var ringScale = new DoubleAnimation(0.12, item.IsMetaBreak ? 5.2 : 3.6, TimeSpan.FromMilliseconds(item.IsMetaBreak ? 920 : 680)) { EasingFunction = ringEase };
-        var ringFade = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(item.IsMetaBreak ? 920 : 680));
+        double maxRing = isPostMetaBreak ? 6.4 : (item.IsMetaBreak ? 5.2 : 3.6);
+        int ringMs = isPostMetaBreak ? 1050 : (item.IsMetaBreak ? 920 : 680);
+        var ringScale = new DoubleAnimation(0.12, maxRing, TimeSpan.FromMilliseconds(ringMs)) { EasingFunction = ringEase };
+        var ringFade = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(ringMs));
         GoldShockwaveScale.BeginAnimation(ScaleTransform.ScaleXProperty, ringScale);
         GoldShockwaveScale.BeginAnimation(ScaleTransform.ScaleYProperty, ringScale);
         GoldShockwaveRing.BeginAnimation(OpacityProperty, ringFade);
 
         if (GoldShockwaveRing2 is not null && GoldShockwaveScale2 is not null)
         {
-            GoldShockwaveRing2.Stroke = accentBrush;
-            var ringScale2 = new DoubleAnimation(0.15, 4.4, TimeSpan.FromMilliseconds(880)) { BeginTime = TimeSpan.FromMilliseconds(110), EasingFunction = ringEase };
-            var ringFade2 = new DoubleAnimation(0.85, 0.0, TimeSpan.FromMilliseconds(880)) { BeginTime = TimeSpan.FromMilliseconds(110) };
+            GoldShockwaveRing2.Stroke = new SolidColorBrush(innerRingColor);
+            var ringScale2 = new DoubleAnimation(0.15, isPostMetaBreak ? 5.5 : 4.4, TimeSpan.FromMilliseconds(isPostMetaBreak ? 1000 : 880)) { BeginTime = TimeSpan.FromMilliseconds(110), EasingFunction = ringEase };
+            var ringFade2 = new DoubleAnimation(0.90, 0.0, TimeSpan.FromMilliseconds(isPostMetaBreak ? 1000 : 880)) { BeginTime = TimeSpan.FromMilliseconds(110) };
             GoldShockwaveScale2.BeginAnimation(ScaleTransform.ScaleXProperty, ringScale2);
             GoldShockwaveScale2.BeginAnimation(ScaleTransform.ScaleYProperty, ringScale2);
             GoldShockwaveRing2.BeginAnimation(OpacityProperty, ringFade2);
         }
 
         // Continuous radiant halo rotation
-        var spinAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(item.IsMetaBreak ? 1.7 : 7.5)) { RepeatBehavior = RepeatBehavior.Forever };
+        var spinAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(haloSeconds)) { RepeatBehavior = RepeatBehavior.Forever };
         GoldHaloRotate.BeginAnimation(RotateTransform.AngleProperty, spinAnim);
 
-        SpawnGoldSparkBurst(sparkPalette, sparkCount, item.IsMetaBreak);
+        SpawnGoldSparkBurst(sparkPalette, sparkCount, item.IsMetaBreak || isPostMetaBreak);
         if (!_isGoldBurstRenderHooked)
         {
             _goldBurstStopwatch.Restart();
@@ -1045,27 +1206,71 @@ public partial class MainWindow : Window
 
         double cx = Math.Max(GoldSparkCanvas.ActualWidth, 1000) / 2.0;
         double cy = Math.Max(GoldSparkCanvas.ActualHeight, 650) / 2.0;
+        _burstCenterX = cx;
+        _burstCenterY = cy;
+        var frozenBrushes = palette.Select(c => { var b = new SolidColorBrush(c); b.Freeze(); return b; }).ToArray();
         for (int i = 0; i < count; i++)
         {
             double angle = _snowRng.NextDouble() * Math.PI * 2.0;
             double speed = isMetaBreak ? 6.0 + _snowRng.NextDouble() * 23.0 : 3.2 + _snowRng.NextDouble() * 14.5;
-            double size = isMetaBreak ? 3.5 + _snowRng.NextDouble() * 9.0 : 3.0 + _snowRng.NextDouble() * 6.5;
-            var brush = new SolidColorBrush(palette[_snowRng.Next(palette.Length)]);
-            brush.Freeze();
+            double size = isMetaBreak ? 3.5 + _snowRng.NextDouble() * 9.5 : 3.0 + _snowRng.NextDouble() * 6.5;
+            var brush = frozenBrushes[_snowRng.Next(frozenBrushes.Length)];
             double sx = cx + (_snowRng.NextDouble() - 0.5) * 40;
             double sy = cy + (_snowRng.NextDouble() - 0.5) * 30;
+            double vx = Math.Cos(angle) * speed;
+            double vy = Math.Sin(angle) * speed - 2.8;
+            bool isSquare = i % 3 == 0;
+
+            switch (_particleMotionMode)
+            {
+                case ParticleMotionMode.VolcanicPlume:
+                    sx = cx + (_snowRng.NextDouble() - 0.5) * 260;
+                    sy = cy + 140 + (_snowRng.NextDouble() - 0.5) * 90;
+                    vx = (_snowRng.NextDouble() - 0.5) * 16.0;
+                    vy = -(8.0 + _snowRng.NextDouble() * 20.0);
+                    break;
+                case ParticleMotionMode.DivineAscent:
+                    sx = cx + (_snowRng.NextDouble() - 0.5) * 680;
+                    sy = cy + 200 + _snowRng.NextDouble() * 140;
+                    vx = (_snowRng.NextDouble() - 0.5) * 3.5;
+                    vy = -(5.5 + _snowRng.NextDouble() * 15.0);
+                    break;
+                case ParticleMotionMode.VortexImplosion:
+                    double r = 180 + _snowRng.NextDouble() * 340;
+                    sx = cx + Math.Cos(angle) * r;
+                    sy = cy + Math.Sin(angle) * r;
+                    vx = -Math.Cos(angle) * (6.0 + _snowRng.NextDouble() * 12.0) - Math.Sin(angle) * 6.5;
+                    vy = -Math.Sin(angle) * (6.0 + _snowRng.NextDouble() * 12.0) + Math.Cos(angle) * 6.5;
+                    break;
+                case ParticleMotionMode.GlitchSquares:
+                    isSquare = true;
+                    size = 4.5 + _snowRng.NextDouble() * 12.0;
+                    vx = (i % 2 == 0 ? 1 : -1) * (10.0 + _snowRng.NextDouble() * 26.0);
+                    vy = (_snowRng.NextDouble() - 0.5) * 10.0;
+                    break;
+                case ParticleMotionMode.GalaxySpiral:
+                    double arm = (i % 4) * (Math.PI / 2.0);
+                    double rad = 18 + _snowRng.NextDouble() * 240;
+                    double spiralA = arm + rad * 0.018 + (_snowRng.NextDouble() - 0.5) * 0.4;
+                    sx = cx + Math.Cos(spiralA) * rad * 0.45;
+                    sy = cy + Math.Sin(spiralA) * rad * 0.45;
+                    vx = Math.Cos(spiralA) * (4.0 + _snowRng.NextDouble() * 13.0) - Math.Sin(spiralA) * 8.5;
+                    vy = Math.Sin(spiralA) * (4.0 + _snowRng.NextDouble() * 13.0) + Math.Cos(spiralA) * 8.5;
+                    break;
+            }
+
             _goldSparks.Add(new GoldSpark
             {
                 Brush = brush,
-                IsSquare = i % 3 == 0,
+                IsSquare = isSquare,
                 Size = size,
                 X = sx,
                 Y = sy,
-                Vx = Math.Cos(angle) * speed,
-                Vy = Math.Sin(angle) * speed - 2.8,
+                Vx = vx,
+                Vy = vy,
                 Life = 0,
                 Opacity = 1,
-                MaxLife = (isMetaBreak ? 100 : 70) + _snowRng.Next(isMetaBreak ? 105 : 85)
+                MaxLife = (isMetaBreak ? 115 : 70) + _snowRng.Next(isMetaBreak ? 115 : 85)
             });
         }
         _goldParticleSurface.Draw(_goldSparks);
@@ -1083,11 +1288,27 @@ public partial class MainWindow : Window
         _lastGoldBurstElapsed = now;
         double frameScale = dt * 60.0;
 
+        // Groundshaking multi-wave seismic aftershocks for ultra variants!
+        for (int a = _aftershocks.Count - 1; a >= 0; a--)
+        {
+            if (now >= _aftershocks[a].TriggerSeconds)
+            {
+                _shakeMagnitude = Math.Max(_shakeMagnitude, _aftershocks[a].ShakeBoost);
+                _aftershocks.RemoveAt(a);
+                var reEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+                var reScale = new DoubleAnimation(0.2, 5.8, TimeSpan.FromMilliseconds(650)) { EasingFunction = reEase };
+                var reFade = new DoubleAnimation(0.88, 0.0, TimeSpan.FromMilliseconds(650));
+                GoldShockwaveScale.BeginAnimation(ScaleTransform.ScaleXProperty, reScale);
+                GoldShockwaveScale.BeginAnimation(ScaleTransform.ScaleYProperty, reScale);
+                GoldShockwaveRing.BeginAnimation(OpacityProperty, reFade);
+            }
+        }
+
         if (_shakeMagnitude > 0.35)
         {
             GoldCardShake.X = (_snowRng.NextDouble() * 2.0 - 1.0) * _shakeMagnitude;
             GoldCardShake.Y = (_snowRng.NextDouble() * 2.0 - 1.0) * _shakeMagnitude;
-            _shakeMagnitude *= Math.Pow(0.84, frameScale);
+            _shakeMagnitude *= Math.Pow(0.85, frameScale);
         }
         else if (GoldCardShake.X != 0 || GoldCardShake.Y != 0)
         {
@@ -1111,16 +1332,48 @@ public partial class MainWindow : Window
             s.X += s.Vx * frameScale;
             s.Y += s.Vy * frameScale;
             s.Vx *= drag;
-            s.Vy = s.Vy * drag + 0.15 * frameScale;
+
+            switch (_particleMotionMode)
+            {
+                case ParticleMotionMode.DivineAscent:
+                    s.Vy = s.Vy * drag - 0.08 * frameScale;
+                    break;
+                case ParticleMotionMode.GalaxySpiral:
+                {
+                    double dx = s.X - _burstCenterX;
+                    double dy = s.Y - _burstCenterY;
+                    double dist = Math.Max(30.0, Math.Sqrt(dx * dx + dy * dy));
+                    // Gentle orbital swirl around the galaxy core
+                    s.Vx += (-dy / dist) * 0.28 * frameScale;
+                    s.Vy = s.Vy * drag + (dx / dist) * 0.28 * frameScale;
+                    break;
+                }
+                case ParticleMotionMode.VortexImplosion:
+                {
+                    double dx = _burstCenterX - s.X;
+                    double dy = _burstCenterY - s.Y;
+                    double dist = Math.Max(35.0, Math.Sqrt(dx * dx + dy * dy));
+                    double sign = s.Life < 26 ? 0.55 : -0.35; // Implode inward, then explode outward!
+                    s.Vx += (dx / dist) * sign * frameScale;
+                    s.Vy = s.Vy * drag + (dy / dist) * sign * frameScale;
+                    break;
+                }
+                case ParticleMotionMode.GlitchSquares:
+                    s.Vy *= drag;
+                    if (_snowRng.NextDouble() < 0.04) s.X += (_snowRng.NextDouble() - 0.5) * 28.0;
+                    break;
+                default:
+                    s.Vy = s.Vy * drag + 0.15 * frameScale;
+                    break;
+            }
 
             double progress = s.Life / s.MaxLife;
             s.Opacity = Math.Max(0, 1.0 - progress * progress);
-
         }
 
         _goldParticleSurface?.Draw(_goldSparks);
 
-        if (alive == 0 && _shakeMagnitude <= 0.35)
+        if (alive == 0 && _shakeMagnitude <= 0.35 && _aftershocks.Count == 0)
             StopGoldBurstRenderLoop();
     }
 

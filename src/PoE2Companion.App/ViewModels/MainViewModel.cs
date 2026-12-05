@@ -2496,6 +2496,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _luckBoostTimer.Stop();
         _liveEventTimer.Stop();
         _friendsAutoSyncTimer.Stop();
+        _socialInboxTimer.Stop();
+        FlushPendingSaveSynchronously();
         _bankInterestTimer?.Stop();
         _slotsTimer.Stop();
         StopCaseSpinRenderLoop();

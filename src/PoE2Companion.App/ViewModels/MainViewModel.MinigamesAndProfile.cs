@@ -142,6 +142,7 @@ public sealed record ProfileTitleItemVm(
     public string Title => Def.Title;
     public string ColorHex => Def.ColorHex;
     public string Description => Def.Description;
+    public string ActionLabel => ActionButtonLabel;
     public int TierRank => GetTierRank(Id, Def.PriceUsd);
 
     public static int GetTierRank(string id, double priceUsd)
@@ -1272,7 +1273,9 @@ public sealed partial class MainViewModel
     private readonly List<FriendProfileEntry> _friends = [];
     private RpgUpgradeState _rpgUpgrades = new();
     private string _friendsSyncFolderPath = string.Empty;
-    private readonly DispatcherTimer _friendsAutoSyncTimer = new() { Interval = TimeSpan.FromSeconds(25) };
+    private readonly DispatcherTimer _friendsAutoSyncTimer = new() { Interval = TimeSpan.FromSeconds(6) };
+    private readonly DispatcherTimer _socialInboxTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private int _socialBgTickCount;
 
     [ObservableProperty] private string _myFriendCodeDisplay = string.Empty;
     [ObservableProperty] private string _addFriendCodeInput = string.Empty;
@@ -1363,9 +1366,19 @@ public sealed partial class MainViewModel
         _luckBoostTimer.Tick += (_, _) => RefreshLuckBoostTicker();
         _friendsAutoSyncTimer.Tick += (_, _) =>
         {
+            if (IsCaseSpinning) return;
+            _friendsAutoSyncTimer.Interval = IsLeaderboardViewActive
+                ? TimeSpan.FromSeconds(5)
+                : TimeSpan.FromSeconds(12);
             SyncFriendsFolder();
             _ = SyncFriendsCloudAsync();
-            _ = PollSocialInboxAsync();
+        };
+        _socialInboxTimer.Tick += (_, _) =>
+        {
+            if (IsCaseSpinning) return;
+            _socialBgTickCount++;
+            if (IsLeaderboardViewActive || _socialBgTickCount % 2 == 0)
+                _ = PollSocialInboxAsync();
         };
         BuildPlinkoBoard();
         StartNewMemoryGame();
@@ -1484,6 +1497,7 @@ public sealed partial class MainViewModel
         _ = SyncFriendsCloudAsync(forcePublish: true);
         RefreshFriendsLeaderboard();
         _friendsAutoSyncTimer.Start();
+        _socialInboxTimer.Start();
     }
 
     private UserProfileState BuildCurrentProfileState() => new(
@@ -2095,7 +2109,7 @@ public sealed partial class MainViewModel
     private async Task PublishSelfToCloudAsync(bool force = false)
     {
         if (string.IsNullOrWhiteSpace(_myFriendCode)) return;
-        if (!force && (DateTimeOffset.UtcNow - _lastCloudPublishUtc).TotalSeconds < 20) return;
+        if (!force && (DateTimeOffset.UtcNow - _lastCloudPublishUtc).TotalSeconds < 5) return;
 
         try
         {
@@ -2160,9 +2174,10 @@ public sealed partial class MainViewModel
                 .ToList();
 
             bool anyChanged = false;
-            foreach (var code in snapshotCodes)
+            var fetchTasks = snapshotCodes.Select(async code => (Code: code, Remote: await FetchFriendFromCloudAsync(code))).ToArray();
+            var fetched = await Task.WhenAll(fetchTasks);
+            foreach (var (code, remote) in fetched)
             {
-                var remote = await FetchFriendFromCloudAsync(code);
                 if (remote is null) continue;
 
                 int idx = _friends.FindIndex(f => f.FriendCode.Equals(code, StringComparison.OrdinalIgnoreCase));
@@ -2172,7 +2187,8 @@ public sealed partial class MainViewModel
                     if (remote.UpdatedAtUtc > cur.UpdatedAtUtc
                         || Math.Abs(remote.NetWorthUsd - cur.NetWorthUsd) > 0.01
                         || !string.Equals(remote.DisplayName, cur.DisplayName, StringComparison.Ordinal)
-                        || !string.Equals(remote.EquippedTitle, cur.EquippedTitle, StringComparison.Ordinal))
+                        || !string.Equals(remote.EquippedTitle, cur.EquippedTitle, StringComparison.Ordinal)
+                        || !string.Equals(remote.EquippedEmblemId, cur.EquippedEmblemId, StringComparison.Ordinal))
                     {
                         _friends[idx] = remote;
                         anyChanged = true;
@@ -2202,7 +2218,7 @@ public sealed partial class MainViewModel
         {
             System.Windows.Clipboard.SetText(_myFriendCode);
             _ = PublishSelfToCloudAsync(force: true);
-            FriendsStatusText = $"Copied your live Friend Code ({_myFriendCode}) & synced to cloud! Send it to friends — your stats auto-update on their Leaderboard every 25s!";
+            FriendsStatusText = $"Copied your live Friend Code ({_myFriendCode}) & synced to cloud! Send it to friends — your stats auto-update every 5s and PvP trades/battles refresh every 3s!";
         }
         catch (Exception ex)
         {
