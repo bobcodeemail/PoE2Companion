@@ -331,7 +331,8 @@ public sealed record UserProfileState(
     List<FriendProfileEntry>? Friends = null,
     RpgUpgradeState? RpgUpgrades = null,
     string? FriendsSyncFolderPath = null,
-    double BankBalanceUsd = 0.0)
+    double BankBalanceUsd = 0.0,
+    double? BankPrincipalUsd = null)
 {
     public static UserProfileState Default() => new(
         "Exile",

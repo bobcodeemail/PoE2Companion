@@ -4671,14 +4671,17 @@
                                                     <TextBlock Text="{Binding BankBalanceDisplay}" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </Border>
+                                            <Border Background="#102033" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="7" Padding="10,5" Margin="0,0,8,4" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding BankWithdrawableDisplay}" FontSize="11" FontWeight="Bold" Foreground="#7DD3FC" VerticalAlignment="Center"/>
+                                            </Border>
                                             <TextBox Text="{Binding BankAmountInput, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,6,4" ToolTip="Custom deposit or withdrawal amount"/>
                                             <Button Content="Deposit" Command="{Binding DepositBankCommand}" Background="#15803D" Foreground="#FFFFFF" FontWeight="Bold" Padding="11,5" Margin="0,0,5,4"/>
                                             <Button Content="+$10K" Command="{Binding DepositBankCommand}" CommandParameter="10000" Padding="9,5" Margin="0,0,5,4"/>
                                             <Button Content="+$50K" Command="{Binding DepositBankCommand}" CommandParameter="50000" Padding="9,5" Margin="0,0,5,4"/>
                                             <Button Content="Deposit MAX" Command="{Binding DepositBankCommand}" CommandParameter="Max" Background="#16A34A" Foreground="#FFFFFF" FontWeight="Bold" Padding="11,5" Margin="0,0,10,4"/>
-                                            <Button Content="Withdraw" Command="{Binding WithdrawBankCommand}" Padding="10,5" Margin="0,0,5,4"/>
-                                            <Button Content="Withdraw 50%" Command="{Binding WithdrawBankCommand}" CommandParameter="Half" Padding="10,5" Margin="0,0,5,4"/>
-                                            <Button Content="Withdraw All" Command="{Binding WithdrawBankCommand}" CommandParameter="All" Background="#991B1B" Foreground="#FFFFFF" Padding="11,5" Margin="0,0,0,4"/>
+                                            <Button Content="Withdraw Interest" Command="{Binding WithdrawBankCommand}" Padding="10,5" Margin="0,0,5,4" ToolTip="Withdraw the custom amount from earned interest only. Deposits stay locked."/>
+                                            <Button Content="Withdraw 50% Interest" Command="{Binding WithdrawBankCommand}" CommandParameter="Half" Padding="10,5" Margin="0,0,5,4"/>
+                                            <Button Content="Withdraw All Interest" Command="{Binding WithdrawBankCommand}" CommandParameter="All" Background="#991B1B" Foreground="#FFFFFF" Padding="11,5" Margin="0,0,0,4"/>
                                         </WrapPanel>
 
                                         <TextBlock Text="{Binding BankStatusText}" FontSize="11" Foreground="#CBD5E1" TextWrapping="Wrap"/>

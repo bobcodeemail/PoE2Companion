@@ -1209,12 +1209,14 @@ public sealed partial class MainViewModel
 
     // Vault Bank (1% base interest every 3 minutes + +2% interest & +$100K max deposit per Ascension!)
     [ObservableProperty] private string _bankBalanceDisplay = "$0.00";
+    [ObservableProperty] private string _bankWithdrawableDisplay = "Available interest: $0.00";
     [ObservableProperty] private string _bankCapDisplay = "Max Deposit: $100,000";
     [ObservableProperty] private string _bankInterestRateDisplay = "Interest: 1% / 3 min";
     [ObservableProperty] private string _bankCountdownDisplay = "Next interest in 03:00";
     [ObservableProperty] private string _bankAmountInput = "10000";
-    [ObservableProperty] private string _bankStatusText = "Deposit up to $100K (+ $100K/Ascension). Earns 1% (+ 2%/Ascension) interest every 3 minutes!";
+    [ObservableProperty] private string _bankStatusText = "Deposits stay locked. Withdraw earned interest anytime. Earns 1% (+ 2%/Ascension) every 3 minutes.";
     private double _bankBalanceUsd;
+    private double _bankPrincipalUsd;
     private int _bankSecondsRemaining = 180;
     private System.Windows.Threading.DispatcherTimer? _bankInterestTimer;
 
@@ -1301,6 +1303,7 @@ public sealed partial class MainViewModel
         }
 
         _bankBalanceUsd = Math.Max(0, prof.BankBalanceUsd);
+        _bankPrincipalUsd = Math.Clamp(prof.BankPrincipalUsd ?? _bankBalanceUsd, 0, _bankBalanceUsd);
         EnsureBankTimerStarted();
         RefreshBankUi();
 
@@ -1324,7 +1327,8 @@ public sealed partial class MainViewModel
         _friends.ToList(),
         _rpgUpgrades,
         _friendsSyncFolderPath,
-        Math.Round(_bankBalanceUsd, 2));
+        Math.Round(_bankBalanceUsd, 2),
+        Math.Round(_bankPrincipalUsd, 2));
 
     private void EnsureBankTimerStarted()
     {
@@ -1361,6 +1365,7 @@ public sealed partial class MainViewModel
     private void RefreshBankUi()
     {
         BankBalanceDisplay = $"${_bankBalanceUsd:N2}";
+        BankWithdrawableDisplay = $"Available interest: ${Math.Max(0, _bankBalanceUsd - _bankPrincipalUsd):N2}";
         BankCapDisplay = $"Max Deposit: ${_rpgUpgrades.MaxBankDepositUsd:N0}";
         BankInterestRateDisplay = $"Rate: {_rpgUpgrades.BankInterestRatePercent:0}% / 3 min";
         int mins = _bankSecondsRemaining / 60;
@@ -1374,7 +1379,7 @@ public sealed partial class MainViewModel
     private void DepositBank(string? preset)
     {
         double maxCap = _rpgUpgrades.MaxBankDepositUsd;
-        double headroom = Math.Max(0, Math.Round(maxCap - _bankBalanceUsd, 2));
+        double headroom = Math.Max(0, Math.Round(maxCap - _bankPrincipalUsd, 2));
         if (headroom < 1.0)
         {
             BankStatusText = $"Bank deposit cap reached (${maxCap:N0}). Ascend to raise your cap by +$100,000!";
@@ -1404,6 +1409,7 @@ public sealed partial class MainViewModel
             _walletBalanceUsd = Math.Round(Math.Max(0, _walletBalanceUsd - amount), 2);
 
         _bankBalanceUsd = Math.Round(_bankBalanceUsd + amount, 2);
+        _bankPrincipalUsd = Math.Round(_bankPrincipalUsd + amount, 2);
         BankStatusText = $"Deposited ${amount:N2} into Vault Bank! Earning {_rpgUpgrades.BankInterestRatePercent:0}% every 3 minutes.";
         _caseAudio.PlayUnlock();
         RefreshBankUi();
@@ -1414,23 +1420,24 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void WithdrawBank(string? preset)
     {
-        if (_bankBalanceUsd < 0.01)
+        double availableInterest = Math.Max(0, Math.Round(_bankBalanceUsd - _bankPrincipalUsd, 2));
+        if (availableInterest < 0.01)
         {
-            BankStatusText = "Your Vault Bank balance is $0.00.";
+            BankStatusText = "No interest is available to withdraw yet. Deposited funds stay locked in the Vault Bank.";
             return;
         }
 
         double amount = preset switch
         {
-            "Half" => Math.Round(_bankBalanceUsd * 0.5, 2),
-            "All" => Math.Round(_bankBalanceUsd, 2),
+            "Half" => Math.Round(availableInterest * 0.5, 2),
+            "All" => availableInterest,
             _ => double.TryParse(BankAmountInput, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double cv) ? cv : 0
         };
 
-        amount = Math.Round(Math.Min(amount, _bankBalanceUsd), 2);
+        amount = Math.Round(Math.Min(amount, availableInterest), 2);
         if (amount < 0.01)
         {
-            BankStatusText = "Enter a valid withdrawal amount.";
+            BankStatusText = $"Enter an amount up to your available interest (${availableInterest:N2}). Deposits cannot be withdrawn.";
             return;
         }
 
@@ -1438,7 +1445,7 @@ public sealed partial class MainViewModel
         if (!IsDevInfiniteMoneyActive)
             _walletBalanceUsd = Math.Round(_walletBalanceUsd + amount, 2);
 
-        BankStatusText = $"Withdrew ${amount:N2} to your Wallet!";
+        BankStatusText = $"Withdrew ${amount:N2} interest to your Wallet. Deposited funds remain locked.";
         _caseAudio.PlaySlotWin();
         RefreshBankUi();
         RefreshCaseKpis();
