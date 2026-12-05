@@ -34,6 +34,32 @@ public sealed partial class MarketListingVm : ObservableObject
     }
 }
 
+public sealed partial class DiamondMarketListingVm : ObservableObject
+{
+    public CaseRolledItem Item { get; }
+    public int PriceDiamonds { get; }
+    public string PriceDisplay => $"💎 {PriceDiamonds}";
+    public string ModCountBadge => Item.AllVariants.Count switch
+    {
+        1 => "1 MOD",
+        >= 5 => $"🔥 {Item.AllVariants.Count} MODS",
+        _ => $"{Item.AllVariants.Count} MODS"
+    };
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanBuy))]
+    private bool _isSold;
+    public bool CanBuy => !IsSold;
+    [ObservableProperty] private string _buyButtonLabel;
+
+    public DiamondMarketListingVm(CaseRolledItem item, int priceDiamonds)
+    {
+        Item = item;
+        PriceDiamonds = priceDiamonds;
+        _buyButtonLabel = $"Buy (💎 {priceDiamonds})";
+    }
+}
+
 public sealed partial class MainViewModel
 {
     // =========================================================================
@@ -104,7 +130,6 @@ public sealed partial class MainViewModel
             var srcCase = allCases[_caseRng.Next(allCases.Count)];
             if (srcCase.Items.Count == 0) continue;
 
-            // Random rarity pick from the case (weighted so high rarities appear excitingly often on the market)
             double r = _caseRng.NextDouble();
             CaseItemRarity targetRarity = r switch
             {
@@ -119,7 +144,6 @@ public sealed partial class MainViewModel
             if (pool.Count == 0) pool = srcCase.Items.ToList();
             var def = pool[_caseRng.Next(pool.Count)];
 
-            // Random modifier count between 0 and 7 (weighted toward 0..4, with rarer 5..7 god-rolls)
             double mv = _caseRng.NextDouble();
             int modCount = mv switch
             {
@@ -161,7 +185,6 @@ public sealed partial class MainViewModel
                 varMult *= CaseSimulatorService.GetVariantMultiplier(v);
 
             double itemValue = Math.Round(def.BaseFieldTestedValueUsd * wearMult * (isStatTrak ? 1.45 : 1.0) * varMult, 2);
-            // Market markup/discount between 0.85x and 1.35x so bargains and premium god-rolls both appear
             double priceFactor = 0.85 + (_caseRng.NextDouble() * 0.50);
             double askPrice = Math.Round(Math.Max(10.0, itemValue * priceFactor), 2);
 
@@ -189,7 +212,6 @@ public sealed partial class MainViewModel
 
     private CaseItemVariant PickMarketVariant(List<CaseItemVariant> exclude, CaseItemVariant[] allPool)
     {
-        // Weight lower tiers more heavily while still allowing Mythic/Primordial/OneAboveAll/ImagineDying to appear!
         var weighted = new List<(CaseItemVariant V, double W)>();
         foreach (var v in allPool)
         {
@@ -197,14 +219,14 @@ public sealed partial class MainViewModel
             int tier = CaseItemVariantPresentation.Tier(v);
             double w = tier switch
             {
-                20 => 0.08,  // ImagineDying
-                19 => 0.16,  // OneAboveAll
-                18 => 0.30,  // Primordial
-                17 => 0.55,  // Mythic
-                16 => 0.90,  // Omnipotent
-                15 => 1.8,   // Glitch
-                14 => 3.0,   // Dark
-                13 => 4.5,   // Void / MetaBreak
+                20 => 0.08,
+                19 => 0.16,
+                18 => 0.30,
+                17 => 0.55,
+                16 => 0.90,
+                15 => 1.8,
+                14 => 3.0,
+                13 => 4.5,
                 >= 10 => 7.5,
                 >= 6 => 13.0,
                 _ => 22.0
@@ -230,9 +252,9 @@ public sealed partial class MainViewModel
         double cost = Math.Round(Math.Max(0, _walletBalanceUsd * 0.20), 2);
         if (!IsDevInfiniteMoneyActive)
         {
-            if (_walletBalanceUsd <= 0.001)
+            if (cost < 1.00 || _walletBalanceUsd + 0.001 < cost)
             {
-                MarketStatusHeadline = "Wallet is empty ($0.00) — earn funds before rerolling the Market.";
+                MarketStatusHeadline = "Need at least $5.00 in Wallet to reroll the Market (minimum $1.00 reroll cost).";
                 MarketStatusColorHex = "#F87171";
                 return;
             }
@@ -283,40 +305,228 @@ public sealed partial class MainViewModel
     }
 
     // =========================================================================
-    // 2. THE ETERNAL MONUMENT (Deep Escalating Money Sink with Permanent Rewards)
+    // 2. DIAMOND MYTHIC+ MARKET (ONLY Mythic, Primordial, OneAboveAll, ImagineDying!)
     // =========================================================================
+    [ObservableProperty] private bool _isDiamondMarketViewActive;
+    [ObservableProperty] private string _diamondMarketCountdownDisplay = "05:00";
+    [ObservableProperty] private string _diamondMarketStatusHeadline = "Exclusive Ascension Vault — ONLY Mythic, Primordial, OneAboveAll & ImagineDying weapons! Earn 💎 Diamonds by Ascending.";
+    [ObservableProperty] private string _diamondMarketStatusColorHex = "#38E8FF";
+
+    public ObservableCollection<DiamondMarketListingVm> DiamondMarketListings { get; } = [];
+
+    private DispatcherTimer? _diamondMarketTimer;
+    private int _diamondMarketSecondsRemaining = 300;
+    private bool _diamondMarketInitialized;
+
+    private void EnsureDiamondMarketInitialized()
+    {
+        if (!_diamondMarketInitialized)
+        {
+            _diamondMarketInitialized = true;
+            GenerateDiamondMarketStock();
+        }
+
+        if (_diamondMarketTimer is null)
+        {
+            _diamondMarketTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _diamondMarketTimer.Tick += (_, _) =>
+            {
+                _diamondMarketSecondsRemaining--;
+                if (_diamondMarketSecondsRemaining <= 0)
+                {
+                    _diamondMarketSecondsRemaining = 300;
+                    GenerateDiamondMarketStock();
+                    DiamondMarketStatusHeadline = "💎 Mythic Diamond Market refreshed! 8 new Mythic+ weapons stocked.";
+                    DiamondMarketStatusColorHex = "#38E8FF";
+                }
+                int m = _diamondMarketSecondsRemaining / 60;
+                int s = _diamondMarketSecondsRemaining % 60;
+                DiamondMarketCountdownDisplay = $"{m:00}:{s:00}";
+            };
+            _diamondMarketTimer.Start();
+        }
+    }
+
+    private void GenerateDiamondMarketStock()
+    {
+        DiamondMarketListings.Clear();
+        var allCases = CaseSimulatorService.AllCases;
+        if (allCases.Count == 0) return;
+
+        var bonusVariantPool = Enum.GetValues<CaseItemVariant>()
+            .Where(v => v != CaseItemVariant.Normal)
+            .ToArray();
+
+        for (int i = 0; i < 8; i++)
+        {
+            var srcCase = allCases[_caseRng.Next(allCases.Count)];
+            var highItems = srcCase.Items
+                .Where(x => x.Rarity is CaseItemRarity.ExceedinglyRare or CaseItemRarity.Covert or CaseItemRarity.Classified)
+                .ToList();
+            if (highItems.Count == 0) highItems = srcCase.Items.ToList();
+            var def = highItems[_caseRng.Next(highItems.Count)];
+
+            // Strictly Mythic (17), Primordial (18), OneAboveAll (19), or ImagineDying (20)!
+            double tierRoll = _caseRng.NextDouble();
+            CaseItemVariant primary = tierRoll switch
+            {
+                < 0.10 => CaseItemVariant.ImagineDying,
+                < 0.28 => CaseItemVariant.OneAboveAll,
+                < 0.58 => CaseItemVariant.Primordial,
+                _ => CaseItemVariant.Mythic
+            };
+
+            // 1 to 7 total stacked variants
+            int totalMods = _caseRng.Next(1, 8);
+            var picked = new List<CaseItemVariant> { primary };
+            for (int m = 1; m < totalMods; m++)
+            {
+                var cand = PickMarketVariant(picked, bonusVariantPool);
+                if (cand != CaseItemVariant.Normal && !picked.Contains(cand))
+                    picked.Add(cand);
+            }
+            picked.Sort((a, b) => CaseItemVariantPresentation.Tier(b).CompareTo(CaseItemVariantPresentation.Tier(a)));
+            primary = picked[0];
+            var extras = picked.Count > 1 ? picked.Skip(1).ToList() : null;
+
+            double floatVal = Math.Round(_caseRng.NextDouble() * 0.14, 4);
+            var (wearName, wearShort, wearMult) = floatVal < 0.07
+                ? ("Factory New", "FN", 1.75)
+                : ("Minimal Wear", "MW", 1.30);
+
+            bool isStatTrak = srcCase.HasStatTrak && def.CanBeStatTrak && _caseRng.NextDouble() < 0.55;
+            double varMult = 1.0;
+            foreach (var v in picked)
+                varMult *= CaseSimulatorService.GetVariantMultiplier(v);
+
+            double itemValue = Math.Round(def.BaseFieldTestedValueUsd * wearMult * (isStatTrak ? 1.45 : 1.0) * varMult, 2);
+
+            int baseDiamondCost = primary switch
+            {
+                CaseItemVariant.ImagineDying => 18 + _caseRng.Next(0, 7),
+                CaseItemVariant.OneAboveAll => 11 + _caseRng.Next(0, 5),
+                CaseItemVariant.Primordial => 6 + _caseRng.Next(0, 4),
+                _ => 3 + _caseRng.Next(0, 3)
+            };
+            int modSurcharge = Math.Max(0, picked.Count - 2);
+            int totalDiamonds = baseDiamondCost + modSurcharge;
+
+            string? img = CaseSkinImageCatalog.ResolveImageUrl(def.Weapon, def.SkinName);
+            var rolled = new CaseRolledItem(
+                def,
+                $"💎 Mythic Market · {srcCase.Name}",
+                isStatTrak,
+                floatVal,
+                wearName,
+                wearShort,
+                itemValue,
+                DateTimeOffset.UtcNow,
+                img,
+                primary,
+                extras);
+
+            DiamondMarketListings.Add(new DiamondMarketListingVm(rolled, totalDiamonds));
+        }
+
+        _diamondMarketSecondsRemaining = 300;
+        DiamondMarketCountdownDisplay = "05:00";
+    }
+
+    [RelayCommand]
+    private void RerollDiamondMarket()
+    {
+        const int rerollCost = 1;
+        if (!IsDevInfiniteMoneyActive && _diamonds < rerollCost)
+        {
+            DiamondMarketStatusHeadline = "Need 💎 1 Diamond to reroll the Mythic Market! Ascend to earn more Diamonds.";
+            DiamondMarketStatusColorHex = "#F87171";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+            _diamonds -= rerollCost;
+
+        GenerateDiamondMarketStock();
+        DiamondMarketStatusHeadline = "🎲 Rerolled Mythic Diamond Market for 💎 1! 8 fresh Mythic+ weapons stocked.";
+        DiamondMarketStatusColorHex = "#38E8FF";
+        _caseAudio.PlayUnlock();
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void BuyDiamondMarketItem(DiamondMarketListingVm? listing)
+    {
+        if (listing is null || listing.IsSold)
+            return;
+
+        if (!IsDevInfiniteMoneyActive && _diamonds < listing.PriceDiamonds)
+        {
+            DiamondMarketStatusHeadline = $"Need 💎 {listing.PriceDiamonds} Diamonds (Have 💎 {_diamonds}). Ascend to earn more!";
+            DiamondMarketStatusColorHex = "#F87171";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+            _diamonds -= listing.PriceDiamonds;
+
+        listing.IsSold = true;
+        listing.BuyButtonLabel = "OWNED ✓";
+
+        CaseInventory.Insert(0, listing.Item);
+        while (CaseInventory.Count > MaxStoredInventoryItems)
+            CaseInventory.RemoveAt(CaseInventory.Count - 1);
+
+        RecordProfileLifetimePull(listing.Item);
+        RecordCollectionBookPull(listing.Item);
+
+        DiamondMarketStatusHeadline = $"💎 Acquired {listing.Item.DisplayTitle} ({listing.Item.VariantBadge}) for 💎 {listing.PriceDiamonds}!";
+        DiamondMarketStatusColorHex = "#4ADE80";
+        GoldItemUnboxedRequested?.Invoke(this, new CaseRevealEventArgs(listing.Item, 1, listing.Item.ValueUsd));
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    // =========================================================================
+    // 3. THE ETERNAL MONUMENT (Max 10 per pillar + Reset for 2 💎 Diamonds)
+    // =========================================================================
+    public const int MaxMonumentPillarLevel = 10;
+    public const int MonumentResetDiamondCost = 2;
+
     [ObservableProperty] private bool _isMonumentViewActive;
-    [ObservableProperty] private string _monumentHeadline = "Pour your fortune into the 4 Eternal Pillars for infinite permanent power — every 5 total levels forges a FREE Mythic+ Relic!";
+    [ObservableProperty] private string _monumentHeadline = "Fund the 4 Eternal Pillars (Max Lv. 10 each). Every 5 combined levels forges a FREE Mythic+ Relic! Reset for 💎 2 Diamonds for +15% permanent Rebirth Power!";
     [ObservableProperty] private string _monumentStatusColorHex = "#FACC15";
-    [ObservableProperty] private string _monumentTotalLevelBadge = "Monument Tier 0 · Next Relic in 5 levels";
+    [ObservableProperty] private string _monumentTotalLevelBadge = "Monument Tier 0 / 40 · Rebirth #0 (+0%)";
 
-    [ObservableProperty] private string _monumentFortuneLevelText = "Lv. 0";
+    [ObservableProperty] private string _monumentFortuneLevelText = "Lv. 0 / 10";
     [ObservableProperty] private string _monumentFortuneBonusText = "+0.00× Permanent Luck";
-    [ObservableProperty] private string _monumentFortuneCostText = "Upgrade ($10,000,000)";
+    [ObservableProperty] private string _monumentFortuneCostText = "Fund ($10,000,000)";
 
-    [ObservableProperty] private string _monumentAnomalyLevelText = "Lv. 0";
+    [ObservableProperty] private string _monumentAnomalyLevelText = "Lv. 0 / 10";
     [ObservableProperty] private string _monumentAnomalyBonusText = "+0% Variant Odds";
-    [ObservableProperty] private string _monumentAnomalyCostText = "Upgrade ($10,000,000)";
+    [ObservableProperty] private string _monumentAnomalyCostText = "Fund ($10,000,000)";
 
-    [ObservableProperty] private string _monumentMidasLevelText = "Lv. 0";
+    [ObservableProperty] private string _monumentMidasLevelText = "Lv. 0 / 10";
     [ObservableProperty] private string _monumentMidasBonusText = "+0% Sell · +0% Minigame Payouts";
-    [ObservableProperty] private string _monumentMidasCostText = "Upgrade ($10,000,000)";
+    [ObservableProperty] private string _monumentMidasCostText = "Fund ($10,000,000)";
 
-    [ObservableProperty] private string _monumentEternityLevelText = "Lv. 0";
+    [ObservableProperty] private string _monumentEternityLevelText = "Lv. 0 / 10";
     [ObservableProperty] private string _monumentEternityBonusText = "+0% Bank Cap · +0.0% Bank Rate";
-    [ObservableProperty] private string _monumentEternityCostText = "Upgrade ($10,000,000)";
+    [ObservableProperty] private string _monumentEternityCostText = "Fund ($10,000,000)";
 
     private int _monumentFortuneLevel;
     private int _monumentAnomalyLevel;
     private int _monumentMidasLevel;
     private int _monumentEternityLevel;
+    private int _monumentRebirthCount;
 
-    public double MonumentLuckBonus => _monumentFortuneLevel * 0.35;
-    public double MonumentVariantOddsBonus => _monumentAnomalyLevel * 0.35;
-    public double MonumentSellMultiplier => 1.0 + (_monumentMidasLevel * 0.20);
-    public double MonumentMinigameMultiplier => 1.0 + (_monumentMidasLevel * 0.12);
-    public double MonumentBankCapMultiplier => 1.0 + (_monumentEternityLevel * 0.50);
-    public double MonumentBankRateBonus => _monumentEternityLevel * 1.5;
+    public double MonumentRebirthMultiplier => 1.0 + (_monumentRebirthCount * 0.15);
+    public double MonumentLuckBonus => Math.Round(_monumentFortuneLevel * 0.35 * MonumentRebirthMultiplier, 2);
+    public double MonumentVariantOddsBonus => Math.Round(_monumentAnomalyLevel * 0.35 * MonumentRebirthMultiplier, 2);
+    public double MonumentSellMultiplier => 1.0 + (_monumentMidasLevel * 0.20 * MonumentRebirthMultiplier);
+    public double MonumentMinigameMultiplier => 1.0 + (_monumentMidasLevel * 0.12 * MonumentRebirthMultiplier);
+    public double MonumentBankCapMultiplier => 1.0 + (_monumentEternityLevel * 0.50 * MonumentRebirthMultiplier);
+    public double MonumentBankRateBonus => Math.Round(_monumentEternityLevel * 1.5 * MonumentRebirthMultiplier, 1);
 
     private static double GetMonumentPillarCost(int level) =>
         Math.Round(10_000_000.0 * Math.Pow(3.2, level), 0);
@@ -324,24 +534,35 @@ public sealed partial class MainViewModel
     private void RefreshMonumentUi()
     {
         int total = _monumentFortuneLevel + _monumentAnomalyLevel + _monumentMidasLevel + _monumentEternityLevel;
-        int toNext = 5 - (total % 5);
-        MonumentTotalLevelBadge = $"🏛 Monument Tier {total} · Next Free Mythic+ Relic in {toNext} level{(toNext == 1 ? "" : "s")}";
+        int toNext = total >= 40 ? 0 : (5 - (total % 5));
+        string nextRelic = total >= 40
+            ? "MAXED (Reset for 💎 2!)"
+            : $"Next Relic in {toNext} lv";
+        MonumentTotalLevelBadge = $"🏛 Tier {total}/40 · Rebirth #{_monumentRebirthCount} (+{_monumentRebirthCount * 15}%) · {nextRelic}";
 
-        MonumentFortuneLevelText = $"Lv. {_monumentFortuneLevel}";
+        MonumentFortuneLevelText = $"Lv. {_monumentFortuneLevel} / {MaxMonumentPillarLevel}";
         MonumentFortuneBonusText = $"+{MonumentLuckBonus:0.00}× Permanent Luck";
-        MonumentFortuneCostText = $"Fund ({ProfileTitleDefinition.FormatCompactUsd(GetMonumentPillarCost(_monumentFortuneLevel))})";
+        MonumentFortuneCostText = _monumentFortuneLevel >= MaxMonumentPillarLevel
+            ? "MAXED (10/10) ✓"
+            : $"Fund ({ProfileTitleDefinition.FormatCompactUsd(GetMonumentPillarCost(_monumentFortuneLevel))})";
 
-        MonumentAnomalyLevelText = $"Lv. {_monumentAnomalyLevel}";
+        MonumentAnomalyLevelText = $"Lv. {_monumentAnomalyLevel} / {MaxMonumentPillarLevel}";
         MonumentAnomalyBonusText = $"+{MonumentVariantOddsBonus * 100:0}% Variant Odds";
-        MonumentAnomalyCostText = $"Fund ({ProfileTitleDefinition.FormatCompactUsd(GetMonumentPillarCost(_monumentAnomalyLevel))})";
+        MonumentAnomalyCostText = _monumentAnomalyLevel >= MaxMonumentPillarLevel
+            ? "MAXED (10/10) ✓"
+            : $"Fund ({ProfileTitleDefinition.FormatCompactUsd(GetMonumentPillarCost(_monumentAnomalyLevel))})";
 
-        MonumentMidasLevelText = $"Lv. {_monumentMidasLevel}";
-        MonumentMidasBonusText = $"+{_monumentMidasLevel * 20}% Sell · +{_monumentMidasLevel * 12}% Minigame Payouts";
-        MonumentMidasCostText = $"Fund ({ProfileTitleDefinition.FormatCompactUsd(GetMonumentPillarCost(_monumentMidasLevel))})";
+        MonumentMidasLevelText = $"Lv. {_monumentMidasLevel} / {MaxMonumentPillarLevel}";
+        MonumentMidasBonusText = $"+{(MonumentSellMultiplier - 1.0) * 100:0}% Sell · +{(MonumentMinigameMultiplier - 1.0) * 100:0}% Minigame Payouts";
+        MonumentMidasCostText = _monumentMidasLevel >= MaxMonumentPillarLevel
+            ? "MAXED (10/10) ✓"
+            : $"Fund ({ProfileTitleDefinition.FormatCompactUsd(GetMonumentPillarCost(_monumentMidasLevel))})";
 
-        MonumentEternityLevelText = $"Lv. {_monumentEternityLevel}";
-        MonumentEternityBonusText = $"+{_monumentEternityLevel * 50}% Bank Cap · +{MonumentBankRateBonus:0.0}% Bank Rate";
-        MonumentEternityCostText = $"Fund ({ProfileTitleDefinition.FormatCompactUsd(GetMonumentPillarCost(_monumentEternityLevel))})";
+        MonumentEternityLevelText = $"Lv. {_monumentEternityLevel} / {MaxMonumentPillarLevel}";
+        MonumentEternityBonusText = $"+{(MonumentBankCapMultiplier - 1.0) * 100:0}% Bank Cap · +{MonumentBankRateBonus:0.0}% Bank Rate";
+        MonumentEternityCostText = _monumentEternityLevel >= MaxMonumentPillarLevel
+            ? "MAXED (10/10) ✓"
+            : $"Fund ({ProfileTitleDefinition.FormatCompactUsd(GetMonumentPillarCost(_monumentEternityLevel))})";
     }
 
     [RelayCommand]
@@ -358,6 +579,13 @@ public sealed partial class MainViewModel
             _ => -1
         };
         if (currentLevel < 0) return;
+
+        if (currentLevel >= MaxMonumentPillarLevel)
+        {
+            MonumentHeadline = $"Pillar of {pillar} is already MAXED ({MaxMonumentPillarLevel}/{MaxMonumentPillarLevel})! Reset the Monument for 💎 {MonumentResetDiamondCost} Diamonds to rebirth & climb again!";
+            MonumentStatusColorHex = "#38E8FF";
+            return;
+        }
 
         double cost = GetMonumentPillarCost(currentLevel);
         if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < cost)
@@ -381,7 +609,7 @@ public sealed partial class MainViewModel
         int total = _monumentFortuneLevel + _monumentAnomalyLevel + _monumentMidasLevel + _monumentEternityLevel;
         if (total % 5 == 0)
         {
-            var relic = ForgeMonumentMilestoneRelic(total);
+            var relic = ForgeMonumentMilestoneRelic(total + (_monumentRebirthCount * 10));
             if (relic is not null)
             {
                 CaseInventory.Insert(0, relic);
@@ -396,11 +624,48 @@ public sealed partial class MainViewModel
         }
         else
         {
-            MonumentHeadline = $"🏛 Upgraded Pillar of {pillar} to Lv. {currentLevel + 1} for {ProfileTitleDefinition.FormatCompactUsd(cost)}!";
+            MonumentHeadline = $"🏛 Upgraded Pillar of {pillar} to Lv. {currentLevel + 1}/{MaxMonumentPillarLevel} for {ProfileTitleDefinition.FormatCompactUsd(cost)}!";
             MonumentStatusColorHex = "#4ADE80";
             _caseAudio.PlaySlotWin();
         }
 
+        RefreshMonumentUi();
+        RefreshBankUi();
+        RefreshRpgUpgradesUi();
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void ResetMonumentForDiamonds()
+    {
+        int total = _monumentFortuneLevel + _monumentAnomalyLevel + _monumentMidasLevel + _monumentEternityLevel;
+        if (total <= 0)
+        {
+            MonumentHeadline = "Upgrade at least 1 Monument pillar before resetting for Diamonds!";
+            MonumentStatusColorHex = "#FACC15";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive && _diamonds < MonumentResetDiamondCost)
+        {
+            MonumentHeadline = $"Need 💎 {MonumentResetDiamondCost} Diamonds to reset the Eternal Monument (Have 💎 {_diamonds}).";
+            MonumentStatusColorHex = "#F87171";
+            return;
+        }
+
+        if (!IsDevInfiniteMoneyActive)
+            _diamonds -= MonumentResetDiamondCost;
+
+        _monumentFortuneLevel = 0;
+        _monumentAnomalyLevel = 0;
+        _monumentMidasLevel = 0;
+        _monumentEternityLevel = 0;
+        _monumentRebirthCount++;
+
+        MonumentHeadline = $"💎 MONUMENT REBIRTH #{_monumentRebirthCount}! All 4 pillars reset to Lv. 0/10 for fresh Mythic+ Relic milestones + permanent +{_monumentRebirthCount * 15}% Monument Power!";
+        MonumentStatusColorHex = "#38E8FF";
+        _caseAudio.PlaySlotWin();
         RefreshMonumentUi();
         RefreshBankUi();
         RefreshRpgUpgradesUi();
@@ -429,7 +694,6 @@ public sealed partial class MainViewModel
         if (highItems.Count == 0) highItems = srcCase.Items.ToList();
         var def = highItems[_caseRng.Next(highItems.Count)];
 
-        // Higher Monument tiers have stronger odds for Primordial / OneAboveAll / ImagineDying!
         double roll = _caseRng.NextDouble();
         CaseItemVariant primary = totalLevel >= 20 && roll < 0.15
             ? CaseItemVariant.ImagineDying

@@ -356,9 +356,11 @@ public sealed partial class MainViewModel
         IsModifierCaseViewActive = viewName.Equals("ModifierCase", StringComparison.OrdinalIgnoreCase);
         IsCollectionBookViewActive = viewName.Equals("CollectionBook", StringComparison.OrdinalIgnoreCase);
         IsMarketViewActive = viewName.Equals("Market", StringComparison.OrdinalIgnoreCase);
+        IsDiamondMarketViewActive = viewName.Equals("DiamondMarket", StringComparison.OrdinalIgnoreCase);
         IsMonumentViewActive = viewName.Equals("Monument", StringComparison.OrdinalIgnoreCase);
         if (IsCollectionBookViewActive) RefreshCollectionBookItems();
         if (IsMarketViewActive) EnsureMarketInitialized();
+        if (IsDiamondMarketViewActive) EnsureDiamondMarketInitialized();
         if (IsMonumentViewActive) RefreshMonumentUi();
         IsDiceViewActive = viewName.Equals("Dice", StringComparison.OrdinalIgnoreCase);
         IsPlinkoViewActive = viewName.Equals("Plinko", StringComparison.OrdinalIgnoreCase);
@@ -1519,6 +1521,7 @@ public sealed partial class MainViewModel
         double net = (invVal + _walletBalanceUsd) - CaseSimulatorService.DefaultStartingWalletUsd;
 
         WalletBalanceDisplay = IsDevInfiniteMoneyActive ? "∞ (DEV)" : $"${_walletBalanceUsd:N2}";
+        DiamondsBalanceDisplay = IsDevInfiniteMoneyActive ? "💎 ∞" : $"💎 {_diamonds:N0}";
         CaseOpenedKpi = $"Opened: {_casesOpenedCount:N0}";
         CaseSpentKpi = $"Spent: ${_caseTotalSpentUsd:N2}";
         CaseValueKpi = $"Inventory: ${invVal:N2}";

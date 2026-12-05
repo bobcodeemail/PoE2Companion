@@ -719,9 +719,9 @@ public sealed partial class MainViewModel
         double cost = Math.Round(Math.Max(0, _walletBalanceUsd * 0.45), 2);
         if (!IsDevInfiniteMoneyActive)
         {
-            if (_walletBalanceUsd <= 0.001)
+            if (cost < 1.00 || _walletBalanceUsd + 0.001 < cost)
             {
-                HiLoStatusHeadline = "Wallet is empty ($0.00) — earn funds before buying a Max Streak upgrade.";
+                HiLoStatusHeadline = "Need at least $2.23 in Wallet to buy +1 Max Streak (minimum $1.00 upgrade cost).";
                 HiLoStatusColorHex = "#F87171";
                 return;
             }

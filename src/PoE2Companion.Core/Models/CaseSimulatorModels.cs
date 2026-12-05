@@ -528,7 +528,11 @@ public sealed record UserProfileState(
     int MonumentFortuneLevel = 0,
     int MonumentAnomalyLevel = 0,
     int MonumentMidasLevel = 0,
-    int MonumentEternityLevel = 0)
+    int MonumentEternityLevel = 0,
+    int Diamonds = 0,
+    int RetroactiveAscensionDiamondsAwarded = 0,
+    int FreshStartCount = 0,
+    int MonumentRebirthCount = 0)
 {
     public static UserProfileState Default() => new(
         "Exile",

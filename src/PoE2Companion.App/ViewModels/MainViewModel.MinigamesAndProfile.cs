@@ -1274,6 +1274,13 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _ascensionStatusBadge = "Ascension Prestige 0 / 10  (+0.0× Permanent Luck)";
     [ObservableProperty] private string _ascensionButtonLabel = "ASCEND (Max all 12 upgrades first)";
     [ObservableProperty] private bool _canAscendNow;
+    [ObservableProperty] private string _diamondsBalanceDisplay = "💎 0";
+    [ObservableProperty] private bool _canFreshStart;
+    [ObservableProperty] private string _freshStartCycleBadge = "Cycle #1 · Ascensions 0 / 30";
+
+    private int _diamonds;
+    private int _retroactiveAscensionDiamondsAwarded;
+    private int _freshStartCount;
     [ObservableProperty] private string _rpgUpgradeStatusText = "Buy incremental upgrades to power up your luck, sell prices, discounts & payouts. Max all 12 to Ascend (+0.5× permanent luck & exclusive title, up to 10×)!";
 
     // Ascension Confirmation & 50/50 Inventory Coinflip Modal
@@ -1410,10 +1417,24 @@ public sealed partial class MainViewModel
         _bankBalanceUsd = Math.Max(0, prof.BankBalanceUsd);
         _bankPrincipalUsd = Math.Clamp(prof.BankPrincipalUsd ?? _bankBalanceUsd, 0, _bankBalanceUsd);
         _hiLoMaxStreakBonus = Math.Max(0, prof.HiLoMaxStreakBonus);
-        _monumentFortuneLevel = Math.Max(0, prof.MonumentFortuneLevel);
-        _monumentAnomalyLevel = Math.Max(0, prof.MonumentAnomalyLevel);
-        _monumentMidasLevel = Math.Max(0, prof.MonumentMidasLevel);
-        _monumentEternityLevel = Math.Max(0, prof.MonumentEternityLevel);
+        _monumentFortuneLevel = Math.Clamp(prof.MonumentFortuneLevel, 0, MaxMonumentPillarLevel);
+        _monumentAnomalyLevel = Math.Clamp(prof.MonumentAnomalyLevel, 0, MaxMonumentPillarLevel);
+        _monumentMidasLevel = Math.Clamp(prof.MonumentMidasLevel, 0, MaxMonumentPillarLevel);
+        _monumentEternityLevel = Math.Clamp(prof.MonumentEternityLevel, 0, MaxMonumentPillarLevel);
+        _monumentRebirthCount = Math.Max(0, prof.MonumentRebirthCount);
+        _diamonds = Math.Max(0, prof.Diamonds);
+        _retroactiveAscensionDiamondsAwarded = Math.Max(0, prof.RetroactiveAscensionDiamondsAwarded);
+        _freshStartCount = Math.Max(0, prof.FreshStartCount);
+
+        // Retroactively grant 1 Diamond per Ascension already achieved in the current cycle!
+        if (_rpgUpgrades.AscensionLevel > _retroactiveAscensionDiamondsAwarded)
+        {
+            int owed = _rpgUpgrades.AscensionLevel - _retroactiveAscensionDiamondsAwarded;
+            _diamonds += owed;
+            _retroactiveAscensionDiamondsAwarded = _rpgUpgrades.AscensionLevel;
+        }
+        DiamondsBalanceDisplay = IsDevInfiniteMoneyActive ? "💎 ∞" : $"💎 {_diamonds:N0}";
+
         EnsureBankTimerStarted();
         RefreshBankUi();
         RefreshMonumentUi();
@@ -1448,7 +1469,11 @@ public sealed partial class MainViewModel
         _monumentFortuneLevel,
         _monumentAnomalyLevel,
         _monumentMidasLevel,
-        _monumentEternityLevel);
+        _monumentEternityLevel,
+        _diamonds,
+        _retroactiveAscensionDiamondsAwarded,
+        _freshStartCount,
+        _monumentRebirthCount);
 
     private void EnsureBankTimerStarted()
     {
@@ -1631,6 +1656,8 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(CollectionBookLuckBonus));
         if (IsCollectionBookViewActive || SelectedMainTabIndex == 3) RefreshCollectionBookItems();
         CanAscendNow = _rpgUpgrades.CanAscend;
+        CanFreshStart = asc >= RpgUpgradeState.MaxAscensionLevel;
+        FreshStartCycleBadge = $"Fresh Start Cycle #{_freshStartCount + 1} · Ascensions {asc} / {RpgUpgradeState.MaxAscensionLevel} · 💎 {_diamonds:N0} Diamonds";
         AscensionStatusBadge = $"Ascension Prestige {asc} / {RpgUpgradeState.MaxAscensionLevel}  (+{asc * 0.5:0.0}× Permanent Luck · Bank {_rpgUpgrades.BankInterestRatePercent:0}% / 3m)";
         AscensionButtonLabel = asc >= RpgUpgradeState.MaxAscensionLevel
             ? "MAX ASCENSION XXX REACHED 👑"
@@ -1790,6 +1817,8 @@ public sealed partial class MainViewModel
         if (IsModifierCaseSpinning) return;
         int nextAsc = _rpgUpgrades.AscensionLevel + 1;
         _rpgUpgrades = new RpgUpgradeState(0, 0, 0, 0, 0, nextAsc);
+        _diamonds++;
+        _retroactiveAscensionDiamondsAwarded = nextAsc;
         var ascTitle = CaseSimulatorService.GetAscensionTitle(nextAsc);
         _ownedTitleIds.Add(ascTitle.Id);
         _equippedTitleId = ascTitle.Id;
@@ -1806,10 +1835,42 @@ public sealed partial class MainViewModel
         }
 
         RpgUpgradeStatusText = keepInventory
-            ? $"⚡ ASCENSION PRESTIGE {nextAsc} COMPLETE (KEPT INVENTORY via Coinflip)! +{nextAsc * 0.5:0.0}× Luck & '{ascTitle.Title}'!"
-            : $"⚡ ASCENSION PRESTIGE {nextAsc} COMPLETE! Wallet & Inventory reset · +{nextAsc * 0.5:0.0}× Luck & '{ascTitle.Title}'!";
+            ? $"⚡ ASCENSION PRESTIGE {nextAsc} COMPLETE (+1 💎 Diamond · KEPT INVENTORY via Coinflip)! +{nextAsc * 0.5:0.0}× Luck & '{ascTitle.Title}'!"
+            : $"⚡ ASCENSION PRESTIGE {nextAsc} COMPLETE (+1 💎 Diamond)! Wallet & Inventory reset · +{nextAsc * 0.5:0.0}× Luck & '{ascTitle.Title}'!";
 
         RefreshCaseKpis();
+        RebuildFilteredInventory();
+        RefreshRpgUpgradesUi();
+        RefreshTitleShop();
+        SaveCaseSimState();
+    }
+
+    [RelayCommand]
+    private void PerformFreshStart()
+    {
+        if (IsModifierCaseSpinning || IsCaseSpinning || IsLootPoolSpinning || IsUpgraderRolling || IsJackpotEventOpen || AscensionModalFlipping)
+            return;
+
+        if (_rpgUpgrades.AscensionLevel < RpgUpgradeState.MaxAscensionLevel)
+        {
+            RpgUpgradeStatusText = $"Reach Ascension {RpgUpgradeState.MaxAscensionLevel} to unlock Fresh Start!";
+            return;
+        }
+
+        _freshStartCount++;
+        _rpgUpgrades = new RpgUpgradeState();
+        _retroactiveAscensionDiamondsAwarded = 0;
+        _walletBalanceUsd = CaseSimulatorService.DefaultStartingWalletUsd;
+        _bankBalanceUsd = 0;
+        _bankPrincipalUsd = 0;
+        CaseInventory.Clear();
+        _lastSpinItems.Clear();
+        RefreshLastSpinSellState();
+
+        RpgUpgradeStatusText = $"🔄 FRESH START CYCLE #{_freshStartCount + 1} BEGUN! Ascensions reset to 0/30 so you can earn 30 more 💎 Diamonds! Kept your 💎 {_diamonds:N0} Diamonds, Titles, Collection Book & Eternal Monument!";
+        _caseAudio.PlaySlotWin();
+        RefreshCaseKpis();
+        RefreshBankUi();
         RebuildFilteredInventory();
         RefreshRpgUpgradesUi();
         RefreshTitleShop();
