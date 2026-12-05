@@ -333,7 +333,8 @@ public sealed record UserProfileState(
     RpgUpgradeState? RpgUpgrades = null,
     string? FriendsSyncFolderPath = null,
     double BankBalanceUsd = 0.0,
-    double? BankPrincipalUsd = null)
+    double? BankPrincipalUsd = null,
+    List<CaseRolledItem>? AllTimeBestPulls = null)
 {
     public static UserProfileState Default() => new(
         "Exile",

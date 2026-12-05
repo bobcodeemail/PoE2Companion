@@ -994,6 +994,17 @@ public sealed partial class MainViewModel
         while (CaseInventory.Count > MaxStoredInventoryItems)
             CaseInventory.RemoveAt(CaseInventory.Count - 1);
 
+        var lifetimePulls = ProfileAllTimePulls
+            .Append(rolled)
+            .GroupBy(i => (i.RolledAtUtc, i.CaseName, i.Item.Weapon, i.Item.SkinName, i.Variant, i.FloatValue))
+            .Select(group => group.First())
+            .OrderByDescending(i => i.ValueUsd)
+            .Take(6)
+            .ToList();
+        ProfileAllTimePulls.Clear();
+        foreach (var item in lifetimePulls)
+            ProfileAllTimePulls.Add(item);
+
         if (updateHeadline)
         {
             string prefix = rolled.Item.Rarity == CaseItemRarity.ExceedinglyRare ? "★ GOLD UNBOXED! " : "Unboxed: ";

@@ -1276,6 +1276,7 @@ public sealed partial class MainViewModel
     public IReadOnlyList<string> LeaderboardSortOptions { get; } = ["Net Worth", "Wallet", "Cases Opened", "★ Golds"];
 
     public ObservableCollection<CaseRolledItem> ProfileTopTrophies { get; } = [];
+    public ObservableCollection<CaseRolledItem> ProfileAllTimePulls { get; } = [];
     public ObservableCollection<CaseRolledItem> ProfileInventoryItems { get; } = [];
     public ObservableCollection<ProfileTitleItemVm> PrestigeTitleShopItems { get; } = [];
     public ObservableCollection<LeaderboardRowVm> FriendsLeaderboard { get; } = [];
@@ -1319,6 +1320,16 @@ public sealed partial class MainViewModel
         ProfileAvatarAccentHex = string.IsNullOrWhiteSpace(prof.AvatarAccentHex) ? "#F59E0B" : prof.AvatarAccentHex;
         _equippedTitleId = string.IsNullOrWhiteSpace(prof.EquippedTitleId) ? "exile" : prof.EquippedTitleId;
         LoadProfileAvatarFromPath(prof.CustomAvatarPath);
+
+        ProfileAllTimePulls.Clear();
+        var savedLifetimePulls = (prof.AllTimeBestPulls ?? [])
+            .Concat(CaseInventory)
+            .GroupBy(i => (i.RolledAtUtc, i.CaseName, i.Item.Weapon, i.Item.SkinName, i.Variant, i.FloatValue))
+            .Select(group => group.First())
+            .OrderByDescending(i => i.ValueUsd)
+            .Take(6);
+        foreach (var item in savedLifetimePulls)
+            ProfileAllTimePulls.Add(item);
 
         _rpgUpgrades = prof.RpgUpgrades ?? new RpgUpgradeState();
         _myFriendCode = string.IsNullOrWhiteSpace(prof.FriendCode)
@@ -1372,7 +1383,8 @@ public sealed partial class MainViewModel
         _rpgUpgrades,
         _friendsSyncFolderPath,
         Math.Round(_bankBalanceUsd, 2),
-        Math.Round(_bankPrincipalUsd, 2));
+        Math.Round(_bankPrincipalUsd, 2),
+        ProfileAllTimePulls.ToList());
 
     private void EnsureBankTimerStarted()
     {
