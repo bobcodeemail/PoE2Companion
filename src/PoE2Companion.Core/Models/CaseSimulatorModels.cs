@@ -623,7 +623,8 @@ public sealed record UserProfileState(
     string? EquippedEmblemId = null,
     List<string>? OwnedEmblemIds = null,
     List<string>? OwnedMuseumExhibitIds = null,
-    List<string>? ProcessedSocialMessageIds = null)
+    List<string>? ProcessedSocialMessageIds = null,
+    bool? StopAutoSpinOnHypeZoom = null)
 {
     public static UserProfileState Default() => new(
         "Exile",

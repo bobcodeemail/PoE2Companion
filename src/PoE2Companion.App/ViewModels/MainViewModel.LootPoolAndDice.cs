@@ -581,6 +581,8 @@ public sealed partial class MainViewModel
             DiceHeadline = $"🎉 ROLLED {_diceFinal1} + {_diceFinal2} = {sum}! Won ${payout:N2} ({mult:0.#}× · Net +${net:N2})!";
             DiceHeadlineColorHex = "#4ADE80";
             _caseAudio.PlaySlotWin();
+            if (mult >= 5.0)
+                TriggerBigWinCelebration("Dice", mult, payout, "#4ADE80", $"Rolled {_diceFinal1} + {_diceFinal2} = {sum} ({mult:0.#}×)!");
         }
         else
         {

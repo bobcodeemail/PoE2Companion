@@ -145,6 +145,24 @@ public static class CaseImageCache
         });
     }
 
+    public static ImageSource? TryGetOrRequest(string? url, Action? onLoaded = null)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+        var immediate = TryGetImmediate(url);
+        if (immediate is not null) return immediate;
+
+        if (onLoaded is not null)
+        {
+            _ = Task.Run(async () =>
+            {
+                var loaded = await LoadImageSourceAsync(url).ConfigureAwait(false);
+                if (loaded is not null)
+                    Application.Current?.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, onLoaded);
+            });
+        }
+        return null;
+    }
+
     private static Task<ImageSource?> LoadImageSourceAsync(string url)
     {
         if (MemoryCache.TryGetValue(url, out var cached)) return Task.FromResult(cached);

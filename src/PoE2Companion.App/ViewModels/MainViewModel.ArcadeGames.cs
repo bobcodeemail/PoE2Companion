@@ -154,6 +154,8 @@ public sealed partial class MainViewModel
         CrashStatusHeadline = $"💰 CASHED OUT at {lockedMult:0.00}×! Won ${payout:N2} (Net +${net:N2})!";
         CrashStatusColorHex = "#4ADE80";
         _caseAudio.PlaySlotWin();
+        if (lockedMult >= 5.0)
+            TriggerBigWinCelebration("Crash", lockedMult, payout, "#F97316", $"Cashed out at {lockedMult:0.00}×!");
         RefreshCaseKpis();
         SaveCaseSimState();
     }

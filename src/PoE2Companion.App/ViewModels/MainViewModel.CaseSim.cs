@@ -154,18 +154,19 @@ public sealed partial class CaseReelTrackVm : ObservableObject
 {
     public int TrackNumber { get; init; }
     public ObservableCollection<CaseReelCardVm> Cards { get; } = [];
+    [ObservableProperty] private IReadOnlyList<CaseReelCard>? _rawCards;
+    [ObservableProperty] private bool _isSpinCompleted;
+    [ObservableProperty] private string _winnerSummary = string.Empty;
+    [ObservableProperty] private string _winnerValueText = string.Empty;
 
     internal void SetCards(IReadOnlyList<CaseReelCard> cards)
     {
-        int shared = Math.Min(Cards.Count, cards.Count);
-        for (int i = 0; i < shared; i++) Cards[i].Card = cards[i];
-        while (Cards.Count > cards.Count) Cards.RemoveAt(Cards.Count - 1);
-        for (int i = shared; i < cards.Count; i++) Cards.Add(new CaseReelCardVm(cards[i]));
+        RawCards = cards;
     }
 
     [ObservableProperty] private double _offsetX;
     [ObservableProperty] private string _statusBadge = "READY";
-    [ObservableProperty] private string _statusColorHex = "#64748B";
+    [ObservableProperty] private string _statusColorHex = "#334155";
     internal CaseSpinResult? ActiveSpin { get; set; }
     internal double StartOffsetX { get; set; }
     internal double TargetOffsetX { get; set; }
@@ -201,6 +202,21 @@ public sealed partial class MainViewModel
     public double CaseWindowHeight { get; set; } = 780.0;
 
     public event EventHandler<CaseRevealEventArgs>? GoldItemUnboxedRequested;
+    public event EventHandler<BigWinEventArgs>? BigWinCelebrationRequested;
+
+    internal void TriggerBigWinCelebration(string gameName, double multiplier, double payoutUsd, string accentHex = "#FACC15", string? detail = null)
+    {
+        if (!EnableCelebrationAnimations || multiplier < 5.0)
+            return;
+
+        CaseItemVariant soundVar = multiplier >= 100.0 ? CaseItemVariant.Galaxy
+            : multiplier >= 50.0 ? CaseItemVariant.Mythic
+            : multiplier >= 25.0 ? CaseItemVariant.Omnipotent
+            : multiplier >= 10.0 ? CaseItemVariant.MetaBreak
+            : CaseItemVariant.Normal;
+        _caseAudio.PlayReveal(CaseItemRarity.ExceedinglyRare, soundVar);
+        BigWinCelebrationRequested?.Invoke(this, new BigWinEventArgs(gameName, multiplier, payoutUsd, accentHex, detail ?? $"{multiplier:0.##}× Mega Multiplier Hit!"));
+    }
 
     public IReadOnlyList<int> AvailableSpinCounts { get; } = [1, 2, 3, 4, 5, 6, 8, 10];
     public IReadOnlyList<int> AvailableCoinFlipCounts { get; } = [1, 2, 3, 4, 5];
@@ -252,6 +268,10 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _caseSoundEnabled = true;
     [ObservableProperty] private bool _isAutoSpinActive;
     [ObservableProperty] private string _autoSpinButtonLabel = "Auto Spin: OFF";
+    [ObservableProperty] private bool _stopAutoSpinOnHypeZoom = true;
+    [ObservableProperty] private bool _isMultiColumnReels;
+    private bool _hypeZoomActiveThisSpin;
+    partial void OnStopAutoSpinOnHypeZoomChanged(bool value) => SaveCaseSimState();
     [ObservableProperty] private bool _caseShowPopups = true;
     [ObservableProperty] private bool _caseAutoSell;
     [ObservableProperty] private double _caseTrackHeight = 128.0;
@@ -865,20 +885,22 @@ public sealed partial class MainViewModel
         HasLastSpinItemsToSell = false;
         ReelHypeDimOpacity = 0.0;
         ReelHypeZoomScale = 1.0;
+        _hypeZoomActiveThisSpin = false;
 
         // Pre-compute 2-column layout (5 left + 5 right for 10-spin, 10 left + 10 right for Free 20-spin!)
         CaseReelColumns = trackCount >= 6 ? 2 : 1;
+        IsMultiColumnReels = CaseReelColumns == 2;
         int rows = CaseReelColumns == 2 ? (int)Math.Ceiling(trackCount / 2.0) : trackCount;
         double effectiveHalfWidth = CaseReelColumns == 2
-            ? Math.Max(140.0, (CaseReelViewportHalfWidth / 2.0) - 8.0)
-            : CaseReelViewportHalfWidth;
+            ? Math.Max(140.0, (CaseReelViewportHalfWidth / 2.0) - 14.0)
+            : Math.Max(180.0, CaseReelViewportHalfWidth - 10.0);
 
-        double availableHeight = Math.Max(260.0, CaseWindowHeight - 365.0);
-        double headerAndMargin = rows >= 8 ? 16.0 : (rows >= 4 ? 22.0 : 27.0);
-        double minTrackH = rows >= 8 ? 58.0 : 86.0;
-        double trackH = Math.Clamp((availableHeight / rows) - headerAndMargin, minTrackH, 128.0);
-        double cardH = Math.Max(48.0, trackH - 10.0);
-        double cardW = Math.Clamp(cardH * 1.18, 76.0, 132.0);
+        double availableHeight = Math.Max(260.0, CaseWindowHeight - 355.0);
+        double headerAndMargin = rows >= 8 ? 10.0 : (rows >= 4 ? 14.0 : 16.0);
+        double minTrackH = rows >= 8 ? 62.0 : 94.0;
+        double trackH = Math.Clamp((availableHeight / rows) - headerAndMargin, minTrackH, 136.0);
+        double cardH = Math.Max(52.0, trackH - 10.0);
+        double cardW = Math.Clamp(cardH * 1.18, 80.0, 134.0);
         double trackHRound = Math.Round(trackH, 1);
         double cardHRound = Math.Round(cardH, 1);
         double cardWRound = Math.Round(cardW, 1);
@@ -940,9 +962,12 @@ public sealed partial class MainViewModel
                 track.DurationSeconds = baseDuration + (i * staggerStep);
                 track.OffsetX = 0;
                 track.IsCompleted = false;
+                track.IsSpinCompleted = false;
+                track.WinnerSummary = string.Empty;
+                track.WinnerValueText = string.Empty;
                 track.LastTickCardIndex = -1;
-                track.StatusBadge = trackCount > 1 ? $"#{i + 1} SPINNING..." : "SPINNING...";
-                track.StatusColorHex = "#8E8E96";
+                track.StatusBadge = string.Empty;
+                track.StatusColorHex = "#334155";
                 track.SetCards(spin.ReelCards);
             }
             else
@@ -956,9 +981,12 @@ public sealed partial class MainViewModel
                     DurationSeconds = baseDuration + (i * staggerStep),
                     OffsetX = 0,
                     IsCompleted = false,
+                    IsSpinCompleted = false,
+                    WinnerSummary = string.Empty,
+                    WinnerValueText = string.Empty,
                     LastTickCardIndex = -1,
-                    StatusBadge = trackCount > 1 ? $"#{i + 1} SPINNING..." : "SPINNING...",
-                    StatusColorHex = "#8E8E96",
+                    StatusBadge = string.Empty,
+                    StatusColorHex = "#334155",
                 };
                 track.SetCards(spin.ReelCards);
                 CaseReelTracks.Add(track);
@@ -1018,17 +1046,25 @@ public sealed partial class MainViewModel
             double eased = 1.0 - Math.Pow(1.0 - t, 4.2);
             track.OffsetX = track.StartOffsetX + (track.TargetOffsetX - track.StartOffsetX) * eased;
 
-            // Approaching Gold / MetaBreak suspense dim + zoom (ONLY plays when the actual Winner IS Gold or MetaBreak!)
+            // Approaching Gold / MetaBreak / Post-MetaBreak suspense dim + zoom (starts earlier at t>=0.38 so it has room to breathe!)
             var winningItem = track.ActiveSpin.Winner;
-            if (EnableCelebrationAnimations && t >= 0.62 &&
-                (winningItem.Item.Rarity == CaseItemRarity.ExceedinglyRare || winningItem.IsMetaBreak))
+            bool isHypeDrop = winningItem.Item.Rarity == CaseItemRarity.ExceedinglyRare
+                || winningItem.IsMetaBreak
+                || CaseItemVariantPresentation.Tier(winningItem.PrimaryVariant) >= CaseItemVariantPresentation.Tier(CaseItemVariant.MetaBreak);
+            if (EnableCelebrationAnimations && t >= 0.38 && isHypeDrop)
             {
-                double rawP = Math.Clamp((t - 0.62) / 0.38, 0.0, 1.0);
+                double rawP = Math.Clamp((t - 0.38) / 0.56, 0.0, 1.0);
                 double smoothP = rawP * rawP * (3.0 - 2.0 * rawP);
                 if (smoothP > maxHypeProgress)
                 {
                     maxHypeProgress = smoothP;
-                    hypeIsMetaBreak = winningItem.IsMetaBreak;
+                    hypeIsMetaBreak = winningItem.IsMetaBreak || CaseItemVariantPresentation.Tier(winningItem.PrimaryVariant) >= CaseItemVariantPresentation.Tier(CaseItemVariant.MetaBreak);
+                }
+                if (!_hypeZoomActiveThisSpin)
+                {
+                    _hypeZoomActiveThisSpin = true;
+                    if (StopAutoSpinOnHypeZoom && IsAutoSpinActive)
+                        StopAutoSpin();
                 }
             }
 
@@ -1050,6 +1086,9 @@ public sealed partial class MainViewModel
                 var winner = track.ActiveSpin.Winner;
                 track.StatusBadge = $"{winner.DisplayTitle}  ({winner.ValueDisplay})";
                 track.StatusColorHex = winner.VariantAccentHex;
+                track.WinnerSummary = winner.DisplayTitle;
+                track.WinnerValueText = winner.ValueDisplay;
+                track.IsSpinCompleted = true;
 
                 _currentSpinWinners.Add(winner);
                 CompleteCaseRoll(winner, updateHeadline: CaseReelTracks.Count == 1, deferUiRefresh: CaseReelTracks.Count > 1);
@@ -1060,15 +1099,17 @@ public sealed partial class MainViewModel
             }
         }
 
-        // Apply or decay the approaching Gold/MetaBreak reel dim & zoom
-        if (!allDone && maxHypeProgress > 0.001)
+        // Apply hype zoom & dim during the spin and HOLD IT after landing until the next spin starts!
+        if (maxHypeProgress > 0.001)
         {
             ReelHypeGlowHex = hypeIsMetaBreak ? "#FF1E56" : "#FFD700";
-            ReelHypeDimOpacity = Math.Round(maxHypeProgress * (hypeIsMetaBreak ? 0.78 : 0.68), 3);
-            double maxZoom = hypeIsMetaBreak ? 1.20 : 1.13;
-            ReelHypeZoomScale = Math.Round(1.0 + (maxZoom - 1.0) * maxHypeProgress, 4);
+            double targetDim = Math.Round(maxHypeProgress * (hypeIsMetaBreak ? 0.78 : 0.68), 3);
+            double maxZoom = hypeIsMetaBreak ? 1.20 : 1.14;
+            double targetZoom = Math.Round(1.0 + (maxZoom - 1.0) * maxHypeProgress, 4);
+            if (targetDim > ReelHypeDimOpacity) ReelHypeDimOpacity = targetDim;
+            if (targetZoom > ReelHypeZoomScale) ReelHypeZoomScale = targetZoom;
         }
-        else if (ReelHypeDimOpacity > 0.0 || ReelHypeZoomScale > 1.0001)
+        else if (!_hypeZoomActiveThisSpin && (ReelHypeDimOpacity > 0.0 || ReelHypeZoomScale > 1.0001))
         {
             ReelHypeDimOpacity = 0.0;
             ReelHypeZoomScale = 1.0;
@@ -1078,8 +1119,7 @@ public sealed partial class MainViewModel
         {
             StopCaseSpinRenderLoop();
             IsCaseSpinning = false;
-            ReelHypeDimOpacity = 0.0;
-            ReelHypeZoomScale = 1.0;
+            // Intentionally keep ReelHypeDimOpacity & ReelHypeZoomScale active if _hypeZoomActiveThisSpin so the rare hit breathes until next spin!
 
             _lastSpinItems.Clear();
             _lastSpinItems.AddRange(_currentSpinWinners);
@@ -1873,3 +1913,10 @@ public sealed record CaseRevealEventArgs(
     CaseRolledItem Item,
     int SpinCount = 1,
     double TotalSpinValueUsd = 0);
+
+public sealed record BigWinEventArgs(
+    string GameName,
+    double Multiplier,
+    double PayoutUsd,
+    string AccentHex,
+    string Detail);

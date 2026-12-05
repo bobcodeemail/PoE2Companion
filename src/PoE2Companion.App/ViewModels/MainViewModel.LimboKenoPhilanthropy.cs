@@ -148,6 +148,8 @@ public sealed partial class MainViewModel
             LimboStatusHeadline = $"🎯 LIMBO HIT! Rolled {rolled:0.00}× (Target {target:0.00}×) → Won {ProfileTitleDefinition.FormatCompactUsd(payout)}!";
             LimboStatusColorHex = "#4ADE80";
             _caseAudio.PlaySlotWin();
+            if (target >= 5.0)
+                TriggerBigWinCelebration("Limbo", target, payout, "#A855F7", $"Rolled {rolled:0.00}× (Target {target:0.00}×)!");
         }
         else
         {
@@ -304,6 +306,8 @@ public sealed partial class MainViewModel
             KenoStatusHeadline = $"🔢 KENO HIT! Matched {hits}/{selected.Count} ({mult:0.##}×) → Won {ProfileTitleDefinition.FormatCompactUsd(payout)}!";
             KenoStatusColorHex = "#4ADE80";
             _caseAudio.PlaySlotWin();
+            if (mult >= 5.0)
+                TriggerBigWinCelebration("Keno", mult, payout, "#22D3EE", $"Matched {hits}/{selected.Count} numbers!");
         }
         else
         {

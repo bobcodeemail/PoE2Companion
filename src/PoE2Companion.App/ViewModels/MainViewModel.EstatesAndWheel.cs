@@ -393,6 +393,7 @@ public sealed partial class MainViewModel
                 WheelStatusHeadline = $"🔥👑 5% JACKPOT HIT — 5× CURRENT WALLET! Won +{ProfileTitleDefinition.FormatCompactUsd(bonus)} → Wallet: {ProfileTitleDefinition.FormatCompactUsd(_walletBalanceUsd)}!";
                 WheelStatusColorHex = "#FFD700";
                 _caseAudio.PlaySlotWin();
+                TriggerBigWinCelebration("Wheel of Fortune", 5.0, bonus, "#FFD700", "5% ULTRA JACKPOT — 5× CURRENT WALLET!");
                 break;
             }
             case 1: // 10% -> +1 Diamond

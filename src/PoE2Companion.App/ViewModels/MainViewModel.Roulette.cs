@@ -270,6 +270,8 @@ public sealed partial class MainViewModel
             RouletteResultHeadline = $"🎉 LANDED {n} {colorName}! Won ${payout:N2} ({baseMult:0}× · Net +${net:N2})!";
             RouletteResultColorHex = "#4ADE80";
             _caseAudio.PlaySlotWin();
+            if (baseMult >= 5.0)
+                TriggerBigWinCelebration("Roulette", baseMult, payout, "#EF4444", $"Landed {n} {colorName} ({baseMult:0}×)!");
         }
         else
         {

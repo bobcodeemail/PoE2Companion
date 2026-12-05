@@ -161,6 +161,7 @@ public partial class MainWindow : Window
         _vm.ClearRitualOverlayRequested += (_, _) => CloseRitualOverlay();
         _vm.SnowAnimationStateChanged += (_, active) => UpdateSnowAnimation(active);
         _vm.GoldItemUnboxedRequested += (_, args) => PlayGoldCelebration(args);
+        _vm.BigWinCelebrationRequested += (_, args) => PlayBigWinCelebration(args);
 
         InitializeTrayIcon();
 
@@ -492,7 +493,7 @@ public partial class MainWindow : Window
 
     private void OnSnowRenderFrame(object? sender, EventArgs e)
     {
-        if (!IsVisible || SnowCanvas.Visibility != Visibility.Visible)
+        if (!IsVisible || SnowCanvas.Visibility != Visibility.Visible || _vm.IsCaseSpinning)
             return;
 
         double now = _snowStopwatch.Elapsed.TotalSeconds;
@@ -1174,6 +1175,143 @@ public partial class MainWindow : Window
         GoldHaloRotate.BeginAnimation(RotateTransform.AngleProperty, spinAnim);
 
         SpawnGoldSparkBurst(sparkPalette, sparkCount, item.IsMetaBreak || isPostMetaBreak);
+        if (!_isGoldBurstRenderHooked)
+        {
+            _goldBurstStopwatch.Restart();
+            _lastGoldBurstElapsed = 0;
+            CompositionTarget.Rendering += OnGoldBurstRenderFrame;
+            _isGoldBurstRenderHooked = true;
+        }
+    }
+
+    private async void PlayBigWinCelebration(BigWinEventArgs args)
+    {
+        if (GoldCelebrationOverlay is null)
+            return;
+
+        _goldCelebrationShownUtc = DateTime.UtcNow;
+        GoldCelebrateTitle.Text = $"{args.GameName.ToUpperInvariant()}  ·  {args.Multiplier:0.##}× MULTIPLIER!";
+        GoldCelebrateMeta.Text = args.Detail;
+        GoldCelebrateValue.Text = ProfileTitleDefinition.FormatCompactUsd(args.PayoutUsd);
+        if (GoldCelebrateSpinTotalBadge is not null) GoldCelebrateSpinTotalBadge.Visibility = Visibility.Collapsed;
+        GoldCelebrateImage.Visibility = Visibility.Collapsed;
+
+        bool isUltra = args.Multiplier >= 25.0;
+        bool isHuge = args.Multiplier >= 10.0;
+        GoldCelebrateBannerText.Text = args.Multiplier >= 100.0
+            ? $"🌌⚡  C O S M I C   {args.Multiplier:0.##}×   M E G A   W I N  ⚡🌌"
+            : isUltra ? $"👑🔥  U L T R A   {args.Multiplier:0.##}×   J A C K P O T  🔥👑"
+            : isHuge ? $"⚡🔥  M E G A   {args.Multiplier:0.##}×   H I T  🔥⚡"
+            : $"🔥🏆  C I N E M A T I C   {args.Multiplier:0.##}×   B I G   W I N  🏆🔥";
+
+        Color accentColor;
+        try { accentColor = (Color)ColorConverter.ConvertFromString(args.AccentHex); }
+        catch { accentColor = Color.FromRgb(250, 204, 21); }
+
+        var accentBrush = new SolidColorBrush(accentColor);
+        accentBrush.Freeze();
+        GoldShowcaseCard.BorderBrush = accentBrush;
+        GoldCelebrateBannerText.Foreground = accentBrush;
+        GoldCelebrateValue.Foreground = accentBrush;
+        GoldCollectButton.Background = accentBrush;
+        GoldShockwaveRing.Stroke = accentBrush;
+
+        _aftershocks.Clear();
+        _particleMotionMode = args.Multiplier >= 50.0 ? ParticleMotionMode.GalaxySpiral
+            : isUltra ? ParticleMotionMode.DivineAscent
+            : isHuge ? ParticleMotionMode.VolcanicPlume
+            : ParticleMotionMode.RadialBurst;
+        _shakeMagnitude = isUltra ? 52.0 : (isHuge ? 34.0 : 20.0);
+        if (isHuge) _aftershocks.Add((0.45, isUltra ? 36.0 : 22.0));
+        if (isUltra) _aftershocks.Add((0.95, 28.0));
+
+        if (MetaBreakShardLayer is not null)
+            MetaBreakShardLayer.Visibility = isHuge ? Visibility.Visible : Visibility.Collapsed;
+
+        // Cinematic Sol's RNG star buildup for 10x+ wins
+        if (isHuge && SolCutsceneOverlay is not null && SolCenterStar is not null && SolOuterRing is not null && SolInnerRing is not null)
+        {
+            SolCutsceneOverlay.Visibility = Visibility.Visible;
+            SolCenterStar.Fill = accentBrush;
+            SolCenterStarGlow.Stroke = accentBrush;
+            SolOuterRing.Stroke = accentBrush;
+            SolInnerRing.Stroke = Brushes.White;
+            SolPulseRing.Stroke = accentBrush;
+            SolOrbitRing.Stroke = new SolidColorBrush(Color.FromArgb(190, accentColor.R, accentColor.G, accentColor.B));
+            SolGlowHot.Color = Color.FromArgb(190, accentColor.R, accentColor.G, accentColor.B);
+            SolGlowMid.Color = Color.FromArgb(75, accentColor.R, accentColor.G, accentColor.B);
+            SolCoreGlow.Opacity = 0.72;
+            SolOrbitRing.Opacity = 0.78;
+
+            int cutMs = isUltra ? 1800 : 1150;
+            var ease = new PowerEase { Power = 3.2, EasingMode = EasingMode.EaseIn };
+            SolStarRotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, isUltra ? 1800 : 900, TimeSpan.FromMilliseconds(cutMs)) { EasingFunction = ease });
+            SolStarScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.22, isUltra ? 3.6 : 2.5, TimeSpan.FromMilliseconds(cutMs)) { EasingFunction = ease });
+            SolStarScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.22, isUltra ? 3.6 : 2.5, TimeSpan.FromMilliseconds(cutMs)) { EasingFunction = ease });
+            SolOuterRingRotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, -1080, TimeSpan.FromMilliseconds(cutMs)) { EasingFunction = ease });
+            SolInnerRingRotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 1440, TimeSpan.FromMilliseconds(cutMs)) { EasingFunction = ease });
+
+            int pulses = isUltra ? 4 : 3;
+            int stepMs = cutMs / pulses;
+            for (int p = 0; p < pulses; p++)
+            {
+                var ps = new DoubleAnimation(0.15, 5.4, TimeSpan.FromMilliseconds(Math.Max(260, stepMs))) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+                var pf = new DoubleAnimation(0.95, 0.0, TimeSpan.FromMilliseconds(Math.Max(260, stepMs)));
+                SolPulseScale.BeginAnimation(ScaleTransform.ScaleXProperty, ps);
+                SolPulseScale.BeginAnimation(ScaleTransform.ScaleYProperty, ps);
+                SolPulseRing.BeginAnimation(OpacityProperty, pf);
+                await Task.Delay(stepMs);
+            }
+            SolCutsceneOverlay.Visibility = Visibility.Collapsed;
+        }
+
+        // Anime Impact Frames
+        if (ImpactFlashOverlay is not null)
+        {
+            ImpactFlashOverlay.Visibility = Visibility.Visible;
+            (Color Bg, double Op, int Ms)[] frames = isUltra
+                ? [(Colors.White, 1.0, 55), (Colors.Black, 0.99, 60), (accentColor, 0.95, 48), (Colors.White, 0.98, 52)]
+                : [(Colors.White, 0.96, 44), (Color.FromRgb(4, 4, 8), 0.96, 48), (accentColor, 0.88, 42)];
+            for (int f = 0; f < frames.Length; f++)
+            {
+                var fb = new SolidColorBrush(frames[f].Bg); fb.Freeze();
+                ImpactFlashOverlay.Background = fb;
+                ImpactFlashOverlay.Opacity = frames[f].Op;
+                if (ImpactSpeedLines is not null) ImpactSpeedLines.Opacity = f % 2 == 0 ? 0.92 : 0.65;
+                await Task.Delay(frames[f].Ms);
+            }
+            ImpactFlashOverlay.Visibility = Visibility.Collapsed;
+        }
+
+        GoldCelebrationOverlay.Visibility = Visibility.Visible;
+        GoldCelebrationOverlay.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(110)));
+
+        var popEase = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = isUltra ? 1.05 : 0.78 };
+        var scaleAnim = new DoubleAnimation(0.08, 1.0, TimeSpan.FromMilliseconds(isUltra ? 620 : 480)) { EasingFunction = popEase };
+        GoldCardScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleAnim);
+        GoldCardScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleAnim);
+
+        var ringEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var ringScale = new DoubleAnimation(0.12, isUltra ? 5.6 : 4.0, TimeSpan.FromMilliseconds(850)) { EasingFunction = ringEase };
+        var ringFade = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(850));
+        GoldShockwaveScale.BeginAnimation(ScaleTransform.ScaleXProperty, ringScale);
+        GoldShockwaveScale.BeginAnimation(ScaleTransform.ScaleYProperty, ringScale);
+        GoldShockwaveRing.BeginAnimation(OpacityProperty, ringFade);
+
+        if (GoldShockwaveRing2 is not null && GoldShockwaveScale2 is not null)
+        {
+            GoldShockwaveRing2.Stroke = Brushes.White;
+            var ringScale2 = new DoubleAnimation(0.15, 4.8, TimeSpan.FromMilliseconds(880)) { BeginTime = TimeSpan.FromMilliseconds(110), EasingFunction = ringEase };
+            var ringFade2 = new DoubleAnimation(0.85, 0.0, TimeSpan.FromMilliseconds(880)) { BeginTime = TimeSpan.FromMilliseconds(110) };
+            GoldShockwaveScale2.BeginAnimation(ScaleTransform.ScaleXProperty, ringScale2);
+            GoldShockwaveScale2.BeginAnimation(ScaleTransform.ScaleYProperty, ringScale2);
+            GoldShockwaveRing2.BeginAnimation(OpacityProperty, ringFade2);
+        }
+
+        GoldHaloRotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(isUltra ? 1.6 : 5.5)) { RepeatBehavior = RepeatBehavior.Forever });
+
+        Color[] palette = [accentColor, Colors.White, Color.FromRgb(255, 215, 0), Color.FromRgb(56, 232, 255), Color.FromRgb(244, 114, 182)];
+        SpawnGoldSparkBurst(palette, isUltra ? 520 : (isHuge ? 320 : 210), isHuge);
         if (!_isGoldBurstRenderHooked)
         {
             _goldBurstStopwatch.Restart();

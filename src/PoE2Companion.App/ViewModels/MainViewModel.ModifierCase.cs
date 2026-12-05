@@ -195,7 +195,9 @@ public sealed partial class MainViewModel
                 ModifierCaseImpactLabel = multiplier >= 20 ? $"MYTHIC HIT · {multiplier:0.#}×" : multiplier >= 8 ? $"HUGE HIT · {multiplier:0.#}×" : $"MODIFIER ADDED · {multiplier:0.#}×";
                 ModifierCaseReelBadge = $"{CaseItemVariantPresentation.Badge(_modifierCaseResultVariant)} · {multiplier:0.#}×";
                 ModifierCaseStatus = $"Success! Added {CaseItemVariantPresentation.Badge(_modifierCaseResultVariant)} ({multiplier:0.#}×) · {modified.DisplayTitle} is now worth {modified.ValueDisplay}.";
-                _caseAudio.PlayReveal(modified.Item.Rarity, modified.Variant);
+                _caseAudio.PlayReveal(modified.Item.Rarity, _modifierCaseResultVariant);
+                if (EnableCelebrationAnimations && (multiplier >= 4.0 || CaseItemVariantPresentation.Tier(_modifierCaseResultVariant) >= CaseItemVariantPresentation.Tier(CaseItemVariant.Pearlescent)))
+                    GoldItemUnboxedRequested?.Invoke(this, new CaseRevealEventArgs(modified, 1, modified.ValueUsd));
             }
             else
             {

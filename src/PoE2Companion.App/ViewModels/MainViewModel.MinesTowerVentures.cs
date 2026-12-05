@@ -230,6 +230,8 @@ public sealed partial class MainViewModel
         MinesStatusHeadline = $"💰 CASHED OUT at {_minesCurrentMultiplier:0.00}× ({_minesGemsFound} Gems)! Won {ProfileTitleDefinition.FormatCompactUsd(payout)}!";
         MinesStatusColorHex = "#4ADE80";
         _caseAudio.PlaySlotWin();
+        if (_minesCurrentMultiplier >= 5.0)
+            TriggerBigWinCelebration("Mines", _minesCurrentMultiplier, payout, "#38BDF8", $"Cashed out at {_minesCurrentMultiplier:0.00}×!");
         RefreshCaseKpis();
         SaveCaseSimState();
     }
@@ -370,9 +372,13 @@ public sealed partial class MainViewModel
         }
 
         bool isHard = SelectedTowerDifficulty.StartsWith("Hard", StringComparison.OrdinalIgnoreCase);
-        double floorMult = isHard ? 2.85 : 1.44;
-        _towerCurrentMultiplier = Math.Round(_towerCurrentMultiplier * floorMult, 2);
         _towerCurrentFloor++;
+        // Rebalanced 8-floor Dragon Tower curve:
+        // Floor 1 & 2 stay 1.00× (multiplier starts building AFTER 2nd correct guess), hits 2.00× on Floor 5, max 4.00× at summit!
+        double[] normalCurve = [1.00, 1.00, 1.30, 1.65, 2.00, 2.55, 3.25, 4.00];
+        double[] hardCurve = [1.00, 1.00, 1.35, 1.70, 2.00, 2.65, 3.35, 4.00];
+        int floorIdx = Math.Clamp(_towerCurrentFloor - 1, 0, 7);
+        _towerCurrentMultiplier = isHard ? hardCurve[floorIdx] : normalCurve[floorIdx];
 
         double pot = Math.Round(_towerActiveWager * _towerCurrentMultiplier * GetMinigamePayoutMultiplier(), 2);
         TowerMultiplierDisplay = $"{_towerCurrentMultiplier:0.00}×";
@@ -396,7 +402,9 @@ public sealed partial class MainViewModel
             next.BorderHex = "#FACC15";
         }
 
-        TowerStatusHeadline = $"🐉 SAFE! Reached Floor {_towerCurrentFloor + 1} → {_towerCurrentMultiplier:0.00}× ({ProfileTitleDefinition.FormatCompactUsd(pot)})! Climb higher or Cash Out!";
+        TowerStatusHeadline = _towerCurrentFloor <= 2
+            ? $"🐉 SAFE! Cleared Floor {_towerCurrentFloor}/8 (1.00× — Multiplier starts climbing on Floor 3!)"
+            : $"🐉 SAFE! Reached Floor {_towerCurrentFloor + 1} → {_towerCurrentMultiplier:0.00}× ({ProfileTitleDefinition.FormatCompactUsd(pot)})! Climb higher or Cash Out!";
         TowerStatusColorHex = "#4ADE80";
     }
 

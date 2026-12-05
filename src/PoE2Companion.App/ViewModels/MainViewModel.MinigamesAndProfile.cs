@@ -599,6 +599,8 @@ public sealed partial class MainViewModel
             while (PlinkoRecentDrops.Count > 10) PlinkoRecentDrops.RemoveAt(PlinkoRecentDrops.Count - 1);
 
             if (bestMult >= 5.0 || net > 0) _caseAudio.PlaySlotWin();
+            if (bestMult >= 5.0)
+                TriggerBigWinCelebration("Plinko", bestMult, totalPayout, "#FACC15", $"Landed [{string.Join(", ", labels)}]!");
             RefreshCaseKpis();
             SaveCaseSimState();
         }
@@ -1488,6 +1490,7 @@ public sealed partial class MainViewModel
         InitializePhilanthropy(prof);
         InitializeEmblemsAndMuseum(prof);
         InitializeSocialInbox(prof);
+        StopAutoSpinOnHypeZoom = prof.StopAutoSpinOnHypeZoom ?? true;
         RefreshHiLoStreakUpgradeUi();
 
         RefreshRpgUpgradesUi();
@@ -1537,7 +1540,8 @@ public sealed partial class MainViewModel
         _equippedEmblemId,
         _ownedEmblemIds.ToList(),
         _ownedMuseumExhibits.ToList(),
-        ExportProcessedSocialIds());
+        ExportProcessedSocialIds(),
+        StopAutoSpinOnHypeZoom);
 
     private void EnsureBankTimerStarted()
     {
