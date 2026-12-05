@@ -476,7 +476,7 @@ public partial class MainWindow : Window
             return;
         double dt = Math.Clamp(now - _lastSnowElapsed, 0.001, 0.05);
         _lastSnowElapsed = now;
-        double frameScale = dt * 30.0; // Normalized to original 30fps speed so 60/120/144fps is identical speed, just ultra-smooth!
+        double frameScale = dt * 30.0; // Preserve particle speed at the capped 30 updates per second.
 
         double w = Math.Max(ActualWidth, 400);
         double h = Math.Max(ActualHeight, 300);
