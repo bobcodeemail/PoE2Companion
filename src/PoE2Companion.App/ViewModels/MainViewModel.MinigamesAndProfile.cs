@@ -1536,7 +1536,7 @@ public sealed partial class MainViewModel
             if (_bankSecondsRemaining <= 0)
             {
                 _bankSecondsRemaining = 180;
-                double effectiveBankRatePercent = _rpgUpgrades.BankInterestRatePercent + MonumentBankRateBonus;
+                double effectiveBankRatePercent = _rpgUpgrades.BankInterestRatePercent + MonumentBankRateBonus + _rpgUpgrades.VaultRateBonus;
                 double rate = effectiveBankRatePercent / 100.0;
                 double earned = Math.Round(_bankBalanceUsd * rate, 2);
                 if (earned > 0)
@@ -1555,8 +1555,8 @@ public sealed partial class MainViewModel
     {
         BankBalanceDisplay = ProfileTitleDefinition.FormatCompactUsd(_bankBalanceUsd);
         BankWithdrawableDisplay = $"Available interest: {ProfileTitleDefinition.FormatCompactUsd(Math.Max(0, _bankBalanceUsd - _bankPrincipalUsd))}";
-        double effectiveBankCap = Math.Round(_rpgUpgrades.MaxBankDepositUsd * MonumentBankCapMultiplier, 0);
-        double effectiveBankRate = _rpgUpgrades.BankInterestRatePercent + MonumentBankRateBonus;
+        double effectiveBankCap = Math.Round(_rpgUpgrades.MaxBankDepositUsd * MonumentBankCapMultiplier * _rpgUpgrades.VaultCapMultiplier, 0);
+        double effectiveBankRate = _rpgUpgrades.BankInterestRatePercent + MonumentBankRateBonus + _rpgUpgrades.VaultRateBonus;
         BankCapDisplay = $"Max Deposit: {ProfileTitleDefinition.FormatCompactUsd(effectiveBankCap)}";
         BankInterestRateDisplay = $"Rate: {effectiveBankRate:0.#}% / 3 min";
         int mins = _bankSecondsRemaining / 60;
@@ -1569,7 +1569,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void DepositBank(string? preset)
     {
-        double maxCap = Math.Round(_rpgUpgrades.MaxBankDepositUsd * MonumentBankCapMultiplier, 0);
+        double maxCap = Math.Round(_rpgUpgrades.MaxBankDepositUsd * MonumentBankCapMultiplier * _rpgUpgrades.VaultCapMultiplier, 0);
         double headroom = Math.Max(0, Math.Round(maxCap - _bankPrincipalUsd, 2));
         if (headroom < 1.0)
         {
@@ -1696,6 +1696,9 @@ public sealed partial class MainViewModel
         RpgUpgradeItems.Add(new RpgUpgradeItemVm("event_power", "Event Resonance", "Increase timed-event boosts (maximum 10×)", _rpgUpgrades.EventPowerLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(8000, _rpgUpgrades.EventPowerLevel, asc), $"Current: +{_rpgUpgrades.EventPowerLevel * 5}% event potency", "#FACC15"));
         RpgUpgradeItems.Add(new RpgUpgradeItemVm("singularity", "Singularity Core", "+10% Singularity and dice payouts per level", _rpgUpgrades.SingularityLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(9000, _rpgUpgrades.SingularityLevel, asc), $"Current: +{_rpgUpgrades.SingularityLevel * 10}% singularity payout", "#E879F9"));
         RpgUpgradeItems.Add(new RpgUpgradeItemVm("blackjack_poker", "🃏 Card Shark (BJ & Poker)", "+4% Blackjack & 3-Card Poker profits per level (Max 5 → +20%)", _rpgUpgrades.BlackjackPokerLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(5500, _rpgUpgrades.BlackjackPokerLevel, asc), $"Current: +{_rpgUpgrades.BlackjackPokerLevel * 4}% BJ & 3-Card Poker profits", "#38BDF8"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm("estate_mogul", "🏠 Estate Mogul", "+10% Real Estate appreciation rate per level (Max 5 → +50%)", _rpgUpgrades.EstateMogulLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(8500, _rpgUpgrades.EstateMogulLevel, asc), $"Current: +{_rpgUpgrades.EstateMogulLevel * 10}% estate growth", "#4ADE80"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm("vault_architect", "🏦 Vault Architect", "+15% Bank Cap & +0.5% Bank Interest Rate per level", _rpgUpgrades.VaultArchitectLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(9500, _rpgUpgrades.VaultArchitectLevel, asc), $"Current: +{_rpgUpgrades.VaultArchitectLevel * 15}% Cap · +{_rpgUpgrades.VaultArchitectLevel * 0.5:0.0}% Rate", "#2DD4BF"));
+        RpgUpgradeItems.Add(new RpgUpgradeItemVm("venture_tycoon", "🚀 Venture Tycoon", "+12% Galactic Ventures cash dividends per level", _rpgUpgrades.VentureTycoonLevel, RpgUpgradeState.MaxUpgradeLevel, ComputeUpgradeCost(11000, _rpgUpgrades.VentureTycoonLevel, asc), $"Current: +{_rpgUpgrades.VentureTycoonLevel * 12}% venture dividends", "#A855F7"));
 
         OnPropertyChanged(nameof(CollectionBookLuckBonus));
         if (IsCollectionBookViewActive || SelectedMainTabIndex == 3) RefreshCollectionBookItems();
@@ -1705,7 +1708,7 @@ public sealed partial class MainViewModel
         AscensionStatusBadge = $"Ascension Prestige {asc} / {RpgUpgradeState.MaxAscensionLevel}  (+{asc * 0.5:0.0}× Permanent Luck · Bank {_rpgUpgrades.BankInterestRatePercent:0}% / 3m)";
         AscensionButtonLabel = asc >= RpgUpgradeState.MaxAscensionLevel
             ? "MAX ASCENSION XXX REACHED 👑"
-            : (CanAscendNow ? $"⚡ ASCEND TO PRESTIGE {asc + 1} (+0.5× Luck · +2% Bank · +$100K Cap)" : "ASCEND (Max all 13 upgrades to Lv 5 first)");
+            : (CanAscendNow ? $"⚡ ASCEND TO PRESTIGE {asc + 1} (+0.5× Luck · +2% Bank · +$100K Cap)" : "ASCEND (Max all 16 upgrades to Lv 5 first)");
         RefreshBankUi();
         RefreshActiveBuffsSummary();
         UpdateCaseSpinButtonLabel();
@@ -1772,6 +1775,9 @@ public sealed partial class MainViewModel
             "event_power" => _rpgUpgrades with { EventPowerLevel = _rpgUpgrades.EventPowerLevel + 1 },
             "singularity" => _rpgUpgrades with { SingularityLevel = _rpgUpgrades.SingularityLevel + 1 },
             "blackjack_poker" => _rpgUpgrades with { BlackjackPokerLevel = _rpgUpgrades.BlackjackPokerLevel + 1 },
+            "estate_mogul" => _rpgUpgrades with { EstateMogulLevel = _rpgUpgrades.EstateMogulLevel + 1 },
+            "vault_architect" => _rpgUpgrades with { VaultArchitectLevel = _rpgUpgrades.VaultArchitectLevel + 1 },
+            "venture_tycoon" => _rpgUpgrades with { VentureTycoonLevel = _rpgUpgrades.VentureTycoonLevel + 1 },
             _ => _rpgUpgrades
         };
 
@@ -1989,8 +1995,9 @@ public sealed partial class MainViewModel
     {
         double invVal = Math.Round(CaseInventory.Sum(i => i.ValueUsd), 2);
         double estatesVal = Math.Round(GetTotalRealEstateValueUsd(), 2);
-        double netWorth = Math.Round(_walletBalanceUsd + invVal + _bankBalanceUsd + estatesVal, 2);
-        double totalEarned = Math.Round(Math.Max(netWorth, _caseSoldProceedsUsd + netWorth), 2);
+        // Leaderboard Net Worth = Sum of Real Estate Portfolio + Vault Bank Balance!
+        double netWorth = Math.Round(_bankBalanceUsd + estatesVal, 2);
+        double totalEarned = Math.Round(Math.Max(netWorth + _walletBalanceUsd + invVal, _caseSoldProceedsUsd + netWorth), 2);
         int resets = _freshStartCount + _monumentRebirthCount;
         return new FriendProfileEntry(
             _myFriendCode,

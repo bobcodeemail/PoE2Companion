@@ -500,7 +500,7 @@ public sealed partial class MainViewModel
         }
 
         if (totalCash <= 0) return;
-        totalCash = Math.Round(totalCash, 2);
+        totalCash = Math.Round(totalCash * _rpgUpgrades.VentureDividendMultiplier, 2);
         if (!IsDevInfiniteMoneyActive)
             _walletBalanceUsd = Math.Round(_walletBalanceUsd + totalCash, 2);
 

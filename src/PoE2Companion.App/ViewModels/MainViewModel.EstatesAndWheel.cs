@@ -146,7 +146,7 @@ public sealed partial class MainViewModel
         foreach (var def in AllPropertyDefs)
         {
             if (!_ownedProperties.TryGetValue(def.Id, out var cur) || cur.Quantity <= 0) continue;
-            double gain = Math.Round(cur.CurrentMarketValueUsd * (def.AppreciationRatePercentPerMin / 100.0), 2);
+            double gain = Math.Round(cur.CurrentMarketValueUsd * ((def.AppreciationRatePercentPerMin * _rpgUpgrades.EstateAppreciationMultiplier) / 100.0), 2);
             double updated = Math.Round(cur.CurrentMarketValueUsd + gain, 2);
             totalGain += gain;
             _ownedProperties[def.Id] = cur with { CurrentMarketValueUsd = updated, LastAppreciatedUtc = now };

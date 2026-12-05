@@ -527,7 +527,10 @@ public sealed record RpgUpgradeState(
     int CollectionBookLevel = 0,
     int EventPowerLevel = 0,
     int SingularityLevel = 0,
-    int BlackjackPokerLevel = 0)
+    int BlackjackPokerLevel = 0,
+    int EstateMogulLevel = 0,
+    int VaultArchitectLevel = 0,
+    int VentureTycoonLevel = 0)
 {
     public const int MaxUpgradeLevel = 5;
     public const int MaxAscensionLevel = 30;
@@ -544,7 +547,10 @@ public sealed record RpgUpgradeState(
         && CollectionBookLevel >= MaxUpgradeLevel
         && EventPowerLevel >= MaxUpgradeLevel
         && SingularityLevel >= MaxUpgradeLevel
-        && BlackjackPokerLevel >= MaxUpgradeLevel;
+        && BlackjackPokerLevel >= MaxUpgradeLevel
+        && EstateMogulLevel >= MaxUpgradeLevel
+        && VaultArchitectLevel >= MaxUpgradeLevel
+        && VentureTycoonLevel >= MaxUpgradeLevel;
 
     public double PermanentLuckBonus => (LuckLevel * 0.12) + (AscensionLevel * 0.50);
     public double SellValueMultiplier => 1.0 + (HagglerLevel * 0.08);
@@ -555,6 +561,10 @@ public sealed record RpgUpgradeState(
     public double CryptoScratchMultiplier => 1.0 + (CryptoScratchLevel * 0.12);
     public double DiceSingularityMultiplier => 1.0 + (DicePoolLevel * 0.15) + (SingularityLevel * 0.10);
     public double BlackjackPokerMultiplier => 1.0 + (BlackjackPokerLevel * 0.04);
+    public double EstateAppreciationMultiplier => 1.0 + (EstateMogulLevel * 0.10);
+    public double VaultCapMultiplier => 1.0 + (VaultArchitectLevel * 0.15);
+    public double VaultRateBonus => VaultArchitectLevel * 0.5;
+    public double VentureDividendMultiplier => 1.0 + (VentureTycoonLevel * 0.12);
     public double ModifierForgeProtection => ModifierForgeLevel * 0.02;
     public double EventPowerMultiplier => 1.0 + EventPowerLevel * 0.05;
     public double LootPoolWeightMultiplier => 1.0 + (DicePoolLevel * 0.04);

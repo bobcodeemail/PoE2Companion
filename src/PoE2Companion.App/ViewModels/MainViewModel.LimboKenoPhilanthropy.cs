@@ -56,7 +56,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _isLimboRolling;
     [ObservableProperty] private string _limboResultDisplay = "1.00×";
     [ObservableProperty] private string _limboResultColorHex = "#38BDF8";
-    [ObservableProperty] private string _limboWinChanceLabel = "Win Chance: ~47.5%";
+    [ObservableProperty] private string _limboWinChanceLabel = "Win Chance: ~39.0%";
     [ObservableProperty] private string _limboStatusHeadline = "Choose your Target Multiplier (1.2× to 100×) and roll! If the Limbo surge hits or passes your target, you win Wager × Target!";
     [ObservableProperty] private string _limboStatusColorHex = "#38BDF8";
 
@@ -65,7 +65,7 @@ public sealed partial class MainViewModel
         if (double.TryParse(value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double target) && target >= 1.2)
         {
             double clamped = Math.Clamp(target, 1.2, 100.0);
-            double chance = Math.Clamp((0.95 / clamped) * 100.0, 0.95, 79.1);
+            double chance = Math.Clamp((0.78 / clamped) * 100.0, 0.78, 65.0);
             LimboWinChanceLabel = $"Win Chance: ~{chance:0.0}%";
         }
     }
@@ -121,9 +121,9 @@ public sealed partial class MainViewModel
         LimboResultColorHex = "#FACC15";
         _caseAudio.PlayUnlock();
 
-        // Heavy-tail Limbo roll: 95% RTP -> P(roll >= T) = 0.95 / T
+        // Rebalanced Limbo roll: 78% base RTP -> P(roll >= T) = 0.78 / T
         double u = Math.Max(0.0001, _caseRng.NextDouble());
-        double rolled = Math.Min(500.0, Math.Round(0.95 / u, 2));
+        double rolled = Math.Min(500.0, Math.Round(0.78 / u, 2));
         if (rolled < 1.00) rolled = 1.00;
 
         // Crisp surge animation
@@ -140,7 +140,8 @@ public sealed partial class MainViewModel
         bool won = rolled >= target;
         if (won)
         {
-            double payout = Math.Round(wager * target * GetMinigamePayoutMultiplier(), 2);
+            double cappedMult = Math.Min(1.25, GetMinigamePayoutMultiplier());
+            double payout = Math.Round(wager * target * cappedMult, 2);
             if (!IsDevInfiniteMoneyActive)
                 _walletBalanceUsd = Math.Round(_walletBalanceUsd + payout, 2);
             LimboResultColorHex = "#4ADE80";

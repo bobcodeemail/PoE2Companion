@@ -375,6 +375,8 @@ public sealed partial class MainViewModel
         IsBaccaratViewActive = viewName.Equals("Baccarat", StringComparison.OrdinalIgnoreCase);
         IsCardWarViewActive = viewName.Equals("CardWar", StringComparison.OrdinalIgnoreCase);
         IsMuseumViewActive = viewName.Equals("Museum", StringComparison.OrdinalIgnoreCase);
+        IsOverUnderViewActive = viewName.Equals("OverUnder", StringComparison.OrdinalIgnoreCase);
+        IsMysteryBoxViewActive = viewName.Equals("MysteryBox", StringComparison.OrdinalIgnoreCase);
         if (IsCollectionBookViewActive) RefreshCollectionBookItems();
         if (IsMarketViewActive) EnsureMarketInitialized();
         if (IsDiamondMarketViewActive) EnsureDiamondMarketInitialized();
