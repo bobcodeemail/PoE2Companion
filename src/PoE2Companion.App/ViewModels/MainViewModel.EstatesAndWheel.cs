@@ -263,6 +263,10 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _wheelSpinButtonLabel = "🎡 SPIN THE WHEEL (FREE · 10m Cooldown)";
     [ObservableProperty] private string _wheelStatusHeadline = "Spin the Fortune Wheel every 10 minutes! 5% chance to multiply your current Wallet by 5×, plus Diamonds, Cash & Luck Boosts!";
     [ObservableProperty] private string _wheelStatusColorHex = "#FACC15";
+    [ObservableProperty] private bool _isWheelBoostActive;
+    [ObservableProperty] private string _wheelBoostBadgeText = string.Empty;
+
+    private DateTimeOffset _wheelBoostExpiresUtc = DateTimeOffset.MinValue;
 
     private DateTimeOffset? _lastWheelSpinUtc;
     private readonly DispatcherTimer _wheelAnimTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
@@ -273,6 +277,18 @@ public sealed partial class MainViewModel
 
     private void RefreshWheelCooldownUi()
     {
+        if (_wheelBoostExpiresUtc > DateTimeOffset.UtcNow)
+        {
+            var rem = _wheelBoostExpiresUtc - DateTimeOffset.UtcNow;
+            IsWheelBoostActive = true;
+            WheelBoostBadgeText = $"🎡 Wheel Boost: 2.0× Luck ({(int)rem.TotalMinutes:00}:{rem.Seconds:00})";
+        }
+        else
+        {
+            IsWheelBoostActive = false;
+            WheelBoostBadgeText = string.Empty;
+        }
+
         if (IsWheelSpinning)
         {
             CanSpinWheel = false;
@@ -409,6 +425,9 @@ public sealed partial class MainViewModel
             {
                 _activeLuckMultiplier = Math.Max(_activeLuckMultiplier, 2.0);
                 _luckBoostExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(10);
+                _wheelBoostExpiresUtc = _luckBoostExpiresUtc;
+                IsWheelBoostActive = true;
+                WheelBoostBadgeText = "🎡 Wheel Boost: 2.0× Luck (10:00)";
                 RefreshLuckBoostTicker();
                 _luckBoostTimer.Start();
                 WheelStatusHeadline = "🍀 LUCKY SPIN! Activated a 10-minute 2.0× Case Luck Boost!";

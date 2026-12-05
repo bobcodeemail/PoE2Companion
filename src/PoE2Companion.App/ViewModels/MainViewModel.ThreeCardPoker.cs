@@ -111,13 +111,8 @@ public sealed partial class MainViewModel
     private void SetPokerWagerPreset(string? preset)
     {
         if (string.IsNullOrWhiteSpace(preset)) return;
-        // Note: Play requires matching Ante, so All-In sets Ante to Half of Wallet (leaving room to Play!)
-        PokerAnteWagerText = preset switch
-        {
-            "Half" => Math.Max(1, Math.Floor(_walletBalanceUsd / 4.0)).ToString("0.##"),
-            "AllIn" => Math.Max(1, Math.Floor(_walletBalanceUsd / 2.0)).ToString("0.##"),
-            _ => preset
-        };
+        // Play requires matching Ante, so divide by 2 to leave room to match Play bet!
+        PokerAnteWagerText = ComputePercentWager(preset, 2);
     }
 
     [RelayCommand]

@@ -366,6 +366,9 @@ public sealed partial class MainViewModel
         IsSpinWheelViewActive = viewName.Equals("SpinWheel", StringComparison.OrdinalIgnoreCase);
         IsUpgradesViewActive = viewName.Equals("Upgrades", StringComparison.OrdinalIgnoreCase);
         IsLeaderboardViewActive = viewName.Equals("Leaderboard", StringComparison.OrdinalIgnoreCase);
+        IsMinesViewActive = viewName.Equals("Mines", StringComparison.OrdinalIgnoreCase);
+        IsTowerViewActive = viewName.Equals("Tower", StringComparison.OrdinalIgnoreCase);
+        IsVenturesViewActive = viewName.Equals("Ventures", StringComparison.OrdinalIgnoreCase);
         if (IsCollectionBookViewActive) RefreshCollectionBookItems();
         if (IsMarketViewActive) EnsureMarketInitialized();
         if (IsDiamondMarketViewActive) EnsureDiamondMarketInitialized();
@@ -374,6 +377,9 @@ public sealed partial class MainViewModel
         if (IsRealEstateViewActive) RefreshRealEstateUi();
         if (IsSpinWheelViewActive) RefreshWheelCooldownUi();
         if (IsUpgradesViewActive) RefreshRpgUpgradesUi();
+        if (IsVenturesViewActive) RefreshVenturesUi();
+        if (IsMinesViewActive) EnsureMinesBoardInitialized();
+        if (IsTowerViewActive) EnsureTowerBoardInitialized();
         if (IsLeaderboardViewActive)
         {
             RefreshFriendsLeaderboard();
@@ -1344,17 +1350,60 @@ public sealed partial class MainViewModel
         SaveCaseSimState();
     }
 
+    private string ComputePercentWager(string? preset, int divisor = 1)
+    {
+        if (string.IsNullOrWhiteSpace(preset)) return "10";
+        int div = Math.Max(1, divisor);
+        double pct = preset switch
+        {
+            "10%" => 0.10,
+            "25%" => 0.25,
+            "35%" => 0.35,
+            "50%" or "Half" => 0.50,
+            "75%" => 0.75,
+            "AllIn" or "100%" => 1.00,
+            _ => -1
+        };
+        if (pct < 0) return preset;
+        double amt = Math.Floor(((_walletBalanceUsd * pct) / div) * 100.0) / 100.0;
+        return Math.Max(0.01, amt).ToString("0.##");
+    }
+
     [RelayCommand]
     private void SetCoinFlipWagerPreset(string? preset)
     {
         if (string.IsNullOrWhiteSpace(preset)) return;
         int count = Math.Clamp(SelectedCoinFlipCount, 1, 5);
-        CoinFlipWagerText = preset switch
-        {
-            "Half" => Math.Max(0.01, Math.Floor(((_walletBalanceUsd / 2.0) / count) * 100.0) / 100.0).ToString("0.##"),
-            "AllIn" => Math.Max(0.01, Math.Floor((_walletBalanceUsd / count) * 100.0) / 100.0).ToString("0.##"),
-            _ => preset
-        };
+        CoinFlipWagerText = ComputePercentWager(preset, count);
+    }
+
+    [RelayCommand]
+    private void SetPlinkoWagerPreset(string? preset)
+    {
+        if (string.IsNullOrWhiteSpace(preset)) return;
+        int balls = Math.Clamp(SelectedPlinkoBallCount, 1, 10);
+        PlinkoWagerText = ComputePercentWager(preset, balls);
+    }
+
+    [RelayCommand]
+    private void SetBlackjackWagerPreset(string? preset)
+    {
+        if (string.IsNullOrWhiteSpace(preset)) return;
+        BlackjackWagerText = ComputePercentWager(preset);
+    }
+
+    [RelayCommand]
+    private void SetSlotsWagerPreset(string? preset)
+    {
+        if (string.IsNullOrWhiteSpace(preset)) return;
+        SlotsWagerText = ComputePercentWager(preset);
+    }
+
+    [RelayCommand]
+    private void SetScratchWagerPreset(string? preset)
+    {
+        if (string.IsNullOrWhiteSpace(preset)) return;
+        ScratchCustomAmountText = ComputePercentWager(preset);
     }
 
     [RelayCommand]

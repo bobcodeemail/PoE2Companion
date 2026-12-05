@@ -484,6 +484,10 @@ public sealed record OwnedPropertyEntry(
     double CurrentMarketValueUsd,
     DateTimeOffset LastAppreciatedUtc);
 
+public sealed record OwnedVentureEntry(
+    string VentureId,
+    int Level);
+
 public sealed record RpgUpgradeState(
     int LuckLevel = 0,
     int HagglerLevel = 0,
@@ -563,7 +567,8 @@ public sealed record UserProfileState(
     int RefineryDiamondsSynthesized = 0,
     int RefineryOverclockLevel = 0,
     List<OwnedPropertyEntry>? OwnedProperties = null,
-    DateTimeOffset? LastWheelSpinUtc = null)
+    DateTimeOffset? LastWheelSpinUtc = null,
+    List<OwnedVentureEntry>? OwnedVentures = null)
 {
     public static UserProfileState Default() => new(
         "Exile",

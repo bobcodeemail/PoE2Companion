@@ -76,12 +76,7 @@ public sealed partial class MainViewModel
     private void SetCrashWagerPreset(string? preset)
     {
         if (string.IsNullOrWhiteSpace(preset)) return;
-        if (preset == "Half")
-            CrashWagerText = Math.Max(1, Math.Round(_walletBalanceUsd / 2.0, 2)).ToString("0.##");
-        else if (preset == "AllIn")
-            CrashWagerText = Math.Max(1, Math.Round(_walletBalanceUsd, 2)).ToString("0.##");
-        else
-            CrashWagerText = preset;
+        CrashWagerText = ComputePercentWager(preset);
     }
 
     [RelayCommand]
@@ -758,12 +753,7 @@ public sealed partial class MainViewModel
     private void SetHiLoWagerPreset(string? preset)
     {
         if (string.IsNullOrWhiteSpace(preset)) return;
-        if (preset == "Half")
-            HiLoWagerText = Math.Max(1, Math.Round(_walletBalanceUsd / 2.0, 2)).ToString("0.##");
-        else if (preset == "AllIn")
-            HiLoWagerText = Math.Max(1, Math.Round(_walletBalanceUsd, 2)).ToString("0.##");
-        else
-            HiLoWagerText = preset;
+        HiLoWagerText = ComputePercentWager(preset);
     }
 
     [RelayCommand]

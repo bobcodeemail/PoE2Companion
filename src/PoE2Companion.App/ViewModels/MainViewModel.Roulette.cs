@@ -103,12 +103,7 @@ public sealed partial class MainViewModel
     private void SetRouletteWagerPreset(string? preset)
     {
         if (string.IsNullOrWhiteSpace(preset)) return;
-        if (preset == "Half")
-            RouletteWagerText = Math.Max(1, Math.Round(_walletBalanceUsd / 2.0, 2)).ToString("0.##");
-        else if (preset == "AllIn")
-            RouletteWagerText = Math.Max(1, Math.Round(_walletBalanceUsd, 2)).ToString("0.##");
-        else
-            RouletteWagerText = preset;
+        RouletteWagerText = ComputePercentWager(preset);
     }
 
     [RelayCommand]

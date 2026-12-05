@@ -942,6 +942,11 @@
                                 ToolTip="Ascension Diamonds — earn +1 💎 per Ascension (tracked retroactively!) to spend in the Mythic Market or reset the Eternal Monument.">
                             <TextBlock Text="{Binding DiamondsBalanceDisplay}" FontSize="11.5" FontWeight="Bold" Foreground="#38E8FF" VerticalAlignment="Center"/>
                         </Border>
+                        <Border Background="#2A103D" BorderBrush="#C084FC" BorderThickness="1.2" CornerRadius="7" Padding="8,3" Margin="0,0,7,0" VerticalAlignment="Center"
+                                Visibility="{Binding IsWheelBoostActive, Converter={StaticResource BoolToVis}}"
+                                ToolTip="Active Fortune Wheel Boost!">
+                            <TextBlock Text="{Binding WheelBoostBadgeText}" FontSize="10.5" FontWeight="Bold" Foreground="#E9D5FF" VerticalAlignment="Center"/>
+                        </Border>
                         <Border Background="#251E293B" BorderBrush="#665B8DEF" BorderThickness="1" CornerRadius="6" Padding="7,3" Margin="0,0,7,0" VerticalAlignment="Center" ToolTip="Random event every 5 minutes; each runs for 2 minutes.">
                             <StackPanel><TextBlock Text="{Binding LiveEventNameText}" FontSize="9.5" FontWeight="Bold" Foreground="#C4B5FD"/><TextBlock Text="{Binding LiveEventTimerText}" FontSize="9" Foreground="#A5B4FC" HorizontalAlignment="Center"/></StackPanel>
                         </Border>
@@ -2830,6 +2835,10 @@
                                 <DockPanel Margin="0,0,0,9">
                                     <!-- Persistent Wallet & Controls -->
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Background="#2A103D" BorderBrush="#C084FC" BorderThickness="1.5" CornerRadius="7" Padding="9,4" Margin="0,0,7,0"
+                                                Visibility="{Binding IsWheelBoostActive, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="{Binding WheelBoostBadgeText}" FontSize="11" FontWeight="Bold" Foreground="#E9D5FF" VerticalAlignment="Center"/>
+                                        </Border>
                                         <Border Background="#123020" BorderBrush="#4ADE80" BorderThickness="1.5" CornerRadius="7" Padding="9,4" Margin="0,0,7,0"
                                                 Visibility="{Binding IsLuckBoostActive, Converter={StaticResource BoolToVis}}">
                                             <TextBlock Text="{Binding LuckBoostBadgeText}" FontSize="11" FontWeight="Bold" Foreground="#4ADE80" VerticalAlignment="Center"/>
@@ -3190,6 +3199,48 @@
                                                         <DataTrigger Binding="{Binding IsLeaderboardViewActive}" Value="True">
                                                             <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
                                                             <Setter Property="BorderBrush" Value="#38E8FF"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="💣 Mines" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Mines" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="5×5 Mines — uncover 💎 Gems to multiply your wager, Cash Out before hitting a 💣 Mine!">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsMinesViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="#EF4444"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="🗼 Tower" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Tower" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Dragon Tower — climb 8 floors of 3 doors for massive multipliers!">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsTowerViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="#F59E0B"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="🚀 Ventures" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Ventures" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Galactic Ventures — deep money sink paying automatic Cash Dividends &amp; mining free 💎 Diamonds every 60s!">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsVenturesViewActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
+                                                            <Setter Property="BorderBrush" Value="#38BDF8"/>
                                                             <Setter Property="Foreground" Value="#FFFFFF"/>
                                                             <Setter Property="FontWeight" Value="SemiBold"/>
                                                         </DataTrigger>
@@ -3756,10 +3807,11 @@
                                 <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
                                     <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
                                     <TextBox Text="{Binding CoinFlipWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
-                                    <Button Content="$10" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="10" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="$25" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="25" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="$100" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="100" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="Half" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="Half" Padding="9,4" Margin="0,0,5,4"/>
+                                    <Button Content="10%" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="25%" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="35%" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="50%" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="75%" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
                                     <Button Content="All-In" Command="{Binding SetCoinFlipWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,0,4"/>
                                 </WrapPanel>
 
@@ -3946,10 +3998,11 @@
                                         <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
                                             <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
                                             <TextBox Text="{Binding RouletteWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
-                                            <Button Content="$10" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="10" Padding="9,4" Margin="0,0,5,4"/>
-                                            <Button Content="$25" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="25" Padding="9,4" Margin="0,0,5,4"/>
-                                            <Button Content="$100" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="100" Padding="9,4" Margin="0,0,5,4"/>
-                                            <Button Content="Half" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="Half" Padding="9,4" Margin="0,0,5,4"/>
+                                            <Button Content="10%" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                            <Button Content="25%" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                            <Button Content="35%" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                            <Button Content="50%" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                            <Button Content="75%" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
                                             <Button Content="All-In" Command="{Binding SetRouletteWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,0,4"/>
                                         </WrapPanel>
 
@@ -4016,10 +4069,11 @@
                                 <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
                                     <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
                                     <TextBox Text="{Binding CrashWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
-                                    <Button Content="$10" Command="{Binding SetCrashWagerPresetCommand}" CommandParameter="10" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="$25" Command="{Binding SetCrashWagerPresetCommand}" CommandParameter="25" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="$100" Command="{Binding SetCrashWagerPresetCommand}" CommandParameter="100" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="Half" Command="{Binding SetCrashWagerPresetCommand}" CommandParameter="Half" Padding="9,4" Margin="0,0,5,4"/>
+                                    <Button Content="10%" Command="{Binding SetCrashWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="25%" Command="{Binding SetCrashWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="35%" Command="{Binding SetCrashWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="50%" Command="{Binding SetCrashWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="75%" Command="{Binding SetCrashWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
                                     <Button Content="All-In" Command="{Binding SetCrashWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,12,4"/>
                                     <Button Content="🚀 LAUNCH" Command="{Binding LaunchCrashCommand}" Style="{StaticResource PrimaryButton}" Padding="18,8" FontSize="13" FontWeight="Bold" Margin="0,0,8,4"/>
                                     <Button Content="{Binding CrashCashOutButtonLabel}"
@@ -4152,6 +4206,12 @@
                                 <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
                                     <TextBlock Text="Custom Card Amount ($):" VerticalAlignment="Center" Margin="0,0,8,4"/>
                                     <TextBox Text="{Binding ScratchCustomAmountText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
+                                    <Button Content="10%" Command="{Binding SetScratchWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="25%" Command="{Binding SetScratchWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="35%" Command="{Binding SetScratchWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="50%" Command="{Binding SetScratchWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="75%" Command="{Binding SetScratchWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="All-In" Command="{Binding SetScratchWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,8,4"/>
                                     <Button Content="$10" Command="{Binding SetScratchAmountPresetCommand}" CommandParameter="10" Padding="8,4" Margin="0,0,5,4"/>
                                     <Button Content="$25" Command="{Binding SetScratchAmountPresetCommand}" CommandParameter="25" Padding="8,4" Margin="0,0,5,4"/>
                                     <Button Content="$100" Command="{Binding SetScratchAmountPresetCommand}" CommandParameter="100" Padding="8,4" Margin="0,0,5,4"/>
@@ -4220,10 +4280,11 @@
                                 <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
                                     <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
                                     <TextBox Text="{Binding HiLoWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
-                                    <Button Content="$10" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="10" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="$25" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="25" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="$100" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="100" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="Half" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="Half" Padding="9,4" Margin="0,0,5,4"/>
+                                    <Button Content="10%" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="25%" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="35%" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="50%" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="75%" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
                                     <Button Content="All-In" Command="{Binding SetHiLoWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,10,4"/>
                                     <Button Content="🃏 Deal Card" Command="{Binding StartHiLoRoundCommand}" Style="{StaticResource PrimaryButton}" Padding="16,7" FontWeight="Bold" Margin="0,0,10,4"/>
                                     <Button Content="{Binding HiLoStreakUpgradeLabel}" Command="{Binding BuyHiLoStreakUpgradeCommand}"
@@ -4909,32 +4970,40 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
 
-                                    <!-- Animated Circular Wheel -->
-                                    <Grid Width="260" Height="274" Margin="10,0,24,0" HorizontalAlignment="Center">
+                                    <!-- Properly Centered 6-Slice Colored Fortune Wheel -->
+                                    <Grid Width="272" Height="286" Margin="10,0,24,0" HorizontalAlignment="Center">
                                         <!-- Top Pointer Triangle -->
-                                        <Polygon Points="122,0 138,0 130,18" Fill="#FFD700" Stroke="#FFFFFF" StrokeThickness="1.2" Panel.ZIndex="10"/>
-                                        <!-- Rotating Wheel Disc -->
-                                        <Grid Width="244" Height="244" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,0.5">
+                                        <Polygon Points="126,0 146,0 136,20" Fill="#FFD700" Stroke="#FFFFFF" StrokeThickness="1.5" Panel.ZIndex="10"/>
+                                        <!-- Rotating 260×260 Wheel Disc -->
+                                        <Grid Width="260" Height="260" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,0.5">
                                             <Grid.RenderTransform>
                                                 <RotateTransform Angle="{Binding WheelAngle}"/>
                                             </Grid.RenderTransform>
-                                            <Ellipse Stroke="#FFD700" StrokeThickness="4">
-                                                <Ellipse.Fill>
-                                                    <RadialGradientBrush>
-                                                        <GradientStop Color="#1F1638" Offset="0.0"/>
-                                                        <GradientStop Color="#0D111C" Offset="1.0"/>
-                                                    </RadialGradientBrush>
-                                                </Ellipse.Fill>
-                                            </Ellipse>
-                                            <!-- 6 Wedge Labels arranged around the circle -->
-                                            <TextBlock Text="🔥 5× WALLET" FontSize="10.5" FontWeight="Bold" Foreground="#FFD700" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0" RenderTransformOrigin="0.5,4.2"><TextBlock.RenderTransform><RotateTransform Angle="30"/></TextBlock.RenderTransform></TextBlock>
-                                            <TextBlock Text="💎 +1 DIAMOND" FontSize="10" FontWeight="Bold" Foreground="#38E8FF" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0" RenderTransformOrigin="0.5,4.2"><TextBlock.RenderTransform><RotateTransform Angle="90"/></TextBlock.RenderTransform></TextBlock>
-                                            <TextBlock Text="💰 +50% WALLET" FontSize="10" FontWeight="Bold" Foreground="#4ADE80" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0" RenderTransformOrigin="0.5,4.2"><TextBlock.RenderTransform><RotateTransform Angle="150"/></TextBlock.RenderTransform></TextBlock>
-                                            <TextBlock Text="💵 +25% WALLET" FontSize="10" FontWeight="Bold" Foreground="#86EFAC" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0" RenderTransformOrigin="0.5,4.2"><TextBlock.RenderTransform><RotateTransform Angle="210"/></TextBlock.RenderTransform></TextBlock>
-                                            <TextBlock Text="🍀 2× LUCK" FontSize="10.5" FontWeight="Bold" Foreground="#C084FC" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0" RenderTransformOrigin="0.5,4.2"><TextBlock.RenderTransform><RotateTransform Angle="270"/></TextBlock.RenderTransform></TextBlock>
-                                            <TextBlock Text="💵 +10% WALLET" FontSize="10" FontWeight="Bold" Foreground="#7DD3FC" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0" RenderTransformOrigin="0.5,4.2"><TextBlock.RenderTransform><RotateTransform Angle="330"/></TextBlock.RenderTransform></TextBlock>
-                                            <!-- Center Hub -->
-                                            <Ellipse Width="50" Height="50" Fill="#161925" Stroke="#FFD700" StrokeThickness="2.5"/>
+                                            <!-- 6 Exact 60-degree Pie Slices (Center 130,130, Radius 126) -->
+                                            <Canvas Width="260" Height="260">
+                                                <!-- Slice 0 (0..60 deg): 5x WALLET (Gold) -->
+                                                <Path Fill="#B45309" Stroke="#FFD700" StrokeThickness="1.5" Data="M 130,130 L 130,4 A 126,126 0 0 1 239.1,67 Z"/>
+                                                <!-- Slice 1 (60..120 deg): +1 DIAMOND (Cyan) -->
+                                                <Path Fill="#0E7490" Stroke="#38E8FF" StrokeThickness="1.5" Data="M 130,130 L 239.1,67 A 126,126 0 0 1 239.1,193 Z"/>
+                                                <!-- Slice 2 (120..180 deg): +50% WALLET (Emerald) -->
+                                                <Path Fill="#15803D" Stroke="#4ADE80" StrokeThickness="1.5" Data="M 130,130 L 239.1,193 A 126,126 0 0 1 130,256 Z"/>
+                                                <!-- Slice 3 (180..240 deg): +25% WALLET (Teal) -->
+                                                <Path Fill="#0F766E" Stroke="#2DD4BF" StrokeThickness="1.5" Data="M 130,130 L 130,256 A 126,126 0 0 1 20.9,193 Z"/>
+                                                <!-- Slice 4 (240..300 deg): 2x LUCK (Purple) -->
+                                                <Path Fill="#6D28D9" Stroke="#C084FC" StrokeThickness="1.5" Data="M 130,130 L 20.9,193 A 126,126 0 0 1 20.9,67 Z"/>
+                                                <!-- Slice 5 (300..360 deg): +10% WALLET (Royal Blue) -->
+                                                <Path Fill="#1D4ED8" Stroke="#60A5FA" StrokeThickness="1.5" Data="M 130,130 L 20.9,67 A 126,126 0 0 1 130,4 Z"/>
+                                            </Canvas>
+                                            <!-- Crisp Centered Labels inside each 60-degree slice -->
+                                            <Grid Width="260" Height="260" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><RotateTransform Angle="30"/></Grid.RenderTransform><TextBlock Text="🔥 5×&#x0a;WALLET" FontSize="11" FontWeight="Bold" Foreground="#FEF08A" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0"/></Grid>
+                                            <Grid Width="260" Height="260" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><RotateTransform Angle="90"/></Grid.RenderTransform><TextBlock Text="💎 +1&#x0a;DIAMOND" FontSize="10.5" FontWeight="Bold" Foreground="#E0F7FF" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0"/></Grid>
+                                            <Grid Width="260" Height="260" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><RotateTransform Angle="150"/></Grid.RenderTransform><TextBlock Text="💰 +50%&#x0a;WALLET" FontSize="10.5" FontWeight="Bold" Foreground="#DCFCE7" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0"/></Grid>
+                                            <Grid Width="260" Height="260" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><RotateTransform Angle="210"/></Grid.RenderTransform><TextBlock Text="💵 +25%&#x0a;WALLET" FontSize="10.5" FontWeight="Bold" Foreground="#CCFBF1" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0"/></Grid>
+                                            <Grid Width="260" Height="260" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><RotateTransform Angle="270"/></Grid.RenderTransform><TextBlock Text="🍀 2×&#x0a;LUCK" FontSize="11" FontWeight="Bold" Foreground="#F3E8FF" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0"/></Grid>
+                                            <Grid Width="260" Height="260" RenderTransformOrigin="0.5,0.5"><Grid.RenderTransform><RotateTransform Angle="330"/></Grid.RenderTransform><TextBlock Text="💵 +10%&#x0a;WALLET" FontSize="10.5" FontWeight="Bold" Foreground="#DBEAFE" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,24,0,0"/></Grid>
+                                            <!-- Outer Golden Rim & Center Hub -->
+                                            <Ellipse Width="254" Height="254" Stroke="#FFD700" StrokeThickness="4" IsHitTestVisible="False"/>
+                                            <Ellipse Width="52" Height="52" Fill="#111522" Stroke="#FFD700" StrokeThickness="2.5"/>
                                             <TextBlock Text="🎡" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Grid>
@@ -4984,36 +5053,34 @@
                                     </StackPanel>
                                 </DockPanel>
 
-                                <TextBlock Text="{Binding RpgUpgradeStatusText}" FontSize="12" FontWeight="SemiBold" Foreground="#4ADE80" Margin="0,0,0,10" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding RpgUpgradeStatusText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#4ADE80" Margin="0,0,0,8" TextWrapping="Wrap"/>
 
-                                <ScrollViewer Height="540" VerticalScrollBarVisibility="Auto">
-                                    <ItemsControl ItemsSource="{Binding RpgUpgradeItems}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding ColorHex}" BorderThickness="1.3" CornerRadius="8" Padding="12,10" Margin="0,0,10,10">
-                                                    <DockPanel>
-                                                        <Button DockPanel.Dock="Right" Content="{Binding ButtonLabel}"
-                                                                Command="{Binding DataContext.BuyRpgUpgradeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                CommandParameter="{Binding}"
-                                                                IsEnabled="{Binding CanBuy}"
-                                                                Style="{StaticResource PrimaryButton}" Padding="11,6" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                                        <StackPanel>
-                                                            <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="Bold" Foreground="{Binding ColorHex}" Margin="0,0,8,0"/>
-                                                                <TextBlock Text="{Binding LevelDisplay}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
-                                                            </StackPanel>
-                                                            <TextBlock Text="{Binding Description}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,2"/>
-                                                            <TextBlock Text="{Binding CurrentBonusText}" FontSize="10.5" FontWeight="SemiBold" Foreground="#4ADE80"/>
+                                <ItemsControl ItemsSource="{Binding RpgUpgradeItems}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding ColorHex}" BorderThickness="1.2" CornerRadius="7" Padding="9,6" Margin="0,0,7,7">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="{Binding ButtonLabel}"
+                                                            Command="{Binding DataContext.BuyRpgUpgradeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            IsEnabled="{Binding CanBuy}"
+                                                            Style="{StaticResource PrimaryButton}" Padding="9,5" FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="Bold" Foreground="{Binding ColorHex}" Margin="0,0,6,0" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding LevelDisplay}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                                                         </StackPanel>
-                                                    </DockPanel>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
+                                                        <TextBlock Text="{Binding Description}" FontSize="9.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,1,0,1"/>
+                                                        <TextBlock Text="{Binding CurrentBonusText}" FontSize="9.5" FontWeight="SemiBold" Foreground="#4ADE80" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                         </Border>
 
@@ -5098,6 +5165,170 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- ==================== VIEW 3U: MINES (5×5 GEM & MINE GRID) ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsMinesViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <Border DockPanel.Dock="Right" Background="#132A1E" BorderBrush="#4ADE80" BorderThickness="1.5" CornerRadius="7" Padding="12,5" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding MinesMultiplierDisplay}" FontSize="15" FontWeight="Bold" Foreground="#4ADE80"/>
+                                    </Border>
+                                    <StackPanel>
+                                        <TextBlock Text="💣 Mines — 5×5 High-Stakes Gem Field" FontSize="16" FontWeight="Bold" Foreground="#EF4444"/>
+                                        <TextBlock Text="Pick 3, 5, 10, or 15 Mines and uncover 💎 Gems to skyrocket your multiplier. Cash Out before hitting a 💣 Mine!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
+                                    <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                                    <TextBox Text="{Binding MinesWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
+                                    <Button Content="10%" Command="{Binding SetMinesWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="25%" Command="{Binding SetMinesWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="35%" Command="{Binding SetMinesWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="50%" Command="{Binding SetMinesWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="75%" Command="{Binding SetMinesWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="All-In" Command="{Binding SetMinesWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,10,4"/>
+                                    <TextBlock Text="Mines:" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                    <ComboBox ItemsSource="{Binding MinesCountOptions}" SelectedItem="{Binding SelectedMinesCount}" Width="66" Margin="0,0,10,4"/>
+                                    <Button Content="💣 Start Mines" Command="{Binding StartMinesRoundCommand}" Style="{StaticResource PrimaryButton}" Padding="14,6" FontWeight="Bold" Margin="0,0,8,4"/>
+                                    <Button Content="{Binding MinesCashOutLabel}" Command="{Binding CashOutMinesCommand}" IsEnabled="{Binding MinesCanCashOut}"
+                                            Background="#D97706" BorderBrush="#FDE047" Foreground="#FFFFFF" Padding="14,6" FontWeight="Bold" Margin="0,0,0,4" Cursor="Hand"/>
+                                </WrapPanel>
+
+                                <Border Background="#0B0D14" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1.5" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                                    <ItemsControl ItemsSource="{Binding MinesTiles}" Width="330" HorizontalAlignment="Center">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Rows="5" Columns="5"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Command="{Binding DataContext.ClickMinesTileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}"
+                                                        Width="58" Height="54" Margin="3" Cursor="Hand"
+                                                        Background="{Binding BackgroundHex}" BorderBrush="{Binding BorderHex}" BorderThickness="1.5">
+                                                    <TextBlock Text="{Binding Glyph}" FontSize="22" FontWeight="Bold" Foreground="{Binding ForegroundHex}"/>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding MinesStatusColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="12,9">
+                                    <TextBlock Text="{Binding MinesStatusHeadline}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ==================== VIEW 3V: DRAGON TOWER (8-FLOOR CLIMB) ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsTowerViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Background="#241B0A" BorderBrush="#F59E0B" BorderThickness="1.2" CornerRadius="7" Padding="10,4" Margin="0,0,8,0">
+                                            <TextBlock Text="{Binding TowerFloorBadge}" FontSize="12" FontWeight="Bold" Foreground="#FACC15"/>
+                                        </Border>
+                                        <Border Background="#132A1E" BorderBrush="#4ADE80" BorderThickness="1.5" CornerRadius="7" Padding="12,4">
+                                            <TextBlock Text="{Binding TowerMultiplierDisplay}" FontSize="15" FontWeight="Bold" Foreground="#4ADE80"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="🗼 Dragon Tower — 8-Floor Multiplier Climb" FontSize="16" FontWeight="Bold" Foreground="#F59E0B"/>
+                                        <TextBlock Text="Pick a safe door on each floor to climb higher! Normal (2 Safe / 1.44×/fl) or Hard (1 Safe / 2.85×/fl → 4,000×+ summit)!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
+                                    <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                                    <TextBox Text="{Binding TowerWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
+                                    <Button Content="10%" Command="{Binding SetTowerWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="25%" Command="{Binding SetTowerWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="35%" Command="{Binding SetTowerWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="50%" Command="{Binding SetTowerWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="75%" Command="{Binding SetTowerWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="All-In" Command="{Binding SetTowerWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,10,4"/>
+                                    <ComboBox ItemsSource="{Binding TowerDifficultyOptions}" SelectedItem="{Binding SelectedTowerDifficulty}" Width="245" Margin="0,0,8,4"/>
+                                    <Button Content="🗼 Start Climb" Command="{Binding StartTowerRoundCommand}" Style="{StaticResource PrimaryButton}" Padding="14,6" FontWeight="Bold" Margin="0,0,8,4"/>
+                                    <Button Content="{Binding TowerCashOutLabel}" Command="{Binding CashOutTowerCommand}" IsEnabled="{Binding TowerCanCashOut}"
+                                            Background="#D97706" BorderBrush="#FDE047" Foreground="#FFFFFF" Padding="14,6" FontWeight="Bold" Margin="0,0,0,4" Cursor="Hand"/>
+                                </WrapPanel>
+
+                                <Border Background="#0B0D14" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1.5" CornerRadius="10" Padding="12" Margin="0,0,0,10">
+                                    <ItemsControl ItemsSource="{Binding TowerCells}" Width="330" HorizontalAlignment="Center">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Rows="8" Columns="3"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Command="{Binding DataContext.ClickTowerDoorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}"
+                                                        Height="34" Margin="3,2" Cursor="Hand"
+                                                        Background="{Binding BackgroundHex}" BorderBrush="{Binding BorderHex}" BorderThickness="1.4">
+                                                    <TextBlock Text="{Binding Glyph}" FontSize="16"/>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding TowerStatusColorHex}" BorderThickness="1.5" CornerRadius="7" Padding="12,9">
+                                    <TextBlock Text="{Binding TowerStatusHeadline}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- ==================== VIEW 3W: GALACTIC VENTURES (DIVIDENDS & DIAMOND MINING MONEY SINK) ==================== -->
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14"
+                                Visibility="{Binding IsVenturesViewActive, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Background="#10291B" BorderBrush="#4ADE80" BorderThickness="1.2" CornerRadius="7" Padding="10,5" Margin="0,0,8,0">
+                                            <TextBlock Text="{Binding VenturesTotalYieldText}" FontSize="12" FontWeight="Bold" Foreground="#4ADE80"/>
+                                        </Border>
+                                        <Border Background="#132238" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="7" Padding="10,5">
+                                            <TextBlock Text="{Binding VenturesCountdownText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#7DD3FC"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="🚀 Galactic Ventures — Passive Cash Dividends &amp; Diamond Mining" FontSize="16" FontWeight="Bold" Foreground="#38BDF8"/>
+                                        <TextBlock Text="Fund deep-space megaprojects that pay automatic Cash Dividends into your Wallet every 60 seconds AND give a chance to mine free 💎 Diamonds!" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding VenturesStatusColorHex}" BorderThickness="1.2" CornerRadius="7" Padding="12,8" Margin="0,0,0,12">
+                                    <TextBlock Text="{Binding VenturesStatusHeadline}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                </Border>
+
+                                <ItemsControl ItemsSource="{Binding VentureItems}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding Def.AccentHex}" BorderThickness="1.5" CornerRadius="9" Padding="13,11" Margin="0,0,10,10">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="{Binding BuyButtonLabel}"
+                                                            Command="{Binding DataContext.FundGalacticVentureCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            Style="{StaticResource PrimaryButton}" Padding="12,6" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                    <StackPanel>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding Def.Emoji}" FontSize="16" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding Def.Name}" FontSize="13.5" FontWeight="Bold" Foreground="{Binding Def.AccentHex}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                            <TextBlock Text="{Binding LevelText}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Def.Description}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,4"/>
+                                                        <TextBlock Text="{Binding YieldText}" FontSize="11" FontWeight="SemiBold" Foreground="#4ADE80"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
                         <!-- ==================== VIEW 3K: ANIMATED DICE MINIGAME ==================== -->
                         <Border Style="{StaticResource CardBorder}" Padding="16,14"
                                 Visibility="{Binding IsDiceViewActive, Converter={StaticResource BoolToVis}}">
@@ -5115,10 +5346,11 @@
                                 <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
                                     <TextBlock Text="Wager ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
                                     <TextBox Text="{Binding DiceWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
-                                    <Button Content="$10" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="10" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="$25" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="25" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="$100" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="100" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="Half" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="Half" Padding="9,4" Margin="0,0,5,4"/>
+                                    <Button Content="10%" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="25%" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="35%" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="50%" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="75%" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
                                     <Button Content="All-In" Command="{Binding SetDiceWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,0,4"/>
                                 </WrapPanel>
 
@@ -5183,7 +5415,13 @@
 
                                 <WrapPanel Margin="0,0,0,10" VerticalAlignment="Center">
                                     <TextBlock Text="Wager/Ball ($):" VerticalAlignment="Center" Margin="0,0,6,4"/>
-                                    <TextBox Text="{Binding PlinkoWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,10,4"/>
+                                    <TextBox Text="{Binding PlinkoWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
+                                    <Button Content="10%" Command="{Binding SetPlinkoWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="25%" Command="{Binding SetPlinkoWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="35%" Command="{Binding SetPlinkoWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="50%" Command="{Binding SetPlinkoWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="75%" Command="{Binding SetPlinkoWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="All-In" Command="{Binding SetPlinkoWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,10,4"/>
                                     <TextBlock Text="Balls (1-10):" VerticalAlignment="Center" Margin="0,0,6,4"/>
                                     <ComboBox ItemsSource="{Binding AvailablePlinkoBallCounts}" SelectedItem="{Binding SelectedPlinkoBallCount}" Width="60" Margin="0,0,10,4"/>
                                     <TextBlock Text="Risk:" VerticalAlignment="Center" Margin="0,0,6,4"/>
@@ -5299,10 +5537,11 @@
                                 <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
                                     <TextBlock Text="Ante ($):" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,4"/>
                                     <TextBox Text="{Binding PokerAnteWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
-                                    <Button Content="$10" Command="{Binding SetPokerWagerPresetCommand}" CommandParameter="10" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="$25" Command="{Binding SetPokerWagerPresetCommand}" CommandParameter="25" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="$100" Command="{Binding SetPokerWagerPresetCommand}" CommandParameter="100" Padding="9,4" Margin="0,0,5,4"/>
-                                    <Button Content="Half" Command="{Binding SetPokerWagerPresetCommand}" CommandParameter="Half" Padding="9,4" Margin="0,0,5,4" ToolTip="Half of playable Ante (leaves room to match Play bet)"/>
+                                    <Button Content="10%" Command="{Binding SetPokerWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="25%" Command="{Binding SetPokerWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="35%" Command="{Binding SetPokerWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="50%" Command="{Binding SetPokerWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="75%" Command="{Binding SetPokerWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
                                     <Button Content="All-In" Command="{Binding SetPokerWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,10,4" ToolTip="Max playable Ante (50% Wallet so you can match Play bet)"/>
                                     <Button Content="🃏 Deal Hand" Command="{Binding DealThreeCardPokerCommand}" Style="{StaticResource PrimaryButton}" Padding="16,7" FontWeight="Bold" Margin="0,0,0,4"/>
                                 </WrapPanel>
@@ -5377,7 +5616,13 @@
 
                                 <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
                                     <TextBlock Text="Wager ($):" VerticalAlignment="Center" Margin="0,0,6,4"/>
-                                    <TextBox Text="{Binding BlackjackWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,10,4"/>
+                                    <TextBox Text="{Binding BlackjackWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
+                                    <Button Content="10%" Command="{Binding SetBlackjackWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="25%" Command="{Binding SetBlackjackWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="35%" Command="{Binding SetBlackjackWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="50%" Command="{Binding SetBlackjackWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="75%" Command="{Binding SetBlackjackWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="All-In" Command="{Binding SetBlackjackWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,10,4"/>
                                     <Button Content="Deal" Command="{Binding DealBlackjackCommand}" Style="{StaticResource PrimaryButton}" Padding="16,6" FontWeight="Bold" Margin="0,0,6,4"/>
                                     <Button Content="Hit" Command="{Binding HitBlackjackCommand}" Padding="14,6" Margin="0,0,6,4"/>
                                     <Button Content="Stand" Command="{Binding StandBlackjackCommand}" Padding="14,6" Margin="0,0,6,4"/>
@@ -5448,7 +5693,13 @@
 
                                 <WrapPanel Margin="0,0,0,12" VerticalAlignment="Center">
                                     <TextBlock Text="Wager ($):" VerticalAlignment="Center" Margin="0,0,6,4"/>
-                                    <TextBox Text="{Binding SlotsWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,10,4"/>
+                                    <TextBox Text="{Binding SlotsWagerText, UpdateSourceTrigger=PropertyChanged}" Width="205" Margin="0,0,8,4"/>
+                                    <Button Content="10%" Command="{Binding SetSlotsWagerPresetCommand}" CommandParameter="10%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="25%" Command="{Binding SetSlotsWagerPresetCommand}" CommandParameter="25%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="35%" Command="{Binding SetSlotsWagerPresetCommand}" CommandParameter="35%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="50%" Command="{Binding SetSlotsWagerPresetCommand}" CommandParameter="50%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="75%" Command="{Binding SetSlotsWagerPresetCommand}" CommandParameter="75%" Padding="8,4" Margin="0,0,4,4"/>
+                                    <Button Content="All-In" Command="{Binding SetSlotsWagerPresetCommand}" CommandParameter="AllIn" Padding="9,4" Margin="0,0,10,4"/>
                                     <Button Content="SPIN SLOTS" Command="{Binding SpinSlotsCommand}" Style="{StaticResource PrimaryButton}" Padding="22,7" FontSize="13" FontWeight="Bold" Margin="0,0,0,4"/>
                                 </WrapPanel>
 

@@ -1466,6 +1466,7 @@ public sealed partial class MainViewModel
         RefreshMonumentUi();
         RefreshRefineryUi();
         InitializeRealEstateAndWheel(prof);
+        InitializeVentures(prof);
         RefreshHiLoStreakUpgradeUi();
 
         RefreshRpgUpgradesUi();
@@ -1507,7 +1508,8 @@ public sealed partial class MainViewModel
         _refineryDiamondsSynthesized,
         _refineryOverclockLevel,
         ExportOwnedProperties(),
-        _lastWheelSpinUtc);
+        _lastWheelSpinUtc,
+        ExportOwnedVentures());
 
     private void EnsureBankTimerStarted()
     {
