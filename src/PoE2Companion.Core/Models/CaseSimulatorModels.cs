@@ -458,7 +458,7 @@ public sealed record ProfileTitleDefinition(
         double abs = Math.Abs(value);
         string sign = value < 0 ? "-" : "";
         if (abs < 1_000_000.0) return $"{sign}${abs:N2}";
-        string[] suffixes = ["M", "B", "T", "Q", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd"];
+        string[] suffixes = ["M", "B", "T", "Q", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd"];
         double scaled = abs / 1_000_000.0;
         int idx = 0;
         while (scaled >= 1000.0 && idx < suffixes.Length - 1)

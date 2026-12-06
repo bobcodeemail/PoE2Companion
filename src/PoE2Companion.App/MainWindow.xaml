@@ -442,6 +442,51 @@
                 </Border>
             </Grid>
 
+            <!-- Item detail pop-up (Collection Book & Best Pulls) -->
+            <Grid Grid.RowSpan="2" Panel.ZIndex="58" Visibility="{Binding IsItemDetailOpen, Converter={StaticResource BoolToVis}}">
+                <Border Background="#CC06040D" CornerRadius="10">
+                    <Border.InputBindings>
+                        <MouseBinding Gesture="LeftClick" Command="{Binding CloseItemDetailCommand}"/>
+                    </Border.InputBindings>
+                </Border>
+                <Border Width="520" MaxHeight="560" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="14"
+                        BorderBrush="{Binding ItemDetailAccentHex}" BorderThickness="2" Padding="22,18" Background="#F2100C1A">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Bottom" Content="Close" Command="{Binding CloseItemDetailCommand}" HorizontalAlignment="Right"
+                                Style="{StaticResource PrimaryButton}" Padding="18,6" FontWeight="Bold" Margin="0,12,0,0"/>
+                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding ItemDetailFootnote}" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="0,8,0,0"/>
+                        <StackPanel DockPanel.Dock="Top">
+                            <Border Background="{Binding ItemDetailAccentHex}" CornerRadius="5" Padding="9,2" HorizontalAlignment="Center" Margin="0,0,0,8"
+                                    Visibility="{Binding ItemDetailHasBadge, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding ItemDetailBadge}" FontSize="11" FontWeight="Bold" Foreground="#0B0D13"/>
+                            </Border>
+                            <Image svc:CaseImageCache.AsyncSource="{Binding ItemDetailImageUrl}" Height="130" Stretch="Uniform" Margin="0,0,0,8"
+                                   Visibility="{Binding ItemDetailHasImage, Converter={StaticResource BoolToVis}}"/>
+                            <TextBlock Text="{Binding ItemDetailTitle}" FontSize="18" FontWeight="Bold" Foreground="{Binding ItemDetailAccentHex}" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding ItemDetailSubtitle}" FontSize="11.5" Foreground="{DynamicResource TextMuted}" TextAlignment="Center" Margin="0,2,0,10"/>
+                        </StackPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding ItemDetailRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="#22FFFFFF" BorderThickness="0,0,0,1" Padding="0,5">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="190"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
             <!-- Ascension Prestige Confirmation & 50/50 Keep-Inventory Coinflip Modal -->
             <Grid Grid.RowSpan="2"
                   Panel.ZIndex="57"
@@ -549,108 +594,6 @@
 
                     <!-- Top-Middle: User Profile Nameplate + Equipped Title & Animated GODLY Wings, Lightning Strikes & Blazing Fire -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0">
-                        <!-- Left Crackling Lightning Bolt (MetaBreak / Transcendent / Godly) -->
-                        <Path Data="M 10,0 L 3,12 L 8,12 L 2,26 L 14,10 L 8,10 Z"
-                              Fill="#38E8FF" Stroke="#FFFFFF" StrokeThickness="0.8"
-                              Width="14" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,-2,0"
-                              Visibility="{Binding IsMetaBreakTitleEquipped, Converter={StaticResource BoolToVis}}">
-                            <Path.Triggers>
-                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                    <BeginStoryboard>
-                                        <Storyboard RepeatBehavior="Forever">
-                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:1.6">
-                                                <DiscreteDoubleKeyFrame Value="0.15" KeyTime="0:0:0.0"/>
-                                                <DiscreteDoubleKeyFrame Value="1.0" KeyTime="0:0:0.12"/>
-                                                <DiscreteDoubleKeyFrame Value="0.2" KeyTime="0:0:0.20"/>
-                                                <DiscreteDoubleKeyFrame Value="1.0" KeyTime="0:0:0.28"/>
-                                                <DiscreteDoubleKeyFrame Value="0.1" KeyTime="0:0:0.42"/>
-                                                <DiscreteDoubleKeyFrame Value="0.95" KeyTime="0:0:1.15"/>
-                                                <DiscreteDoubleKeyFrame Value="0.12" KeyTime="0:0:1.28"/>
-                                            </DoubleAnimationUsingKeyFrames>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </EventTrigger>
-                            </Path.Triggers>
-                        </Path>
-                        <!-- Left Blazing Fire Plume (Transcendent / Godly) -->
-                        <Path Data="M 8,24 C 2,20 1,13 5,8 C 5,11 7,12 8,10 C 7,5 10,1 13,0 C 12,5 15,7 16,11 C 18,9 18,7 18,6 C 21,11 20,19 14,24 Z"
-                              Width="16" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,-4,0"
-                              RenderTransformOrigin="0.5,1.0"
-                              Visibility="{Binding IsTranscendentTitleEquipped, Converter={StaticResource BoolToVis}}">
-                            <Path.Fill>
-                                <LinearGradientBrush StartPoint="0.5,1" EndPoint="0.5,0">
-                                    <GradientStop Color="#FF1E56" Offset="0"/>
-                                    <GradientStop Color="#F97316" Offset="0.5"/>
-                                    <GradientStop Color="#FEF08A" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Path.Fill>
-                            <Path.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Path.RenderTransform>
-                            <Path.Triggers>
-                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                    <BeginStoryboard>
-                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.82" To="1.22" Duration="0:0:0.32"/>
-                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.65" To="1.0" Duration="0:0:0.28"/>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </EventTrigger>
-                            </Path.Triggers>
-                        </Path>
-                        <!-- Left Transcendent Spinning Star & Huge Multi-Feathered Seraphim Outer Wing -->
-                        <TextBlock Text="✦" FontSize="16" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}" VerticalAlignment="Center" Margin="0,0,1,0"
-                                   RenderTransformOrigin="0.5,0.5"
-                                   Visibility="{Binding IsTranscendentTitleEquipped, Converter={StaticResource BoolToVis}}">
-                            <TextBlock.RenderTransform><RotateTransform Angle="0"/></TextBlock.RenderTransform>
-                            <TextBlock.Triggers>
-                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                    <BeginStoryboard>
-                                        <Storyboard RepeatBehavior="Forever">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1.9"/>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </EventTrigger>
-                            </TextBlock.Triggers>
-                        </TextBlock>
-                        <Path Data="M 38,16 C 28,2 14,-2 0,2 C 9,7 15,10 22,11 C 12,12 4,14 0,18 C 9,19 17,18 24,16 C 15,20 7,23 3,27 C 13,27 22,24 30,20 C 23,25 16,29 12,32 C 22,31 32,26 38,19 Z"
-                              Fill="{Binding EquippedTitleColorHex}" Stroke="#FFFFFF" StrokeThickness="1.1"
-                              Width="44" Height="34" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,-14,0" Opacity="0.94"
-                              RenderTransformOrigin="1.0,0.5"
-                              Visibility="{Binding IsTranscendentTitleEquipped, Converter={StaticResource BoolToVis}}">
-                            <Path.RenderTransform><RotateTransform Angle="0"/></Path.RenderTransform>
-                            <Path.Triggers>
-                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                    <BeginStoryboard>
-                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="-24" To="20" Duration="0:0:0.62">
-                                                <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
-                                            </DoubleAnimation>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </EventTrigger>
-                            </Path.Triggers>
-                        </Path>
-                        <!-- Left Animated METABREAKER Wing (Bigger & Sharper!) -->
-                        <Path Data="M 34,14 C 24,2 12,0 0,3 C 8,8 13,10 19,11 C 10,12 4,15 0,19 C 9,20 16,19 22,17 C 14,21 8,24 5,28 C 15,28 25,24 34,17 Z"
-                              Fill="#FF1E56" Stroke="#00F5FF" StrokeThickness="1.0"
-                              Width="34" Height="28" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,3,0"
-                              RenderTransformOrigin="1.0,0.5"
-                              Visibility="{Binding IsMetaBreakTitleEquipped, Converter={StaticResource BoolToVis}}">
-                            <Path.RenderTransform>
-                                <RotateTransform Angle="0"/>
-                            </Path.RenderTransform>
-                            <Path.Triggers>
-                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                    <BeginStoryboard>
-                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="-15" To="13" Duration="0:0:0.80">
-                                                <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
-                                            </DoubleAnimation>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </EventTrigger>
-                            </Path.Triggers>
-                        </Path>
-
                         <!-- Centered Nameplate Pill (With Diamond Rainbow Border, Rainbow Text, RGB Glitch & Tremor Shake!) -->
                         <Grid VerticalAlignment="Center">
                             <Grid.RenderTransform><TranslateTransform x:Name="DiamondNameplateShake" X="0" Y="0"/></Grid.RenderTransform>
@@ -751,76 +694,12 @@
                                             </Ellipse>
                                         </Grid>
 
-                                        <!-- Title Text + Diamond RGB Glitch Ghosting & Rainbow Overlay -->
-                                        <Grid VerticalAlignment="Center" Margin="0,0,4,0">
-                                            <!-- Cyan Glitch Ghost -->
-                                            <TextBlock Text="{Binding EquippedTitleDisplay}" FontSize="9.5" FontWeight="Bold" Foreground="#00F5FF"
-                                                       IsHitTestVisible="False" Visibility="{Binding IsDiamondTitleEquipped, Converter={StaticResource BoolToVis}}">
-                                                <TextBlock.RenderTransform><TranslateTransform X="-1.8" Y="-0.6"/></TextBlock.RenderTransform>
-                                                <TextBlock.Triggers>
-                                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                                        <BeginStoryboard>
-                                                            <Storyboard RepeatBehavior="Forever">
-                                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:0.9">
-                                                                    <DiscreteDoubleKeyFrame Value="0.0" KeyTime="0:0:0.0"/>
-                                                                    <DiscreteDoubleKeyFrame Value="0.85" KeyTime="0:0:0.15"/>
-                                                                    <DiscreteDoubleKeyFrame Value="0.0" KeyTime="0:0:0.25"/>
-                                                                    <DiscreteDoubleKeyFrame Value="0.9" KeyTime="0:0:0.55"/>
-                                                                    <DiscreteDoubleKeyFrame Value="0.0" KeyTime="0:0:0.65"/>
-                                                                </DoubleAnimationUsingKeyFrames>
-                                                            </Storyboard>
-                                                        </BeginStoryboard>
-                                                    </EventTrigger>
-                                                </TextBlock.Triggers>
-                                            </TextBlock>
-                                            <!-- Magenta Glitch Ghost -->
-                                            <TextBlock Text="{Binding EquippedTitleDisplay}" FontSize="9.5" FontWeight="Bold" Foreground="#FF0055"
-                                                       IsHitTestVisible="False" Visibility="{Binding IsDiamondTitleEquipped, Converter={StaticResource BoolToVis}}">
-                                                <TextBlock.RenderTransform><TranslateTransform X="1.8" Y="0.7"/></TextBlock.RenderTransform>
-                                                <TextBlock.Triggers>
-                                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                                        <BeginStoryboard>
-                                                            <Storyboard RepeatBehavior="Forever">
-                                                                <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:0.9">
-                                                                    <DiscreteDoubleKeyFrame Value="0.0" KeyTime="0:0:0.0"/>
-                                                                    <DiscreteDoubleKeyFrame Value="0.85" KeyTime="0:0:0.30"/>
-                                                                    <DiscreteDoubleKeyFrame Value="0.0" KeyTime="0:0:0.40"/>
-                                                                    <DiscreteDoubleKeyFrame Value="0.9" KeyTime="0:0:0.72"/>
-                                                                    <DiscreteDoubleKeyFrame Value="0.0" KeyTime="0:0:0.82"/>
-                                                                </DoubleAnimationUsingKeyFrames>
-                                                            </Storyboard>
-                                                        </BeginStoryboard>
-                                                    </EventTrigger>
-                                                </TextBlock.Triggers>
-                                            </TextBlock>
-                                            <!-- Standard Title Text -->
-                                            <TextBlock Text="{Binding EquippedTitleDisplay}" FontSize="9.5" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}"/>
-                                            <!-- Rainbow Animated Text Overlay for Diamond Titles -->
-                                            <TextBlock Text="{Binding EquippedTitleDisplay}" FontSize="9.5" FontWeight="Bold"
-                                                       IsHitTestVisible="False" Visibility="{Binding IsDiamondTitleEquipped, Converter={StaticResource BoolToVis}}">
-                                                <TextBlock.Foreground>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                        <GradientStop Color="#FF0055" Offset="0.0"/>
-                                                        <GradientStop Color="#FACC15" Offset="0.25"/>
-                                                        <GradientStop Color="#4ADE80" Offset="0.50"/>
-                                                        <GradientStop Color="#38E8FF" Offset="0.75"/>
-                                                        <GradientStop Color="#E879F9" Offset="1.0"/>
-                                                        <LinearGradientBrush.RelativeTransform>
-                                                            <RotateTransform x:Name="DiamondRainbowTextSpin" Angle="0" CenterX="0.5" CenterY="0.5"/>
-                                                        </LinearGradientBrush.RelativeTransform>
-                                                    </LinearGradientBrush>
-                                                </TextBlock.Foreground>
-                                                <TextBlock.Triggers>
-                                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                                        <BeginStoryboard>
-                                                            <Storyboard RepeatBehavior="Forever">
-                                                                <DoubleAnimation Storyboard.TargetName="DiamondRainbowTextSpin" Storyboard.TargetProperty="Angle" From="0" To="360" Duration="0:0:1.4"/>
-                                                            </Storyboard>
-                                                        </BeginStoryboard>
-                                                    </EventTrigger>
-                                                </TextBlock.Triggers>
-                                            </TextBlock>
-                                        </Grid>
+                                        <!-- Equipped title: animated flair (wings / halo / fire / lightning / rainbow / glitch...) -->
+                                        <ctrl:TitleFlairControl Compact="True" VerticalAlignment="Center" Margin="0,0,4,0"
+                                                                TitleText="{Binding EquippedTitleDisplay}" TitleId="{Binding EquippedTitleFlairId}"
+                                                                ColorHex="{Binding EquippedTitleColorHex}"
+                                                                PriceUsd="{Binding EquippedTitleFlairPriceUsd}" DiamondPrice="{Binding EquippedTitleFlairDiamondPrice}"
+                                                                PerformanceMode="{Binding PerformanceMode}"/>
 
                                         <TextBlock Text="·" FontSize="10" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                         <TextBlock Text="{Binding ProfileDisplayName}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
@@ -829,107 +708,6 @@
                             </Border>
                         </Grid>
 
-                        <!-- Right Animated METABREAKER Wing (Bigger & Sharper!) -->
-                        <Path Data="M 0,14 C 10,2 22,0 34,3 C 26,8 21,10 15,11 C 24,12 30,15 34,19 C 25,20 18,19 12,17 C 20,21 26,24 29,28 C 19,28 9,24 0,17 Z"
-                              Fill="#00F5FF" Stroke="#FF1E56" StrokeThickness="1.0"
-                              Width="34" Height="28" Stretch="Uniform" VerticalAlignment="Center" Margin="3,0,0,0"
-                              RenderTransformOrigin="0.0,0.5"
-                              Visibility="{Binding IsMetaBreakTitleEquipped, Converter={StaticResource BoolToVis}}">
-                            <Path.RenderTransform>
-                                <RotateTransform Angle="0"/>
-                            </Path.RenderTransform>
-                            <Path.Triggers>
-                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                    <BeginStoryboard>
-                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="15" To="-13" Duration="0:0:0.80">
-                                                <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
-                                            </DoubleAnimation>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </EventTrigger>
-                            </Path.Triggers>
-                        </Path>
-                        <!-- Right Transcendent Huge Multi-Feathered Seraphim Wing & Spinning Star -->
-                        <Path Data="M 0,16 C 10,2 24,-2 38,2 C 29,7 23,10 16,11 C 26,12 34,14 38,18 C 29,19 21,18 14,16 C 23,20 31,23 35,27 C 25,27 16,24 8,20 C 15,25 22,29 26,32 C 16,31 6,26 0,19 Z"
-                              Fill="{Binding EquippedTitleColorHex}" Stroke="#FFFFFF" StrokeThickness="1.1"
-                              Width="44" Height="34" Stretch="Uniform" VerticalAlignment="Center" Margin="-14,0,1,0" Opacity="0.94"
-                              RenderTransformOrigin="0.0,0.5"
-                              Visibility="{Binding IsTranscendentTitleEquipped, Converter={StaticResource BoolToVis}}">
-                            <Path.RenderTransform><RotateTransform Angle="0"/></Path.RenderTransform>
-                            <Path.Triggers>
-                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                    <BeginStoryboard>
-                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="24" To="-20" Duration="0:0:0.62">
-                                                <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
-                                            </DoubleAnimation>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </EventTrigger>
-                            </Path.Triggers>
-                        </Path>
-                        <TextBlock Text="✦" FontSize="16" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}" VerticalAlignment="Center"
-                                   RenderTransformOrigin="0.5,0.5"
-                                   Visibility="{Binding IsTranscendentTitleEquipped, Converter={StaticResource BoolToVis}}">
-                            <TextBlock.RenderTransform><RotateTransform Angle="0"/></TextBlock.RenderTransform>
-                            <TextBlock.Triggers>
-                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                    <BeginStoryboard>
-                                        <Storyboard RepeatBehavior="Forever">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="360" To="0" Duration="0:0:1.9"/>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </EventTrigger>
-                            </TextBlock.Triggers>
-                        </TextBlock>
-                        <!-- Right Blazing Fire Plume (Transcendent / Godly) -->
-                        <Path Data="M 8,24 C 2,20 1,13 5,8 C 5,11 7,12 8,10 C 7,5 10,1 13,0 C 12,5 15,7 16,11 C 18,9 18,7 18,6 C 21,11 20,19 14,24 Z"
-                              Width="16" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="-4,0,0,0"
-                              RenderTransformOrigin="0.5,1.0"
-                              Visibility="{Binding IsTranscendentTitleEquipped, Converter={StaticResource BoolToVis}}">
-                            <Path.Fill>
-                                <LinearGradientBrush StartPoint="0.5,1" EndPoint="0.5,0">
-                                    <GradientStop Color="#FF1E56" Offset="0"/>
-                                    <GradientStop Color="#F97316" Offset="0.5"/>
-                                    <GradientStop Color="#FEF08A" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Path.Fill>
-                            <Path.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Path.RenderTransform>
-                            <Path.Triggers>
-                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                    <BeginStoryboard>
-                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="1.22" To="0.82" Duration="0:0:0.32"/>
-                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1.0" To="0.65" Duration="0:0:0.28"/>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </EventTrigger>
-                            </Path.Triggers>
-                        </Path>
-                        <!-- Right Crackling Lightning Bolt (MetaBreak / Transcendent / Godly) -->
-                        <Path Data="M 10,0 L 3,12 L 8,12 L 2,26 L 14,10 L 8,10 Z"
-                              Fill="#FFD700" Stroke="#FFFFFF" StrokeThickness="0.8"
-                              Width="14" Height="24" Stretch="Uniform" VerticalAlignment="Center" Margin="-2,0,0,0"
-                              Visibility="{Binding IsMetaBreakTitleEquipped, Converter={StaticResource BoolToVis}}">
-                            <Path.Triggers>
-                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                    <BeginStoryboard>
-                                        <Storyboard RepeatBehavior="Forever">
-                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="Opacity" Duration="0:0:1.6">
-                                                <DiscreteDoubleKeyFrame Value="0.12" KeyTime="0:0:0.0"/>
-                                                <DiscreteDoubleKeyFrame Value="0.95" KeyTime="0:0:0.45"/>
-                                                <DiscreteDoubleKeyFrame Value="0.15" KeyTime="0:0:0.55"/>
-                                                <DiscreteDoubleKeyFrame Value="1.0" KeyTime="0:0:0.65"/>
-                                                <DiscreteDoubleKeyFrame Value="0.1" KeyTime="0:0:0.78"/>
-                                                <DiscreteDoubleKeyFrame Value="1.0" KeyTime="0:0:1.35"/>
-                                                <DiscreteDoubleKeyFrame Value="0.12" KeyTime="0:0:1.48"/>
-                                            </DoubleAnimationUsingKeyFrames>
-                                        </Storyboard>
-                                    </BeginStoryboard>
-                                </EventTrigger>
-                            </Path.Triggers>
-                        </Path>
                     </StackPanel>
 
                     <!-- Right: Controls + Window Chrome -->
@@ -1150,7 +928,10 @@
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Width="220" MinHeight="100" Background="#171A24" BorderBrush="{Binding RarityColorHex}" BorderThickness="1.2" CornerRadius="8" Padding="8" Margin="0,0,8,8">
+                                    <Border Width="220" MinHeight="100" Background="#171A24" BorderBrush="{Binding RarityColorHex}" BorderThickness="1.2" CornerRadius="8" Padding="8" Margin="0,0,8,8" Cursor="Hand" ToolTip="Click for details">
+                                        <Border.InputBindings>
+                                            <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.ShowItemDetailCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                        </Border.InputBindings>
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Setter Property="Opacity" Value="0.28"/>
@@ -5031,7 +4812,7 @@
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,10">
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Content="🔄 FRESH START (Keep 💎)" Command="{Binding PerformFreshStartCommand}"
+                                        <Button Content="🔄 FRESH START (Keeps Titles &amp; Best Pulls)" Command="{Binding PerformFreshStartCommand}"
                                                 Visibility="{Binding CanFreshStart, Converter={StaticResource BoolToVis}}"
                                                 Background="#0E3852" BorderBrush="#38E8FF" Foreground="#FFFFFF"
                                                 Padding="12,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,8,0" Cursor="Hand"/>
@@ -6508,7 +6289,7 @@
                                                     </Rectangle>
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                         <TextBlock Text="✦" FontSize="9.5" FontWeight="Black" Foreground="{Binding EquippedTitleColorHex}" Margin="0,0,3,0" VerticalAlignment="Center"/>
-                                                        <TextBlock Text="{Binding EquippedTitleDisplay}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}" VerticalAlignment="Center"/>
+                                                        <ctrl:TitleFlairControl Compact="True" VerticalAlignment="Center" TitleText="{Binding EquippedTitleDisplay}" TitleId="{Binding EquippedTitleFlairId}" ColorHex="{Binding EquippedTitleColorHex}" PriceUsd="{Binding EquippedTitleFlairPriceUsd}" DiamondPrice="{Binding EquippedTitleFlairDiamondPrice}" PerformanceMode="{Binding PerformanceMode}"/>
                                                         <Border Background="#26000000" BorderBrush="{Binding EquippedTitleColorHex}" BorderThickness="0.6" CornerRadius="5" Padding="3,0" Margin="4,0,0,0" VerticalAlignment="Center" Visibility="{Binding IsPrestigeTitleEquipped, Converter={StaticResource BoolToVis}}">
                                                             <TextBlock Text="{Binding EquippedTitleTierLabel}" FontSize="6.5" FontWeight="Black" Foreground="{Binding EquippedTitleColorHex}"/>
                                                         </Border>
@@ -6574,7 +6355,11 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Width="166" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding VariantAccentHex}" BorderThickness="1.3" CornerRadius="7" Padding="8,6" Margin="0,0,7,7">
+                                            <Border Width="166" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="{Binding VariantAccentHex}" BorderThickness="1.3" CornerRadius="7" Padding="8,6" Margin="0,0,7,7" Cursor="Hand" ToolTip="Click for details">
+                                            <Border.InputBindings>
+                                            <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.ShowItemDetailCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                        </Border.InputBindings>
+
                                                 <StackPanel>
                                                     <Border Background="{Binding VariantAccentHex}" CornerRadius="4" Padding="6,1" HorizontalAlignment="Left" Margin="0,0,0,5"
                                                             Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}">
@@ -6611,7 +6396,11 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Width="166" Background="#171024" BorderBrush="{Binding VariantAccentHex}" BorderThickness="1.5" CornerRadius="7" Padding="8,6" Margin="0,0,7,7">
+                                            <Border Width="166" Background="#171024" BorderBrush="{Binding VariantAccentHex}" BorderThickness="1.5" CornerRadius="7" Padding="8,6" Margin="0,0,7,7" Cursor="Hand" ToolTip="Click for details">
+                                            <Border.InputBindings>
+                                            <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.ShowItemDetailCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                        </Border.InputBindings>
+
                                                 <StackPanel>
                                                     <Border Background="{Binding VariantAccentHex}" CornerRadius="4" Padding="6,1" HorizontalAlignment="Left" Margin="0,0,0,5"
                                                             Visibility="{Binding HasSpecialVariant, Converter={StaticResource BoolToVis}}">
@@ -6826,7 +6615,7 @@
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Content="🔄 FRESH START (Keep 💎 &amp; Reset Ascensions)" Command="{Binding PerformFreshStartCommand}"
+                                        <Button Content="🔄 FRESH START (Keeps Titles &amp; Best Pulls)" Command="{Binding PerformFreshStartCommand}"
                                                 Visibility="{Binding CanFreshStart, Converter={StaticResource BoolToVis}}"
                                                 Background="#0E3852" BorderBrush="#38E8FF" Foreground="#FFFFFF"
                                                 Padding="13,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,8,0" Cursor="Hand"
@@ -7275,7 +7064,7 @@
                                                Visibility="{Binding HasEquippedTitleBanner, Converter={StaticResource BoolToVis}}"/>
                                         <Border Background="#55070910" Visibility="{Binding HasEquippedTitleBanner, Converter={StaticResource BoolToVis}}"/>
                                         <StackPanel VerticalAlignment="Center" Margin="10,0">
-                                            <TextBlock Text="{Binding EquippedTitleDisplay}" FontSize="12" FontWeight="Bold" Foreground="{Binding EquippedTitleColorHex}" TextTrimming="CharacterEllipsis"/>
+                                            <ctrl:TitleFlairControl Compact="True" HorizontalAlignment="Left" TitleText="{Binding EquippedTitleDisplay}" TitleId="{Binding EquippedTitleFlairId}" ColorHex="{Binding EquippedTitleColorHex}" PriceUsd="{Binding EquippedTitleFlairPriceUsd}" DiamondPrice="{Binding EquippedTitleFlairDiamondPrice}" PerformanceMode="{Binding PerformanceMode}"/>
                                             <TextBlock Text="{Binding ProfileDisplayName}" FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF"/>
                                         </StackPanel>
                                     </Grid>
@@ -7329,10 +7118,48 @@
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                                 <TextBlock DockPanel.Dock="Right" Text="{Binding ProfileShopStatus}" FontSize="11.5" FontWeight="SemiBold" Foreground="#4ADE80" VerticalAlignment="Center"/>
-                                <TextBlock Text="🎖 Titles &amp; Animated 1:1 MW2 Calling Cards (Prestige · Godly · Diamond · MW2)" FontSize="14.5" FontWeight="Bold" Foreground="#FFD700"/>
+                                <TextBlock Text="🎖 Titles &amp; Animated Calling Cards (Prestige · Godly · Winged Gods · Diamond · MW2)" FontSize="14.5" FontWeight="Bold" Foreground="#FFD700"/>
                             </DockPanel>
+
+                            <!-- FILTER BAR -->
+                            <Border DockPanel.Dock="Top" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <WrapPanel>
+                                        <StackPanel Margin="0,0,10,6">
+                                            <TextBlock Text="SEARCH" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                            <TextBox Width="170" Text="{Binding TitleSearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search title names and descriptions"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,10,6">
+                                            <TextBlock Text="OWNERSHIP" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                            <ComboBox Width="125" ItemsSource="{Binding TitleOwnershipOptions}" SelectedItem="{Binding TitleFilterOwnership}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,10,6">
+                                            <TextBlock Text="CURRENCY" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                            <ComboBox Width="125" ItemsSource="{Binding TitleCurrencyOptions}" SelectedItem="{Binding TitleFilterCurrency}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,10,6">
+                                            <TextBlock Text="CATEGORY" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                            <ComboBox Width="150" ItemsSource="{Binding TitleCategoryOptions}" SelectedItem="{Binding TitleFilterCategory}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,10,6">
+                                            <TextBlock Text="TIER" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                            <ComboBox Width="125" ItemsSource="{Binding TitleTierOptions}" SelectedItem="{Binding TitleFilterTier}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,10,6">
+                                            <TextBlock Text="SORT" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                                            <ComboBox Width="140" ItemsSource="{Binding TitleSortOptions}" SelectedItem="{Binding TitleSort}"/>
+                                        </StackPanel>
+                                    </WrapPanel>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="↺ Reset filters" Command="{Binding ResetTitleFiltersCommand}" Padding="10,3" FontSize="10.5" Cursor="Hand"/>
+                                        <CheckBox DockPanel.Dock="Left" Content="Only titles I can afford right now" IsChecked="{Binding TitleOnlyAffordable}" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding TitleFilterSummary}" FontSize="11" FontWeight="SemiBold" Foreground="#A5B4FC" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                <ItemsControl ItemsSource="{Binding PrestigeTitleShopItems}">
+                                <ItemsControl ItemsSource="{Binding FilteredTitleShopItems}">
                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -7369,10 +7196,19 @@
                                                                 </Rectangle>
                                                             </Grid>
                                                         </Border>
+                                                        <!-- Animated title flair (wings / halo / fire / lightning / rainbow / glitch...). Calling cards keep their banner art. -->
+                                                        <ctrl:TitleFlairControl TitleText="{Binding Title}" TitleId="{Binding Id}" ColorHex="{Binding ColorHex}"
+                                                                                PriceUsd="{Binding Def.PriceUsd}" DiamondPrice="{Binding Def.DiamondPrice}"
+                                                                                PerformanceMode="{Binding DataContext.PerformanceMode, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                                Visibility="{Binding ShowFlair, Converter={StaticResource BoolToVis}}"/>
                                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" Foreground="{Binding ColorHex}" TextTrimming="CharacterEllipsis"/>
-                                                            <Border Background="#1AFFFFFF" BorderBrush="{Binding ColorHex}" BorderThickness="0.8" CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" Foreground="{Binding ColorHex}" TextTrimming="CharacterEllipsis"
+                                                                       Visibility="{Binding ShowPlainTitle, Converter={StaticResource BoolToVis}}"/>
+                                                            <Border Background="#1AFFFFFF" BorderBrush="{Binding ColorHex}" BorderThickness="0.8" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding PriceDisplay}" FontSize="9.5" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                                            </Border>
+                                                            <Border Background="#1AFFFFFF" BorderBrush="#66FFFFFF" BorderThickness="0.8" CornerRadius="4" Padding="5,1" Margin="0,0,0,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding TierLabel}" FontSize="9" FontWeight="Bold" Foreground="#CBD5E1"/>
                                                             </Border>
                                                         </StackPanel>
                                                         <TextBlock Text="{Binding Description}" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>

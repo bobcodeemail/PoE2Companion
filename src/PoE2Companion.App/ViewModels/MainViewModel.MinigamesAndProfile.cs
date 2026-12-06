@@ -143,10 +143,13 @@ public sealed record ProfileTitleItemVm(
     public string ColorHex => Def.ColorHex;
     public string Description => Def.Description;
     public string ActionLabel => ActionButtonLabel;
-    public int TierRank => GetTierRank(Id, Def.PriceUsd);
+    public int TierRank => GetTierRank(Id, Def.PriceUsd, Def.DiamondPrice);
+    public bool ShowFlair => !Def.HasBannerImage;
+    public bool ShowPlainTitle => Def.HasBannerImage;
 
-    public static int GetTierRank(string id, double priceUsd)
+    public static int GetTierRank(string id, double priceUsd, int diamondPrice = 0)
     {
+        if (diamondPrice > 0) return diamondPrice >= 30 ? 6 : 5;
         if (id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase)
             && int.TryParse(id.AsSpan(4), out int ascension))
         {
@@ -190,6 +193,11 @@ public sealed record ProfileTitleItemVm(
 
 public sealed partial class MainViewModel
 {
+    // Equipped title data for the animated TitleFlairControl in the top bar & profile chips
+    [ObservableProperty] private string _equippedTitleFlairId = "exile";
+    [ObservableProperty] private double _equippedTitleFlairPriceUsd;
+    [ObservableProperty] private int _equippedTitleFlairDiamondPrice;
+
     // Additional Minigames View Flags
     [ObservableProperty] private bool _isPlinkoViewActive;
     [ObservableProperty] private bool _isBlackjackViewActive;
@@ -1980,21 +1988,98 @@ public sealed partial class MainViewModel
             return;
         }
 
+        const string warning =
+            "FRESH START wipes EVERYTHING you own:\n\n" +
+            "  • Wallet, bank, inventory, upgrades & ascensions\n" +
+            "  • Diamonds, Collection Book, emblems & museum\n" +
+            "  • Monument, refinery, estates, ventures, Sink Hall & donations\n" +
+            "  • Crafts, crypto and stats\n\n" +
+            "It ONLY keeps your Titles and your All-Time Best Pulls.\n\nStart fresh?";
+        var owner = System.Windows.Application.Current?.MainWindow;
+        var answer = owner is null
+            ? System.Windows.MessageBox.Show(warning, "Fresh Start", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No)
+            : System.Windows.MessageBox.Show(owner, warning, "Fresh Start", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No);
+        if (answer != System.Windows.MessageBoxResult.Yes)
+            return;
+
+        StopAutoSpin();
+        var keptBestPulls = ProfileAllTimePulls.ToList();   // titles (_ownedTitleIds / _equippedTitleId) are left untouched below
+
+        // ---- wipe everything that is owned or earned
         _freshStartCount++;
+        _casesOpenedCount = 0;
+        _caseGoldsHitCount = 0;
+        _caseTotalSpentUsd = 0;
+        _caseSoldProceedsUsd = 0;
         _rpgUpgrades = new RpgUpgradeState();
-        _retroactiveAscensionDiamondsAwarded = 0;
         _walletBalanceUsd = CaseSimulatorService.DefaultStartingWalletUsd;
         _bankBalanceUsd = 0;
         _bankPrincipalUsd = 0;
+        _hiLoMaxStreakBonus = 0;
+        _monumentFortuneLevel = 0;
+        _monumentAnomalyLevel = 0;
+        _monumentMidasLevel = 0;
+        _monumentEternityLevel = 0;
+        _monumentRebirthCount = 0;
+        _diamonds = 0;
+        _retroactiveAscensionDiamondsAwarded = 0;
+        _refineryDiamondsSynthesized = 0;
+        _refineryOverclockLevel = 0;
+        _wheelBoostExpiresUtc = DateTimeOffset.MinValue;
+
         CaseInventory.Clear();
         _lastSpinItems.Clear();
-        RefreshLastSpinSellState();
+        _recentCasePullHistory.Clear();
+        RebuildRecentPulls();
+        ProfileAllTimeCrafts.Clear();
+        foreach (var coin in CryptoCoins)
+        {
+            coin.OwnedUnits = 0;
+            coin.AvgBuyPrice = 0;
+        }
 
-        RpgUpgradeStatusText = $"🔄 FRESH START CYCLE #{_freshStartCount + 1} BEGUN! Ascensions reset to 0/30 so you can earn 30 more 💎 Diamonds! Kept your 💎 {_diamonds:N0} Diamonds, Titles, Collection Book & Eternal Monument!";
+        _collectionBookRecords.Clear();
+        _collectionBookRowsByItemKey.Clear();
+        _collectionBookRowProgress.Clear();
+        CollectionBookCompletedRows = 0;
+
+        // ---- re-run each feature's loader with a blank profile (identity, friends, titles & best pulls carried over)
+        var blank = BuildCurrentProfileState() with
+        {
+            RpgUpgrades = _rpgUpgrades,
+            BankBalanceUsd = 0,
+            BankPrincipalUsd = 0,
+            AllTimeBestPulls = keptBestPulls,
+            CollectionBookEntries = [],
+            Last30CasePulls = [],
+            AllTimeBestCrafts = [],
+            OwnedProperties = [],
+            OwnedVentures = [],
+            TotalDonatedUsd = 0,
+            PhilanthropyDiamondsAwarded = 0,
+            EquippedEmblemId = null,
+            OwnedEmblemIds = [],
+            OwnedMuseumExhibitIds = [],
+            SinkHallLevels = []
+        };
+        InitializeRealEstateAndWheel(blank);
+        InitializeVentures(blank);
+        InitializePhilanthropy(blank);
+        InitializeEmblemsAndMuseum(blank);
+        InitializeSinkHall(blank);
+
+        DiamondsBalanceDisplay = IsDevInfiniteMoneyActive ? "💎 ∞" : "💎 0";
+        RpgUpgradeStatusText = $"🔄 FRESH START CYCLE #{_freshStartCount + 1} BEGUN! Everything was wiped - only your Titles & All-Time Best Pulls were kept.";
         _caseAudio.PlaySlotWin();
         RefreshCaseKpis();
         RefreshBankUi();
+        RefreshMonumentUi();
+        RefreshRefineryUi();
+        RefreshHiLoStreakUpgradeUi();
+        RefreshLastSpinSellState();
         RebuildFilteredInventory();
+        RefreshSocialSelectableInventory();
+        RefreshCollectionBookItems();
         RefreshRpgUpgradesUi();
         RefreshTitleShop();
         SaveCaseSimState();
@@ -2488,9 +2573,12 @@ public sealed partial class MainViewModel
         EquippedTitleColorHex = equippedDef.ColorHex;
         EquippedTitleBannerImageUri = equippedDef.BannerImageUri ?? string.Empty;
         HasEquippedTitleBanner = equippedDef.HasBannerImage;
-        EquippedTitleTierRank = ProfileTitleItemVm.GetTierRank(equippedDef.Id, equippedDef.PriceUsd);
+        EquippedTitleTierRank = ProfileTitleItemVm.GetTierRank(equippedDef.Id, equippedDef.PriceUsd, equippedDef.DiamondPrice);
         EquippedTitleTierLabel = ProfileTitleItemVm.GetTierLabel(EquippedTitleTierRank);
         IsDiamondTitleEquipped = equippedDef.IsDiamondOnly;
+        EquippedTitleFlairId = equippedDef.Id;
+        EquippedTitleFlairPriceUsd = equippedDef.PriceUsd;
+        EquippedTitleFlairDiamondPrice = equippedDef.DiamondPrice;
         IsTranscendentTitleEquipped = equippedDef.IsDiamondOnly || equippedDef.PriceUsd >= 500_000_000
             || (equippedDef.Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase) && int.TryParse(equippedDef.Id[4..], out int ascN) && ascN >= 11);
         IsMetaBreakTitleEquipped = equippedDef.IsDiamondOnly || equippedDef.PriceUsd >= 250_000_000
@@ -2505,6 +2593,8 @@ public sealed partial class MainViewModel
             string label = equipped ? "Equipped ✓" : owned ? "Equip" : $"Buy ({t.PriceDisplay})";
             PrestigeTitleShopItems.Add(new ProfileTitleItemVm(t, owned, equipped, label));
         }
+
+        ApplyTitleFilters();
     }
 
     [RelayCommand]

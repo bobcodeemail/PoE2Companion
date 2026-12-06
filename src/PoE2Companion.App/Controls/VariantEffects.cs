@@ -21,16 +21,16 @@ internal static class VariantEffects
     public static double Now => Clock.Elapsed.TotalSeconds;
 
     // ---------------------------------------------------------------- palette helpers
-    private static Color C(byte r, byte g, byte b) => Color.FromRgb(r, g, b);
+    internal static Color C(byte r, byte g, byte b) => Color.FromRgb(r, g, b);
 
-    private static Color AccentOf(CaseItemVariant v) => Accents.GetOrAdd(v, static variant =>
+    internal static Color AccentOf(CaseItemVariant v) => Accents.GetOrAdd(v, static variant =>
     {
         try { return (Color)ColorConverter.ConvertFromString(CaseItemVariantPresentation.Accent(variant)); }
         catch { return Color.FromRgb(255, 215, 0); }
     });
 
     /// <summary>Fully saturated colour for a hue in turns (1.0 == one full rotation).</summary>
-    private static Color Hue(double turns)
+    internal static Color Hue(double turns)
     {
         double h = (turns - Math.Floor(turns)) * 6.0;
         int i = (int)h;
@@ -47,7 +47,7 @@ internal static class VariantEffects
         };
     }
 
-    private static Brush Br(Color c, double alpha)
+    internal static Brush Br(Color c, double alpha)
     {
         byte a = (byte)(Math.Clamp(alpha, 0, 1) * 15 + 0.5);          // 16 alpha levels keeps the cache tiny
         uint key = ((uint)(a * 17) << 24) | ((uint)c.R << 16) | ((uint)c.G << 8) | c.B;
@@ -59,7 +59,7 @@ internal static class VariantEffects
         });
     }
 
-    private static Pen Pn(Color c, double alpha, double thickness)
+    internal static Pen Pn(Color c, double alpha, double thickness)
     {
         byte a = (byte)(Math.Clamp(alpha, 0, 1) * 15 + 0.5);
         uint key = ((uint)(a * 17) << 24) | ((uint)c.R << 16) | ((uint)c.G << 8) | c.B;
@@ -74,13 +74,13 @@ internal static class VariantEffects
         });
     }
 
-    private static double H(int n)
+    internal static double H(int n)
     {
         double s = Math.Sin(n * 12.9898 + 78.233) * 43758.5453;
         return s - Math.Floor(s);
     }
 
-    private static double Pulse(double t, double speed, double phase = 0) =>
+    internal static double Pulse(double t, double speed, double phase = 0) =>
         0.5 + 0.5 * Math.Sin((t * speed + phase) * Math.PI * 2.0);
 
     // ---------------------------------------------------------------- public entry point
@@ -110,7 +110,7 @@ internal static class VariantEffects
         }
     }
 
-    private static void Dispatch(DrawingContext dc, Rect r, CaseItemVariant v, int seed, double t, double k)
+    internal static void Dispatch(DrawingContext dc, Rect r, CaseItemVariant v, int seed, double t, double k)
     {
         switch (v)
         {
@@ -280,14 +280,14 @@ internal static class VariantEffects
     }
 
     // ---------------------------------------------------------------- primitives
-    private static void Wash(DrawingContext dc, Rect r, Color c, double alpha)
+    internal static void Wash(DrawingContext dc, Rect r, Color c, double alpha)
     {
         if (alpha <= 0.01) return;
         dc.DrawRectangle(Br(c, alpha), null, r);
     }
 
     /// <summary>Pulsing layered outline that reads as a soft glow.</summary>
-    private static void Glow(DrawingContext dc, Rect r, double t, Color c, double speed, double strength)
+    internal static void Glow(DrawingContext dc, Rect r, double t, Color c, double speed, double strength)
     {
         double p = 0.55 + 0.45 * Pulse(t, speed);
         double a = Math.Clamp(strength * p, 0, 1);
@@ -297,7 +297,7 @@ internal static class VariantEffects
         dc.DrawRoundedRectangle(null, Pn(c, a, 1.8), inner, 6, 6);
     }
 
-    private static void Sparkles(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double speed, double k)
+    internal static void Sparkles(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double speed, double k)
     {
         for (int i = 0; i < count; i++)
         {
@@ -315,7 +315,7 @@ internal static class VariantEffects
         }
     }
 
-    private static void Stars(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double k)
+    internal static void Stars(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double k)
     {
         for (int i = 0; i < count; i++)
         {
@@ -327,7 +327,7 @@ internal static class VariantEffects
         }
     }
 
-    private static void Sweep(DrawingContext dc, Rect r, double t, Color c, double period, double width, double alpha, double skew)
+    internal static void Sweep(DrawingContext dc, Rect r, double t, Color c, double period, double width, double alpha, double skew)
     {
         if (alpha <= 0.02) return;
         double w = r.Width * width;
@@ -346,7 +346,7 @@ internal static class VariantEffects
         dc.DrawRectangle(brush, null, r);
     }
 
-    private static void Rainbow(DrawingContext dc, Rect r, double t, double alpha, double speed)
+    internal static void Rainbow(DrawingContext dc, Rect r, double t, double alpha, double speed)
     {
         if (alpha <= 0.02) return;
         byte a = (byte)(255 * Math.Clamp(alpha, 0, 1));
@@ -367,7 +367,7 @@ internal static class VariantEffects
         dc.DrawRectangle(brush, null, r);
     }
 
-    private static void Rays(DrawingContext dc, Rect r, double t, Color c, int count, double rotSpeed, double alpha)
+    internal static void Rays(DrawingContext dc, Rect r, double t, Color c, int count, double rotSpeed, double alpha)
     {
         if (alpha <= 0.02) return;
         var center = new Point(r.X + r.Width / 2, r.Y + r.Height * 0.42);
@@ -381,7 +381,7 @@ internal static class VariantEffects
         }
     }
 
-    private static void Rings(DrawingContext dc, Rect r, double t, Color c, int count, double speed, bool expanding, double k)
+    internal static void Rings(DrawingContext dc, Rect r, double t, Color c, int count, double speed, bool expanding, double k)
     {
         var center = new Point(r.X + r.Width / 2, r.Y + r.Height * 0.45);
         double maxR = Math.Max(r.Width, r.Height) * 0.75;
@@ -394,7 +394,7 @@ internal static class VariantEffects
         }
     }
 
-    private static void Embers(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double speed, bool rising, double k)
+    internal static void Embers(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double speed, bool rising, double k)
     {
         for (int i = 0; i < count; i++)
         {
@@ -407,7 +407,7 @@ internal static class VariantEffects
         }
     }
 
-    private static void Cracks(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double k)
+    internal static void Cracks(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double k)
     {
         for (int i = 0; i < count; i++)
         {
@@ -428,7 +428,7 @@ internal static class VariantEffects
         }
     }
 
-    private static void GlitchBars(DrawingContext dc, Rect r, int seed, double t, double k)
+    internal static void GlitchBars(DrawingContext dc, Rect r, int seed, double t, double k)
     {
         int slice = (int)Math.Floor(t * 14);
         for (int i = 0; i < 4; i++)
