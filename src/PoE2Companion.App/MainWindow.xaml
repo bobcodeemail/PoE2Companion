@@ -4815,7 +4815,8 @@
                                         <Button Content="🔄 FRESH START (Keeps Titles &amp; Best Pulls)" Command="{Binding PerformFreshStartCommand}"
                                                 Visibility="{Binding CanFreshStart, Converter={StaticResource BoolToVis}}"
                                                 Background="#0E3852" BorderBrush="#38E8FF" Foreground="#FFFFFF"
-                                                Padding="12,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,8,0" Cursor="Hand"/>
+                                                Padding="12,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,8,0" Cursor="Hand"
+                                                ToolTip="Fresh Start anytime! Wipes everything except Titles &amp; All-Time Best Pulls. Rewards (+5 💎 Diamonds &amp; Cycle credit) are only earned at Ascension 30."/>
                                         <Button Content="🛒 BUY ALL" Command="{Binding BuyAllRpgUpgradesCommand}"
                                                 ToolTip="Buys upgrade levels cheapest-first until your wallet runs out."
                                                 Background="#14532D" BorderBrush="#4ADE80" Foreground="#FFFFFF"
@@ -6619,7 +6620,7 @@
                                                 Visibility="{Binding CanFreshStart, Converter={StaticResource BoolToVis}}"
                                                 Background="#0E3852" BorderBrush="#38E8FF" Foreground="#FFFFFF"
                                                 Padding="13,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,8,0" Cursor="Hand"
-                                                ToolTip="Unlocked at Ascension 30! Resets Ascensions to 0/30, RPG Upgrades, Wallet &amp; Inventory so you can earn 30 more 💎 Diamonds while keeping your Diamonds, Titles, Monument &amp; Collection Book!"/>
+                                                ToolTip="Fresh Start anytime! Wipes everything except Titles &amp; All-Time Best Pulls. Rewards (+5 💎 Diamonds &amp; Cycle credit) are only earned at Ascension 30."/>
                                         <Button Content="🛒 BUY ALL" Command="{Binding BuyAllRpgUpgradesCommand}"
                                                 ToolTip="Buys upgrade levels cheapest-first until your wallet runs out."
                                                 Background="#14532D" BorderBrush="#4ADE80" Foreground="#FFFFFF"

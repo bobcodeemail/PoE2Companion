@@ -1300,7 +1300,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _isLeaderboardViewActive;
     [ObservableProperty] private bool _canAscendNow;
     [ObservableProperty] private string _diamondsBalanceDisplay = "💎 0";
-    [ObservableProperty] private bool _canFreshStart;
+    [ObservableProperty] private bool _canFreshStart = true;
     [ObservableProperty] private string _freshStartCycleBadge = "Cycle #1 · Ascensions 0 / 30";
 
     private int _diamonds;
@@ -1738,7 +1738,7 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(CollectionBookLuckBonus));
         if (IsCollectionBookViewActive || SelectedMainTabIndex == CollectionBookTabIndex) RefreshCollectionBookItems();
         CanAscendNow = _rpgUpgrades.CanAscend;
-        CanFreshStart = asc >= RpgUpgradeState.MaxAscensionLevel;
+        CanFreshStart = true;
         FreshStartCycleBadge = $"Fresh Start Cycle #{_freshStartCount + 1} · Ascensions {asc} / {RpgUpgradeState.MaxAscensionLevel} · 💎 {_diamonds:N0} Diamonds";
         AscensionStatusBadge = $"Ascension Prestige {asc} / {RpgUpgradeState.MaxAscensionLevel}  (+{asc * 0.5:0.0}× Permanent Luck · Bank {_rpgUpgrades.BankInterestRatePercent:0}% / 3m)";
         AscensionButtonLabel = asc >= RpgUpgradeState.MaxAscensionLevel
@@ -1982,19 +1982,22 @@ public sealed partial class MainViewModel
         if (IsModifierCaseSpinning || IsCaseSpinning || IsLootPoolSpinning || IsUpgraderRolling || IsJackpotEventOpen || AscensionModalFlipping)
             return;
 
-        if (_rpgUpgrades.AscensionLevel < RpgUpgradeState.MaxAscensionLevel)
-        {
-            RpgUpgradeStatusText = $"Reach Ascension {RpgUpgradeState.MaxAscensionLevel} to unlock Fresh Start!";
-            return;
-        }
+        int currentAsc = _rpgUpgrades.AscensionLevel;
+        bool qualifiesForRewards = currentAsc >= RpgUpgradeState.MaxAscensionLevel;
+        const int freshStartDiamondReward = 5;
 
-        const string warning =
+        string rewardNotice = qualifiesForRewards
+            ? $"REWARD (Ascension {RpgUpgradeState.MaxAscensionLevel} reached!): +💎 {freshStartDiamondReward} Bonus Diamonds & +1 Fresh Start Cycle credit!"
+            : $"NO REWARDS (Ascension {currentAsc}/{RpgUpgradeState.MaxAscensionLevel}): Reach Ascension {RpgUpgradeState.MaxAscensionLevel} before Fresh Starting to earn +💎 {freshStartDiamondReward} Diamonds & Fresh Start Cycle credit.";
+
+        string warning =
             "FRESH START wipes EVERYTHING you own:\n\n" +
             "  • Wallet, bank, inventory, upgrades & ascensions\n" +
             "  • Diamonds, Collection Book, emblems & museum\n" +
             "  • Monument, refinery, estates, ventures, Sink Hall & donations\n" +
             "  • Crafts, crypto and stats\n\n" +
-            "It ONLY keeps your Titles and your All-Time Best Pulls.\n\nStart fresh?";
+            "It ONLY keeps your Titles and your All-Time Best Pulls.\n\n" +
+            rewardNotice + "\n\nStart fresh?";
         var owner = System.Windows.Application.Current?.MainWindow;
         var answer = owner is null
             ? System.Windows.MessageBox.Show(warning, "Fresh Start", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No)
@@ -2006,7 +2009,8 @@ public sealed partial class MainViewModel
         var keptBestPulls = ProfileAllTimePulls.ToList();   // titles (_ownedTitleIds / _equippedTitleId) are left untouched below
 
         // ---- wipe everything that is owned or earned
-        _freshStartCount++;
+        if (qualifiesForRewards)
+            _freshStartCount++;
         _casesOpenedCount = 0;
         _caseGoldsHitCount = 0;
         _caseTotalSpentUsd = 0;
@@ -2021,7 +2025,7 @@ public sealed partial class MainViewModel
         _monumentMidasLevel = 0;
         _monumentEternityLevel = 0;
         _monumentRebirthCount = 0;
-        _diamonds = 0;
+        _diamonds = qualifiesForRewards ? freshStartDiamondReward : 0;
         _retroactiveAscensionDiamondsAwarded = 0;
         _refineryDiamondsSynthesized = 0;
         _refineryOverclockLevel = 0;
@@ -2068,8 +2072,10 @@ public sealed partial class MainViewModel
         InitializeEmblemsAndMuseum(blank);
         InitializeSinkHall(blank);
 
-        DiamondsBalanceDisplay = IsDevInfiniteMoneyActive ? "💎 ∞" : "💎 0";
-        RpgUpgradeStatusText = $"🔄 FRESH START CYCLE #{_freshStartCount + 1} BEGUN! Everything was wiped - only your Titles & All-Time Best Pulls were kept.";
+        DiamondsBalanceDisplay = IsDevInfiniteMoneyActive ? "💎 ∞" : $"💎 {_diamonds:N0}";
+        RpgUpgradeStatusText = qualifiesForRewards
+            ? $"🔄 FRESH START CYCLE #{_freshStartCount + 1} BEGUN (+💎 {freshStartDiamondReward} Bonus Diamonds)! Titles & All-Time Best Pulls were kept."
+            : "🔄 EARLY FRESH START COMPLETE (No rewards — reach Ascension 30 next time for +💎 5 Diamonds & Cycle credit). Titles & All-Time Best Pulls were kept.";
         _caseAudio.PlaySlotWin();
         RefreshCaseKpis();
         RefreshBankUi();
