@@ -2657,557 +2657,204 @@
                                         <Button Content="Reset" Command="{Binding ResetCaseSimStatsCommand}" Padding="9,4" FontSize="11" ToolTip="Reset wallet to $500 and clear inventory"/>
                                     </StackPanel>
 
-                                    <!-- Game Selector Menu -->
-                                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Minigames" FontSize="15.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,10,4"/>
-                                        <Button Content="Case Sim" Command="{Binding SelectMinigameViewCommand}" CommandParameter="CaseSim" Padding="10,4" FontSize="11" Margin="0,0,5,4">
+                                    <!-- Category Subtabs (Row 1) -->
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="📦 Case Sim &amp; Loot" Command="{Binding SelectMinigameCategoryCommand}" CommandParameter="Cases" Padding="12,5" FontSize="11.5" Margin="0,0,6,0" Cursor="Hand">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsCaseSimViewActive}" Value="True">
+                                                        <DataTrigger Binding="{Binding IsCategoryCasesActive}" Value="True">
                                                             <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
                                                             <Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
                                                             <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </Button.Style>
                                         </Button>
-                                        <Button Content="Plinko" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Plinko" Padding="10,4" FontSize="11" Margin="0,0,5,4">
+                                        <Button Content="🎲 Minigames" Command="{Binding SelectMinigameCategoryCommand}" CommandParameter="Games" Padding="12,5" FontSize="11.5" Margin="0,0,6,0" Cursor="Hand">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsPlinkoViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="Blackjack" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Blackjack" Padding="10,4" FontSize="11" Margin="0,0,5,4">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsBlackjackViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🃏 3-Card Poker" Command="{Binding SelectMinigameViewCommand}" CommandParameter="ThreeCardPoker" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Three Card Poker — Ante + Play showdown with automatic Straight/Trips/Straight Flush/Mini Royal Ante Bonuses!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsThreeCardPokerViewActive}" Value="True">
+                                                        <DataTrigger Binding="{Binding IsCategoryGamesActive}" Value="True">
                                                             <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
                                                             <Setter Property="BorderBrush" Value="#38BDF8"/>
                                                             <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </Button.Style>
                                         </Button>
-                                        <Button Content="Slots" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Slots" Padding="10,4" FontSize="11" Margin="0,0,5,4">
+                                        <Button Content="⚡ Upgrades &amp; Market" Command="{Binding SelectMinigameCategoryCommand}" CommandParameter="Upgrades" Padding="12,5" FontSize="11.5" Margin="0,0,6,0" Cursor="Hand">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsSlotsViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="Item Upgrader" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Upgrader" Padding="10,4" FontSize="11" Margin="0,0,5,4">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsUpgraderViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="Coin Flip" Command="{Binding SelectMinigameViewCommand}" CommandParameter="CoinFlip" Padding="10,4" FontSize="11" Margin="0,0,5,4">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsCoinFlipViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="Roulette" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Roulette" Padding="10,4" FontSize="11" Margin="0,0,5,4">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsRouletteViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="Crash" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Crash" Padding="10,4" FontSize="11" Margin="0,0,5,4">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsCrashViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#F97316"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="Crypto" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Crypto" Padding="10,4" FontSize="11" Margin="0,0,5,4">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsCryptoViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#38BDF8"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="Scratch Card" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Scratch" Padding="10,4" FontSize="11" Margin="0,0,5,4">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsScratchViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#FFD700"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="Higher/Lower" Command="{Binding SelectMinigameViewCommand}" CommandParameter="HiLo" Padding="10,4" FontSize="11" Margin="0,0,5,4">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsHiLoViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#4ADE80"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="⚡ Singularity" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Singularity" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Endgame high-risk money sink (up to 250×)">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsSingularityViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#FF1E56"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="Loot Pool" Command="{Binding SelectMinigameViewCommand}" CommandParameter="LootPool" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Deposit up to 25 items into a Jackpot Pool against other players!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsLootPoolViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#38BDF8"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="Modifier Case" Command="{Binding SelectMinigameViewCommand}" CommandParameter="ModifierCase" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Risk an item to add another stackable variant.">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsModifierCaseViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#A78BFA"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="Collection Book" Command="{Binding SelectMinigameViewCommand}" CommandParameter="CollectionBook" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Track every item you have collected across prestiges and updates.">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsCollectionBookViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#FBBF24"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🛒 Market" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Market" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Random Weapon Marketplace — refreshes every 5 minutes or reroll for 20% of your Wallet!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsMarketViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#38BDF8"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="💎 Mythic Market" Command="{Binding SelectMinigameViewCommand}" CommandParameter="DiamondMarket" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Diamond-exclusive Market selling ONLY Mythic, Primordial, OneAboveAll &amp; ImagineDying items!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsDiamondMarketViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#38E8FF"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🏛 Monument" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Monument" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="The Eternal Monument — deep endgame money sink granting infinite permanent power + Mythic relics every 5 levels!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsMonumentViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#FF7AF5"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🌌 Refinery" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Refinery" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Astral Refinery — deep money sink converting massive Cash into 💎 Diamonds &amp; uncapped Astral Overclock multipliers!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsRefineryViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#A855F7"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🏠 Estates" Command="{Binding SelectMinigameViewCommand}" CommandParameter="RealEstate" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Real Estate Portfolio — buy luxury properties that appreciate in value over time!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsRealEstateViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#4ADE80"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🎡 Wheel" Command="{Binding SelectMinigameViewCommand}" CommandParameter="SpinWheel" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Fortune Wheel — 10-minute cooldown with a 5% chance at 5× your current Wallet!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsSpinWheelViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#FFD700"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="⚡ Upgrades" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Upgrades" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Dedicated Upgrades Screen — all 13 RPG Upgrades, Card Shark (BJ &amp; Poker), Ascension &amp; Fresh Start!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsUpgradesViewActive}" Value="True">
+                                                        <DataTrigger Binding="{Binding IsCategoryUpgradesActive}" Value="True">
                                                             <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
                                                             <Setter Property="BorderBrush" Value="#FACC15"/>
                                                             <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </Button.Style>
                                         </Button>
-                                        <Button Content="🏆 Leaderboard" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Leaderboard" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Live Auto-Updating Friends Leaderboard — Net Worth, Total Earned, Resets &amp; Ascensions!">
+                                        <Button Content="🏛 Money Sinks" Command="{Binding SelectMinigameCategoryCommand}" CommandParameter="Sinks" Padding="12,5" FontSize="11.5" Margin="0,0,6,0" Cursor="Hand">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsLeaderboardViewActive}" Value="True">
+                                                        <DataTrigger Binding="{Binding IsCategorySinksActive}" Value="True">
                                                             <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#38E8FF"/>
+                                                            <Setter Property="BorderBrush" Value="#C084FC"/>
                                                             <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </Button.Style>
                                         </Button>
-                                        <Button Content="💣 Mines" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Mines" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="5×5 Mines — uncover 💎 Gems to multiply your wager, Cash Out before hitting a 💣 Mine!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsMinesViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#EF4444"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🗼 Tower" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Tower" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Dragon Tower — climb 8 floors of 3 doors for massive multipliers!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsTowerViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#F59E0B"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🚀 Ventures" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Ventures" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Galactic Ventures — deep money sink paying automatic Cash Dividends &amp; mining free 💎 Diamonds every 60s!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsVenturesViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#38BDF8"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🎯 Limbo" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Limbo" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Limbo — choose any target multiplier (1.2× to 100×) and beat the surge!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsLimboViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#38BDF8"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🔢 Keno" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Keno" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="20-Number Keno — pick 1 to 6 lucky numbers and win up to 50×!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsKenoViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#A855F7"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🌟 Foundation" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Philanthropy" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="The Golden Foundation — donate massive wealth to unlock 10 permanent Philanthropist Ranks (+Luck, +Variants &amp; +1 💎 each)!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsPhilanthropyViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#FACC15"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🎴 Baccarat" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Baccarat" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Classic Casino Baccarat — Player (2×), Banker (1.95×), or Tie (8×)!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsBaccaratViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#38BDF8"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="⚔ War" Command="{Binding SelectMinigameViewCommand}" CommandParameter="CardWar" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Instant Casino War — higher card wins 2×, Go To War on Ties for 4×!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsCardWarViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#F59E0B"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🖼 Museum" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Museum" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="The Sovereign Museum — deep money sink acquiring 8 priceless permanent artifacts (+8% Sell &amp; +5% Payouts each)!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsMuseumViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#FACC15"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🏦 Sink Hall" Command="{Binding SelectMinigameViewCommand}" CommandParameter="SinkHall" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Five repeatable money sinks — permanent Luck, Sell Value, Payouts, Variant Odds and cheaper cases!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsSinkHallViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#FACC15"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="🎲 Over/Under" Command="{Binding SelectMinigameViewCommand}" CommandParameter="OverUnder" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Roll-Over Percentage Die (0–100) — win up to 18.8×!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsOverUnderViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#38BDF8"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="📦 Mystery Box" Command="{Binding SelectMinigameViewCommand}" CommandParameter="MysteryBox" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="3-Chest Mystery Shell Game — pick the 2.6× Jackpot Chest!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsMysteryBoxViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#FACC15"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="Dice" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Dice" Padding="10,4" FontSize="11" Margin="0,0,5,4" ToolTip="Roll 2d6 — bet Exact Sum (up to 30×), Doubles, or High/Low!">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsDiceViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#FACC15"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="Memory (Luck)" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Memory" Padding="10,4" FontSize="11" Margin="0,0,5,4">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsMemoryViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="#4ADE80"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <Button Content="{Binding InventoryCountBadge}" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Inventory" Padding="10,4" FontSize="11" Margin="0,0,0,4">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsInventoryViewActive}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/>
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
-                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                    </WrapPanel>
+                                    </StackPanel>
                                 </DockPanel>
+
+                                <!-- Row 2: Active Category Sub-Navigation Bar -->
+                                <Border Background="#18000000" BorderBrush="{DynamicResource CraftSubPanelBorder}" BorderThickness="1" CornerRadius="7" Padding="7,5,7,2" Margin="0,0,0,6">
+                                    <Grid>
+                                        <!-- 1. Case Sim & Loot Subtab -->
+                                        <WrapPanel Orientation="Horizontal" Visibility="{Binding IsCategoryCasesActive, Converter={StaticResource BoolToVis}}">
+                                            <Button Content="📦 Case Sim" Command="{Binding SelectMinigameViewCommand}" CommandParameter="CaseSim" Padding="10,4" FontSize="11" Margin="0,0,5,3">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsCaseSimViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="✨ Modifier Case" Command="{Binding SelectMinigameViewCommand}" CommandParameter="ModifierCase" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Risk an item to add another stackable variant.">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsModifierCaseViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#A78BFA"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="⬆ Item Upgrader" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Upgrader" Padding="10,4" FontSize="11" Margin="0,0,5,3">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsUpgraderViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🎰 Loot Pool" Command="{Binding SelectMinigameViewCommand}" CommandParameter="LootPool" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Deposit up to 25 items into a Jackpot Pool against other players!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsLootPoolViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#38BDF8"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="📖 Collection Book" Command="{Binding SelectMinigameViewCommand}" CommandParameter="CollectionBook" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Track every item you have collected across prestiges and updates.">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsCollectionBookViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#FBBF24"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="{Binding InventoryCountBadge}" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Inventory" Padding="10,4" FontSize="11" Margin="0,0,0,3">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsInventoryViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                        </WrapPanel>
+
+                                        <!-- 2. Minigames Subtab -->
+                                        <WrapPanel Orientation="Horizontal" Visibility="{Binding IsCategoryGamesActive, Converter={StaticResource BoolToVis}}">
+                                            <Button Content="Plinko" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Plinko" Padding="10,4" FontSize="11" Margin="0,0,5,3">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsPlinkoViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="Blackjack" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Blackjack" Padding="10,4" FontSize="11" Margin="0,0,5,3">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsBlackjackViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🃏 3-Card Poker" Command="{Binding SelectMinigameViewCommand}" CommandParameter="ThreeCardPoker" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Three Card Poker — Ante + Play showdown with automatic Straight/Trips/Straight Flush/Mini Royal Ante Bonuses!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsThreeCardPokerViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#38BDF8"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🎴 Baccarat" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Baccarat" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="High-Roller Punto Banco Baccarat — Player (2×), Banker (1.95×), or Tie (8×)!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsBaccaratViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#F59E0B"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="⚔ War" Command="{Binding SelectMinigameViewCommand}" CommandParameter="CardWar" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Instant Casino War — higher card wins 2×, Go To War on Ties for 4×!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsCardWarViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#EF4444"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="Slots" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Slots" Padding="10,4" FontSize="11" Margin="0,0,5,3">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsSlotsViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="Coin Flip" Command="{Binding SelectMinigameViewCommand}" CommandParameter="CoinFlip" Padding="10,4" FontSize="11" Margin="0,0,5,3">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsCoinFlipViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="Roulette" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Roulette" Padding="10,4" FontSize="11" Margin="0,0,5,3">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsRouletteViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentGold}"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="Crash" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Crash" Padding="10,4" FontSize="11" Margin="0,0,5,3">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsCrashViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#F97316"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="Crypto" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Crypto" Padding="10,4" FontSize="11" Margin="0,0,5,3">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsCryptoViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#38BDF8"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="Scratch Card" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Scratch" Padding="10,4" FontSize="11" Margin="0,0,5,3">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsScratchViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#FFD700"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="Higher/Lower" Command="{Binding SelectMinigameViewCommand}" CommandParameter="HiLo" Padding="10,4" FontSize="11" Margin="0,0,5,3">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsHiLoViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#4ADE80"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🎡 Wheel" Command="{Binding SelectMinigameViewCommand}" CommandParameter="SpinWheel" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Fortune Wheel — 10-minute cooldown with a 5% chance at 5× your current Wallet!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsSpinWheelViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#FFD700"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="💣 Mines" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Mines" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="5×5 Mines — uncover 💎 Gems to multiply your wager, Cash Out before hitting a 💣 Mine!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsMinesViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#EF4444"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🗼 Tower" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Tower" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Dragon Tower — climb 8 floors of 3 doors for up to 4×!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsTowerViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#F59E0B"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🎯 Limbo" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Limbo" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Limbo — choose any target multiplier (1.2× to 100×) and beat the surge!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsLimboViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#38BDF8"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🔢 Keno" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Keno" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="20-Number Keno — pick 1 to 6 lucky numbers and win up to 50×!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsKenoViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#A855F7"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🎲 Over/Under" Command="{Binding SelectMinigameViewCommand}" CommandParameter="OverUnder" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Roll-Over Percentage Die (0–100) — win up to 18.8×!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsOverUnderViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#38BDF8"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="📦 Mystery Box" Command="{Binding SelectMinigameViewCommand}" CommandParameter="MysteryBox" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="3-Chest Mystery Shell Game — pick the 2.6× Jackpot Chest!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsMysteryBoxViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#FACC15"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="Dice" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Dice" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Roll 2d6 — bet Exact Sum (up to 30×), Doubles, or High/Low!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsDiceViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#4ADE80"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="Memory (Luck)" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Memory" Padding="10,4" FontSize="11" Margin="0,0,0,3">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsMemoryViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#4ADE80"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                        </WrapPanel>
+
+                                        <!-- 3. Upgrades & Market Subtab -->
+                                        <WrapPanel Orientation="Horizontal" Visibility="{Binding IsCategoryUpgradesActive, Converter={StaticResource BoolToVis}}">
+                                            <Button Content="⚡ Upgrades" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Upgrades" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Dedicated Upgrades Screen — all RPG Upgrades, Ascension &amp; Fresh Start!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsUpgradesViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#FACC15"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🛒 Market" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Market" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Random Weapon Marketplace — refreshes every 5 minutes or reroll for 20% of your Wallet!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsMarketViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#38BDF8"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="💎 Mythic Market" Command="{Binding SelectMinigameViewCommand}" CommandParameter="DiamondMarket" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Diamond-exclusive Market selling ONLY Mythic, Primordial, OneAboveAll &amp; ImagineDying items!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsDiamondMarketViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#38E8FF"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🏆 Leaderboard" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Leaderboard" Padding="10,4" FontSize="11" Margin="0,0,0,3" ToolTip="Live Auto-Updating Friends Leaderboard — Net Worth, Trades &amp; PvP Loot Pool Battles!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsLeaderboardViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#38E8FF"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                        </WrapPanel>
+
+                                        <!-- 4. Money Sinks Subtab -->
+                                        <WrapPanel Orientation="Horizontal" Visibility="{Binding IsCategorySinksActive, Converter={StaticResource BoolToVis}}">
+                                            <Button Content="🏦 Sink Hall" Command="{Binding SelectMinigameViewCommand}" CommandParameter="SinkHall" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Five repeatable money sinks — permanent Luck, Sell Value, Payouts, Variant Odds and cheaper cases!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsSinkHallViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#C084FC"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🏛 Monument" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Monument" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="The Eternal Monument — deep endgame money sink granting infinite permanent power + Mythic relics!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsMonumentViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#FF7AF5"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🌌 Refinery" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Refinery" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Astral Refinery — deep money sink converting massive Cash into 💎 Diamonds &amp; Astral Overclock multipliers!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsRefineryViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#A855F7"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🏠 Estates" Command="{Binding SelectMinigameViewCommand}" CommandParameter="RealEstate" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Real Estate Portfolio — buy luxury properties that appreciate in value over time!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsRealEstateViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#4ADE80"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🚀 Ventures" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Ventures" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="Galactic Ventures — deep money sink paying automatic Cash Dividends &amp; mining free 💎 Diamonds every 60s!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsVenturesViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#38BDF8"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🌟 Foundation" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Philanthropy" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="The Golden Foundation — donate massive wealth to unlock 10 permanent Philanthropist Ranks (+Luck, +Variants &amp; +1 💎 each)!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsPhilanthropyViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#FACC15"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="🖼 Museum" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Museum" Padding="10,4" FontSize="11" Margin="0,0,5,3" ToolTip="The Sovereign Museum — deep money sink acquiring 8 priceless permanent artifacts (+8% Sell &amp; +5% Payouts each)!">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsMuseumViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#F59E0B"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                            <Button Content="⚡ Singularity" Command="{Binding SelectMinigameViewCommand}" CommandParameter="Singularity" Padding="10,4" FontSize="11" Margin="0,0,0,3" ToolTip="Endgame high-risk money sink (up to 250×)">
+                                                <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers><DataTrigger Binding="{Binding IsSingularityViewActive}" Value="True"><Setter Property="Background" Value="{DynamicResource TabSelectedBg}"/><Setter Property="BorderBrush" Value="#FF1E56"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger></Style.Triggers></Style></Button.Style>
+                                            </Button>
+                                        </WrapPanel>
+                                    </Grid>
+                                </Border>
 
                                 <!-- Shared Persistent Stats KPI Strip -->
                                 <WrapPanel Orientation="Horizontal">

@@ -504,9 +504,70 @@ public sealed partial class MainViewModel
         }
     }
 
+    [ObservableProperty] private bool _isCategoryCasesActive = true;
+    [ObservableProperty] private bool _isCategoryGamesActive;
+    [ObservableProperty] private bool _isCategoryUpgradesActive;
+    [ObservableProperty] private bool _isCategorySinksActive;
+    private string _lastCasesView = "CaseSim";
+    private string _lastGamesView = "Plinko";
+    private string _lastUpgradesView = "Upgrades";
+    private string _lastSinksView = "SinkHall";
+
+    [RelayCommand]
+    private void SelectMinigameCategory(string? category)
+    {
+        if (string.IsNullOrWhiteSpace(category)) return;
+        string targetView = category switch
+        {
+            "Cases" => _lastCasesView,
+            "Games" => _lastGamesView,
+            "Upgrades" => _lastUpgradesView,
+            "Sinks" => _lastSinksView,
+            _ => "CaseSim"
+        };
+        SelectMinigameView(targetView);
+    }
+
+    private void SyncCategoryForView(string viewName)
+    {
+        bool isCases = viewName.Equals("CaseSim", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("ModifierCase", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("Upgrader", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("LootPool", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("CollectionBook", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("Inventory", StringComparison.OrdinalIgnoreCase);
+
+        bool isUpgrades = viewName.Equals("Upgrades", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("Market", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("DiamondMarket", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("Leaderboard", StringComparison.OrdinalIgnoreCase);
+
+        bool isSinks = viewName.Equals("SinkHall", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("Monument", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("Refinery", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("RealEstate", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("Ventures", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("Philanthropy", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("Museum", StringComparison.OrdinalIgnoreCase)
+            || viewName.Equals("Singularity", StringComparison.OrdinalIgnoreCase);
+
+        bool isGames = !isCases && !isUpgrades && !isSinks;
+
+        IsCategoryCasesActive = isCases;
+        IsCategoryGamesActive = isGames;
+        IsCategoryUpgradesActive = isUpgrades;
+        IsCategorySinksActive = isSinks;
+
+        if (isCases) _lastCasesView = viewName;
+        else if (isUpgrades) _lastUpgradesView = viewName;
+        else if (isSinks) _lastSinksView = viewName;
+        else _lastGamesView = viewName;
+    }
+
     private void SelectMinigameViewCore(string? viewName)
     {
         if (string.IsNullOrWhiteSpace(viewName)) return;
+        SyncCategoryForView(viewName);
         SelectedMinigameView = viewName;
         IsCaseSimViewActive = viewName.Equals("CaseSim", StringComparison.OrdinalIgnoreCase);
         IsInventoryViewActive = viewName.Equals("Inventory", StringComparison.OrdinalIgnoreCase);
