@@ -1008,8 +1008,21 @@ public partial class MainWindow : Window
             GoldCelebrateImage.Visibility = Visibility.Collapsed;
         }
 
+        // MetaBreak and above use the new mega-pull cinematic INSTEAD of the old star cutscene + impact frames.
+        // (Tiers below MetaBreak keep the old animations. Performance Mode skips the long cinematic and pops the item straight up.)
+        bool megaTier = item.IsMetaBreak || varTier >= CaseItemVariantPresentation.Tier(CaseItemVariant.MetaBreak);
+        if (megaTier && !_vm.PerformanceMode)
+        {
+            var scriptVariant = varTier >= CaseItemVariantPresentation.Tier(CaseItemVariant.MetaBreak) ? primaryVar : CaseItemVariant.MetaBreak;
+            await PlayMegaPullIntroAsync(
+                accentColor,
+                MegaTitleFor(scriptVariant, item.RarityLabel),
+                MegaScriptFor(scriptVariant),
+                ultra: item.IsMetaBreak || varTier >= 17);
+        }
+
         // Phase 0: Sol's RNG-Inspired Void & Accelerating 8-Point Celestial Star Cutscene!
-        if (SolCutsceneOverlay is not null && SolCenterStar is not null && SolOuterRing is not null && SolInnerRing is not null)
+        if (!megaTier && SolCutsceneOverlay is not null && SolCenterStar is not null && SolOuterRing is not null && SolInnerRing is not null)
         {
             SolCutsceneOverlay.Visibility = Visibility.Visible;
             SolCenterStar.Fill = accentBrush;
@@ -1063,7 +1076,7 @@ public partial class MainWindow : Window
         }
 
         // Phase 1: Ultra-Hard Anime Impact Frames — Unique Choreography Per Post-MetaBreak Variant!
-        if (ImpactFlashOverlay is not null)
+        if (!megaTier && ImpactFlashOverlay is not null)
         {
             ImpactFlashOverlay.Visibility = Visibility.Visible;
             (Color Bg, double Op, int Ms)[] frames = primaryVar switch

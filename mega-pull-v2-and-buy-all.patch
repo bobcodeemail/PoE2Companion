@@ -1,0 +1,296 @@
+diff --git a/src/PoE2Companion.App/MainWindow.MegaPull.cs b/src/PoE2Companion.App/MainWindow.MegaPull.cs
+index b64df23..690a858 100644
+--- a/src/PoE2Companion.App/MainWindow.MegaPull.cs
++++ b/src/PoE2Companion.App/MainWindow.MegaPull.cs
+@@ -34,11 +34,45 @@ public partial class MainWindow
+     private bool _megaPlaying;
+     private int _megaToken;
+ 
+-    private static string[] MegaBuildLinesHeavy =>
+-        ["SOMETHING STIRS...", "THE AIR TREMBLES", "IT'S COMING"];
++    /// <summary>Every variant from MetaBreak upward gets its own build-up lines and slam tagline.</summary>
++    private sealed record MegaScript(string[] Lines, string Tagline);
+ 
+-    private static string[] MegaBuildLinesUltra =>
+-        ["SOMETHING STIRS...", "THE AIR TREMBLES", "REALITY BENDS", "THE VAULT SCREAMS", "BRACE YOURSELF", "IT'S HAPPENING"];
++    private static MegaScript MegaScriptFor(CaseItemVariant v) => v switch
++    {
++        CaseItemVariant.MetaBreak => new(
++            ["THE FABRIC OF REALITY TEARS", "SOMETHING IS BREAKING THROUGH", "THE GAME CAN'T CONTAIN IT", "ERROR  ERROR  ERROR", "THE ODDS HAVE SHATTERED", "REALITY GIVES WAY"],
++            "REALITY HAS BEEN BROKEN"),
++        CaseItemVariant.Void => new(
++            ["THE LIGHT GOES OUT", "SOMETHING HUNGERS", "THE EMPTINESS LOOKS BACK", "SILENCE FALLS", "THE ABYSS OPENS WIDE", "IT HAS ARRIVED"],
++            "THE ABYSS ANSWERED"),
++        CaseItemVariant.Dark => new(
++            ["SHADOWS CRAWL ACROSS THE SCREEN", "THE TORCHES GUTTER", "A COLD HAND ON YOUR SHOULDER", "DARKNESS WHISPERS YOUR NAME", "NO LIGHT CAN SAVE YOU", "NIGHT FALLS"],
++            "CLAIMED BY THE NIGHT"),
++        CaseItemVariant.Glitch => new(
++            ["SYSTEM ERROR", "UNEXPECTED VALUE DETECTED", "REROUTING PROBABILITY", "INTEGER OVERFLOW", "THE CODE IS BREAKING", "REBOOTING REALITY"],
++            "THE SYSTEM COULD NOT CONTAIN IT"),
++        CaseItemVariant.Omnipotent => new(
++            ["POWER BEYOND MEASURE GATHERS", "NOTHING CAN STAND AGAINST THIS", "THE HEAVENS HOLD THEIR BREATH", "ALL THINGS BOW", "ABSOLUTE AUTHORITY", "OMNIPOTENCE AWAKENS"],
++            "ALL POWER. ALL AT ONCE."),
++        CaseItemVariant.Mythic => new(
++            ["AN ANCIENT LEGEND STIRS", "BARDS WILL SING OF THIS", "FIRE ROARS ACROSS THE AGES", "MYTH BECOMES REAL", "THE GODS STOP TO WATCH", "THE LEGEND IS TRUE"],
++            "A LEGEND MADE REAL"),
++        CaseItemVariant.Primordial => new(
++            ["BEFORE TIME, THERE WAS THIS", "THE FIRST EMBERS IGNITE", "CREATION ITSELF TREMBLES", "THE EARTH REMEMBERS", "THE BEGINNING RETURNS", "THE ORIGIN AWAKENS"],
++            "OLDER THAN TIME ITSELF"),
++        CaseItemVariant.OneAboveAll => new(
++            ["A SINGLE POINT OF LIGHT", "EVERYTHING ELSE FADES AWAY", "EVERY OTHER PULL IS DUST", "THE ONE THAT RULES THEM ALL", "KNEEL", "THERE CAN BE ONLY ONE"],
++            "NOTHING STANDS ABOVE THIS"),
++        CaseItemVariant.ImagineDying => new(
++            ["THIS ISN'T SUPPOSED TO HAPPEN", "THE COLORS ARE BREAKING", "YOUR HEART IS RACING", "DON'T BLINK", "IMAGINE GETTING THIS", "NO WAY"],
++            "YOU WILL NEVER SEE THIS AGAIN"),
++        CaseItemVariant.Galaxy => new(
++            ["THE STARS ALIGN", "A NEBULA BLOOMS", "WORLDS COLLIDE", "THE COSMOS HOLDS ITS BREATH", "A NEW GALAXY IS BORN", "ENDLESS AND ETERNAL"],
++            "THE UNIVERSE ITSELF PULLED"),
++        _ => new(
++            ["SOMETHING STIRS...", "THE AIR TREMBLES", "IT'S COMING", "BRACE YOURSELF", "HERE IT COMES", "NOW"],
++            "A RARE PULL")
++    };
+ 
+     private static string MegaTitleFor(CaseItemVariant variant, string rarityLabel) =>
+         variant == CaseItemVariant.Normal
+@@ -48,6 +82,10 @@ public partial class MainWindow
+     private static string MegaSpaced(string text) =>
+         string.Join("   ", text.ToUpperInvariant().Split(' ').Select(word => string.Join(" ", word.ToCharArray())));
+ 
++    /// <summary>Largest font size (up to <paramref name="desired"/>) at which the text still fits ~90% of the window width.</summary>
++    private static double MegaFit(string text, double width, double desired) =>
++        Math.Clamp(Math.Min(desired, width * 0.9 / (Math.Max(text.Length, 1) * 0.66)), 13, 64);
++
+     private static Color MegaBlend(Color a, Color b, double t) => Color.FromRgb(
+         (byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
+ 
+@@ -156,7 +194,7 @@ public partial class MainWindow
+         }
+     }
+ 
+-    private async Task PlayMegaPullIntroAsync(Color accent, string title, string subtitle, bool ultra)
++    private async Task PlayMegaPullIntroAsync(Color accent, string title, MegaScript script, bool ultra)
+     {
+         if (_megaPlaying || !EnsureMegaOverlay()) return;
+         _megaPlaying = true;
+@@ -212,15 +250,15 @@ public partial class MainWindow
+             await MegaDelay(320, 0);
+ 
+             // 2. Heartbeat build-up: the pulses get faster, the shake and text get bigger
+-            var lines = ultra ? MegaBuildLinesUltra : MegaBuildLinesHeavy;
+-            int beats = ultra ? 9 : 5;
++            var lines = script.Lines;
++            int beats = ultra ? 10 : 7;
+             double baseGap = ultra ? 540 : 470;
+             for (int i = 0; i < beats && !_megaSkip; i++)
+             {
+                 double p = beats == 1 ? 1 : i / (double)(beats - 1);
+ 
+                 _megaSub.Text = MegaSpaced(lines[Math.Min(lines.Length - 1, i * lines.Length / beats)]);
+-                _megaSub.FontSize = 26 + 26 * p;
++                _megaSub.FontSize = MegaFit(_megaSub.Text, w, 26 + 26 * p);
+                 _megaSub.BeginAnimation(OpacityProperty, new DoubleAnimation(0.2, 1.0, MegaMs(120)));
+ 
+                 _megaVignette.BeginAnimation(OpacityProperty,
+@@ -249,34 +287,46 @@ public partial class MainWindow
+                 await MegaDelay(ultra ? 440 : 340, ultra ? 48 : 30);
+ 
+                 // 4. Hold: rarity label fades in under the name while the shake dies down
+-                _megaSub.Text = MegaSpaced(subtitle);
+-                _megaSub.FontSize = 30;
++                _megaSub.Text = MegaSpaced(script.Tagline);
++                _megaSub.FontSize = MegaFit(_megaSub.Text, w, 32);
+                 _megaSub.Margin = new Thickness(0, _megaTitle.FontSize * 1.9, 0, 0);
+                 _megaSub.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, MegaMs(220)));
+                 if (ultra) MegaSpawnRays(w, h, accent, 24);
+                 await MegaDelay(ultra ? 1150 : 800, ultra ? 10 : 6);
+             }
+ 
+-            // 5. Hand over to the existing star cutscene + reveal via a white flash
+-            _megaFlash!.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, MegaMs(140)));
+-            await Task.Delay(150);
+-            _megaBackdrop.Opacity = 0;
+-            _megaVignette.Opacity = 0;
+-            _megaTitle.Opacity = 0;
+-            _megaSub.Opacity = 0;
+-            _megaRays.Children.Clear();
++            // 5. Finale: the name punches through the screen on a white flash and the item pop-up bursts in right behind it.
++            // The overlay stays up while the flash fades, so the pop-up visibly erupts out of the animation.
++            if (_megaTitle.Opacity > 0)
++            {
++                var punch = new DoubleAnimation(_megaTitleScale.ScaleX, 2.6, MegaMs(240)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
++                _megaTitleScale.BeginAnimation(ScaleTransform.ScaleXProperty, punch);
++                _megaTitleScale.BeginAnimation(ScaleTransform.ScaleYProperty, punch);
++                _megaTitle.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, MegaMs(240)));
++            }
++            _megaSub.BeginAnimation(OpacityProperty, new DoubleAnimation(_megaSub.Opacity, 0, MegaMs(120)));
++            _megaFlash!.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, MegaMs(130)));
++            await Task.Delay(135);
++            // Animations hold their end value, so fade these out explicitly (a plain assignment would be ignored)
++            // otherwise the black backdrop would stay on top of the pop-up.
++            _megaBackdrop!.BeginAnimation(OpacityProperty, new DoubleAnimation(_megaBackdrop.Opacity, 0, MegaMs(240)));
++            _megaVignette!.BeginAnimation(OpacityProperty, new DoubleAnimation(_megaVignette.Opacity, 0, MegaMs(240)));
+             _megaTopBar.BeginAnimation(HeightProperty, null);
+             _megaBottomBar.BeginAnimation(HeightProperty, null);
+             _megaTopBar.Height = 0;
+             _megaBottomBar.Height = 0;
+-            _megaFlash.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, MegaMs(380)));
++            MegaSpawnRays(w, h, accent, 36);                                  // last ray burst keeps firing as the pop-up appears
++            _megaFlash.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, MegaMs(520)));
+ 
+             // Collapse the overlay once the flash has faded (unless a newer intro started in the meantime).
+             _ = Dispatcher.InvokeAsync(async () =>
+             {
+-                await Task.Delay(420);
++                await Task.Delay(900);
+                 if (token == _megaToken && !_megaPlaying)
++                {
++                    _megaRays!.Children.Clear();
+                     overlay.Visibility = Visibility.Collapsed;
++                }
+             });
+         }
+         catch (Exception ex)
+diff --git a/src/PoE2Companion.App/MainWindow.xaml b/src/PoE2Companion.App/MainWindow.xaml
+index 981148d..8946310 100644
+--- a/src/PoE2Companion.App/MainWindow.xaml
++++ b/src/PoE2Companion.App/MainWindow.xaml
+@@ -5035,6 +5035,10 @@
+                                                 Visibility="{Binding CanFreshStart, Converter={StaticResource BoolToVis}}"
+                                                 Background="#0E3852" BorderBrush="#38E8FF" Foreground="#FFFFFF"
+                                                 Padding="12,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,8,0" Cursor="Hand"/>
++                                        <Button Content="🛒 BUY ALL" Command="{Binding BuyAllRpgUpgradesCommand}"
++                                                ToolTip="Buys upgrade levels cheapest-first until your wallet runs out."
++                                                Background="#14532D" BorderBrush="#4ADE80" Foreground="#FFFFFF"
++                                                Padding="12,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,8,0" Cursor="Hand"/>
+                                         <Button Content="{Binding AscensionButtonLabel}" Command="{Binding PerformAscensionResetCommand}"
+                                                 Style="{StaticResource PrimaryButton}" Padding="14,6" FontSize="11.5" FontWeight="Bold"/>
+                                     </StackPanel>
+@@ -6827,6 +6831,10 @@
+                                                 Background="#0E3852" BorderBrush="#38E8FF" Foreground="#FFFFFF"
+                                                 Padding="13,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,8,0" Cursor="Hand"
+                                                 ToolTip="Unlocked at Ascension 30! Resets Ascensions to 0/30, RPG Upgrades, Wallet &amp; Inventory so you can earn 30 more 💎 Diamonds while keeping your Diamonds, Titles, Monument &amp; Collection Book!"/>
++                                        <Button Content="🛒 BUY ALL" Command="{Binding BuyAllRpgUpgradesCommand}"
++                                                ToolTip="Buys upgrade levels cheapest-first until your wallet runs out."
++                                                Background="#14532D" BorderBrush="#4ADE80" Foreground="#FFFFFF"
++                                                Padding="12,6" FontSize="11.5" FontWeight="Bold" Margin="0,0,8,0" Cursor="Hand"/>
+                                         <Button Content="{Binding AscensionButtonLabel}" Command="{Binding PerformAscensionResetCommand}"
+                                                 Style="{StaticResource PrimaryButton}" Padding="14,6" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                     </StackPanel>
+diff --git a/src/PoE2Companion.App/MainWindow.xaml.cs b/src/PoE2Companion.App/MainWindow.xaml.cs
+index cf1732e..3b9ed4a 100644
+--- a/src/PoE2Companion.App/MainWindow.xaml.cs
++++ b/src/PoE2Companion.App/MainWindow.xaml.cs
+@@ -1008,19 +1008,21 @@ public partial class MainWindow : Window
+             GoldCelebrateImage.Visibility = Visibility.Collapsed;
+         }
+ 
+-        // Phase -1: Mega-pull build-up (blackout, heartbeat, title slam, light rays) for high-rarity pulls.
+-        // Click to skip; Performance Mode jumps straight to the existing cutscene.
+-        if (!_vm.PerformanceMode && useHeavyImpactFrames)
++        // MetaBreak and above use the new mega-pull cinematic INSTEAD of the old star cutscene + impact frames.
++        // (Tiers below MetaBreak keep the old animations. Performance Mode skips the long cinematic and pops the item straight up.)
++        bool megaTier = item.IsMetaBreak || varTier >= CaseItemVariantPresentation.Tier(CaseItemVariant.MetaBreak);
++        if (megaTier && !_vm.PerformanceMode)
+         {
++            var scriptVariant = varTier >= CaseItemVariantPresentation.Tier(CaseItemVariant.MetaBreak) ? primaryVar : CaseItemVariant.MetaBreak;
+             await PlayMegaPullIntroAsync(
+                 accentColor,
+-                MegaTitleFor(primaryVar, item.RarityLabel),
+-                item.RarityLabel,
++                MegaTitleFor(scriptVariant, item.RarityLabel),
++                MegaScriptFor(scriptVariant),
+                 ultra: item.IsMetaBreak || varTier >= 17);
+         }
+ 
+         // Phase 0: Sol's RNG-Inspired Void & Accelerating 8-Point Celestial Star Cutscene!
+-        if (SolCutsceneOverlay is not null && SolCenterStar is not null && SolOuterRing is not null && SolInnerRing is not null)
++        if (!megaTier && SolCutsceneOverlay is not null && SolCenterStar is not null && SolOuterRing is not null && SolInnerRing is not null)
+         {
+             SolCutsceneOverlay.Visibility = Visibility.Visible;
+             SolCenterStar.Fill = accentBrush;
+@@ -1074,7 +1076,7 @@ public partial class MainWindow : Window
+         }
+ 
+         // Phase 1: Ultra-Hard Anime Impact Frames — Unique Choreography Per Post-MetaBreak Variant!
+-        if (ImpactFlashOverlay is not null)
++        if (!megaTier && ImpactFlashOverlay is not null)
+         {
+             ImpactFlashOverlay.Visibility = Visibility.Visible;
+             (Color Bg, double Op, int Ms)[] frames = primaryVar switch
+diff --git a/src/PoE2Companion.App/ViewModels/MainViewModel.MinigamesAndProfile.cs b/src/PoE2Companion.App/ViewModels/MainViewModel.MinigamesAndProfile.cs
+index 4bc72e7..1b678c7 100644
+--- a/src/PoE2Companion.App/ViewModels/MainViewModel.MinigamesAndProfile.cs
++++ b/src/PoE2Companion.App/ViewModels/MainViewModel.MinigamesAndProfile.cs
+@@ -1778,12 +1778,26 @@ public sealed partial class MainViewModel
+     private void BuyRpgUpgrade(RpgUpgradeItemVm? upg)
+     {
+         if (upg is null || upg.IsMaxed) return;
+-        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < upg.NextCostUsd)
++        if (!TryPurchaseRpgUpgrade(upg))
+         {
+             RpgUpgradeStatusText = $"Need ${upg.NextCostUsd:N0} in Wallet for {upg.Name} (Have ${_walletBalanceUsd:N2}).";
+             return;
+         }
+ 
++        RpgUpgradeStatusText = $"Upgraded {upg.Name} to Lv {upg.Level + 1}!";
++        _caseAudio.PlayPlinkoPeg();
++        RefreshRpgUpgradesUi();
++        RefreshCaseKpis();
++        SaveCaseSimState();
++    }
++
++    /// <summary>Pays for and applies one level of an upgrade. Returns false (and changes nothing) if the wallet can't cover it.</summary>
++    private bool TryPurchaseRpgUpgrade(RpgUpgradeItemVm upg)
++    {
++        if (upg.IsMaxed) return false;
++        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < upg.NextCostUsd)
++            return false;
++
+         if (!IsDevInfiniteMoneyActive)
+             _walletBalanceUsd = Math.Round(_walletBalanceUsd - upg.NextCostUsd, 2);
+ 
+@@ -1807,10 +1821,41 @@ public sealed partial class MainViewModel
+             "venture_tycoon" => _rpgUpgrades with { VentureTycoonLevel = _rpgUpgrades.VentureTycoonLevel + 1 },
+             _ => _rpgUpgrades
+         };
++        return true;
++    }
+ 
+-        RpgUpgradeStatusText = $"Upgraded {upg.Name} to Lv {upg.Level + 1}!";
+-        _caseAudio.PlayPlinkoPeg();
+-        RefreshRpgUpgradesUi();
++    /// <summary>Buys upgrades cheapest-first until the wallet can't afford another level (or everything is maxed).</summary>
++    [RelayCommand]
++    private void BuyAllRpgUpgrades()
++    {
++        int bought = 0;
++        double spent = 0;
++        for (int guard = 0; guard < 400; guard++)
++        {
++            var next = RpgUpgradeItems
++                .Where(u => !u.IsMaxed && (IsDevInfiniteMoneyActive || _walletBalanceUsd + 0.001 >= u.NextCostUsd))
++                .OrderBy(u => u.NextCostUsd)
++                .FirstOrDefault();
++            if (next is null) break;
++
++            double cost = next.NextCostUsd;
++            if (!TryPurchaseRpgUpgrade(next)) break;
++            bought++;
++            if (!IsDevInfiniteMoneyActive) spent += cost;
++            RefreshRpgUpgradesUi(); // refreshes the next-level prices before choosing the next purchase
++        }
++
++        if (bought == 0)
++        {
++            var cheapest = RpgUpgradeItems.Where(u => !u.IsMaxed).OrderBy(u => u.NextCostUsd).FirstOrDefault();
++            RpgUpgradeStatusText = cheapest is null
++                ? "Every upgrade is already maxed!"
++                : $"Can't afford any upgrade yet - cheapest is {cheapest.Name} at ${cheapest.NextCostUsd:N0} (Have ${_walletBalanceUsd:N2}).";
++            return;
++        }
++
++        RpgUpgradeStatusText = $"🛒 Bought {bought} upgrade level{(bought == 1 ? "" : "s")} for {ProfileTitleDefinition.FormatCompactUsd(spent)}!";
++        _caseAudio.PlaySlotWin();
+         RefreshCaseKpis();
+         SaveCaseSimState();
+     }

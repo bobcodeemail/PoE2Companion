@@ -1778,11 +1778,25 @@ public sealed partial class MainViewModel
     private void BuyRpgUpgrade(RpgUpgradeItemVm? upg)
     {
         if (upg is null || upg.IsMaxed) return;
-        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < upg.NextCostUsd)
+        if (!TryPurchaseRpgUpgrade(upg))
         {
             RpgUpgradeStatusText = $"Need ${upg.NextCostUsd:N0} in Wallet for {upg.Name} (Have ${_walletBalanceUsd:N2}).";
             return;
         }
+
+        RpgUpgradeStatusText = $"Upgraded {upg.Name} to Lv {upg.Level + 1}!";
+        _caseAudio.PlayPlinkoPeg();
+        RefreshRpgUpgradesUi();
+        RefreshCaseKpis();
+        SaveCaseSimState();
+    }
+
+    /// <summary>Pays for and applies one level of an upgrade. Returns false (and changes nothing) if the wallet can't cover it.</summary>
+    private bool TryPurchaseRpgUpgrade(RpgUpgradeItemVm upg)
+    {
+        if (upg.IsMaxed) return false;
+        if (!IsDevInfiniteMoneyActive && _walletBalanceUsd + 0.001 < upg.NextCostUsd)
+            return false;
 
         if (!IsDevInfiniteMoneyActive)
             _walletBalanceUsd = Math.Round(_walletBalanceUsd - upg.NextCostUsd, 2);
@@ -1807,10 +1821,41 @@ public sealed partial class MainViewModel
             "venture_tycoon" => _rpgUpgrades with { VentureTycoonLevel = _rpgUpgrades.VentureTycoonLevel + 1 },
             _ => _rpgUpgrades
         };
+        return true;
+    }
 
-        RpgUpgradeStatusText = $"Upgraded {upg.Name} to Lv {upg.Level + 1}!";
-        _caseAudio.PlayPlinkoPeg();
-        RefreshRpgUpgradesUi();
+    /// <summary>Buys upgrades cheapest-first until the wallet can't afford another level (or everything is maxed).</summary>
+    [RelayCommand]
+    private void BuyAllRpgUpgrades()
+    {
+        int bought = 0;
+        double spent = 0;
+        for (int guard = 0; guard < 400; guard++)
+        {
+            var next = RpgUpgradeItems
+                .Where(u => !u.IsMaxed && (IsDevInfiniteMoneyActive || _walletBalanceUsd + 0.001 >= u.NextCostUsd))
+                .OrderBy(u => u.NextCostUsd)
+                .FirstOrDefault();
+            if (next is null) break;
+
+            double cost = next.NextCostUsd;
+            if (!TryPurchaseRpgUpgrade(next)) break;
+            bought++;
+            if (!IsDevInfiniteMoneyActive) spent += cost;
+            RefreshRpgUpgradesUi(); // refreshes the next-level prices before choosing the next purchase
+        }
+
+        if (bought == 0)
+        {
+            var cheapest = RpgUpgradeItems.Where(u => !u.IsMaxed).OrderBy(u => u.NextCostUsd).FirstOrDefault();
+            RpgUpgradeStatusText = cheapest is null
+                ? "Every upgrade is already maxed!"
+                : $"Can't afford any upgrade yet - cheapest is {cheapest.Name} at ${cheapest.NextCostUsd:N0} (Have ${_walletBalanceUsd:N2}).";
+            return;
+        }
+
+        RpgUpgradeStatusText = $"🛒 Bought {bought} upgrade level{(bought == 1 ? "" : "s")} for {ProfileTitleDefinition.FormatCompactUsd(spent)}!";
+        _caseAudio.PlaySlotWin();
         RefreshCaseKpis();
         SaveCaseSimState();
     }
