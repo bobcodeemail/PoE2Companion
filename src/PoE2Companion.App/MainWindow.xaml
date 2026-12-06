@@ -3259,8 +3259,14 @@
                                                     ToolTip="Automatically spin cases back-to-back until stopped or wallet runs low"/>
                                             <CheckBox Content="Auto-Sell" IsChecked="{Binding CaseAutoSell}" VerticalAlignment="Center" Margin="0,0,10,0"
                                                       ToolTip="Automatically sell all items pulled from every spin directly into your Wallet"/>
-                                            <CheckBox Content="Pop-ups" IsChecked="{Binding CaseShowPopups}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                            <CheckBox Content="Pop-ups" IsChecked="{Binding CaseShowPopups}" VerticalAlignment="Center" Margin="0,0,6,0"
                                                       ToolTip="Show rare Gold &amp; Variant celebration pop-up animations"/>
+                                            <ComboBox ItemsSource="{Binding PopupVariantThresholdOptions}"
+                                                      SelectedItem="{Binding SelectedPopupMinVariant}"
+                                                      DisplayMemberPath="Label"
+                                                      IsEnabled="{Binding CaseShowPopups}"
+                                                      Width="130" Margin="0,0,10,0" VerticalAlignment="Center" FontSize="10.5"
+                                                      ToolTip="Choose the minimum variant tier that triggers pop-ups (e.g. MetaBreak / Void+ shows MetaBreak and higher)"/>
                                             <CheckBox Content="Quick Spin" IsChecked="{Binding CaseQuickSpin}" VerticalAlignment="Center" Margin="0,0,10,0"
                                                       ToolTip="Shorten roulette deceleration from ~3.5s to ~0.6s"/>
                                             <CheckBox Content="Sound" IsChecked="{Binding CaseSoundEnabled}" VerticalAlignment="Center"
@@ -6896,8 +6902,16 @@
                                           ToolTip="Toggle full-screen impact frames and rare pull celebration overlays"/>
                                 <CheckBox Content="Performance Mode (plain icons, no animated variant effects)" IsChecked="{Binding PerformanceMode}" Margin="0,0,0,6"
                                           ToolTip="Turn on if the reels stutter. Variant icons (Glitter, Shiny, Foil, Holographic, MetaBreak, Galaxy...) keep their plain look instead of their animated effects."/>
-                                <CheckBox Content="Cancel Auto-Spin on Rare Hype Zoom-In" IsChecked="{Binding StopAutoSpinOnHypeZoom}" Margin="0,0,0,10"
+                                <CheckBox Content="Cancel Auto-Spin on Rare Hype Zoom-In" IsChecked="{Binding StopAutoSpinOnHypeZoom}" Margin="0,0,0,8"
                                           ToolTip="Automatically stop Auto-Spin whenever a rare Gold / MetaBreak+ hype zoom-in triggers"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10" VerticalAlignment="Center">
+                                    <TextBlock Text="Minimum Variant Tier for Pop-ups:" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource TextPrimary}" Margin="0,0,10,0"/>
+                                    <ComboBox ItemsSource="{Binding PopupVariantThresholdOptions}"
+                                              SelectedItem="{Binding SelectedPopupMinVariant}"
+                                              DisplayMemberPath="Label"
+                                              Width="175" FontSize="11"
+                                              ToolTip="Only show celebration pop-ups for this variant tier and above"/>
+                                </StackPanel>
 
                                 <!-- Minigames Animation Preview & Dev Mode Sub-Tabs -->
                                 <TabControl Background="Transparent" BorderThickness="0" Margin="0,0,0,12">

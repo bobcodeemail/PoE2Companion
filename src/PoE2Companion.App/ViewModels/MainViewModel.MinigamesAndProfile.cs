@@ -1500,6 +1500,7 @@ public sealed partial class MainViewModel
         InitializeSinkHall(prof);
         InitializeSocialInbox(prof);
         StopAutoSpinOnHypeZoom = prof.StopAutoSpinOnHypeZoom ?? true;
+        LoadPopupMinVariantTier(prof.PopupMinVariantTier);
         RefreshHiLoStreakUpgradeUi();
 
         RefreshRpgUpgradesUi();
@@ -1551,7 +1552,8 @@ public sealed partial class MainViewModel
         _ownedMuseumExhibits.ToList(),
         ExportProcessedSocialIds(),
         StopAutoSpinOnHypeZoom,
-        ExportSinkHallLevels());
+        ExportSinkHallLevels(),
+        SelectedPopupMinVariant?.MinTier ?? 0);
 
     private void EnsureBankTimerStarted()
     {

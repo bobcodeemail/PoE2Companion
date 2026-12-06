@@ -22,6 +22,11 @@ public sealed record CasePreviewSkinVm(
 
 public sealed record VariantCatalogItemVm(string Badge, string MultText, string OddsText, string ColorHex);
 
+public sealed record PopupVariantThresholdOption(string Label, int MinTier, bool IncludeGoldNormal = false)
+{
+    public override string ToString() => Label;
+}
+
 public sealed partial class CoinFlipCoinVm : ObservableObject
 {
     public int CoinNumber { get; init; }
@@ -220,6 +225,63 @@ public sealed partial class MainViewModel
 
     public IReadOnlyList<int> AvailableSpinCounts { get; } = [1, 2, 3, 4, 5, 6, 8, 10];
     public IReadOnlyList<int> AvailableCoinFlipCounts { get; } = [1, 2, 3, 4, 5];
+
+    public IReadOnlyList<PopupVariantThresholdOption> PopupVariantThresholdOptions { get; } =
+    [
+        new("Any Special / Gold", 0, IncludeGoldNormal: true),
+        new("Glitter+", 2),
+        new("Shiny+", 3),
+        new("Foil+", 4),
+        new("Pearlescent+", 5),
+        new("Black Ice+", 6),
+        new("Magma+", 7),
+        new("Holographic+", 8),
+        new("Frostburn+", 9),
+        new("Fractured+", 10),
+        new("Desecrated+", 11),
+        new("Enlightened+", 12),
+        new("MetaBreak / Void+", 13),
+        new("Dark+", 14),
+        new("Glitch+", 15),
+        new("Omnipotent+", 16),
+        new("Mythic+", 17),
+        new("Primordial+", 18),
+        new("One Above All+", 19),
+        new("ImagineDying+", 20),
+        new("Galaxy Only", 21)
+    ];
+
+    [ObservableProperty] private PopupVariantThresholdOption _selectedPopupMinVariant = new("Any Special / Gold", 0, IncludeGoldNormal: true);
+    private bool _suppressPopupMinVariantSave;
+
+    partial void OnSelectedPopupMinVariantChanged(PopupVariantThresholdOption value)
+    {
+        if (!_suppressPopupMinVariantSave)
+            SaveCaseSimState();
+    }
+
+    internal void LoadPopupMinVariantTier(int? savedTier)
+    {
+        _suppressPopupMinVariantSave = true;
+        try
+        {
+            int tier = savedTier ?? 0;
+            SelectedPopupMinVariant = PopupVariantThresholdOptions.FirstOrDefault(o => o.MinTier == tier)
+                ?? PopupVariantThresholdOptions[0];
+        }
+        finally
+        {
+            _suppressPopupMinVariantSave = false;
+        }
+    }
+
+    internal bool MeetsPopupThreshold(CaseRolledItem item)
+    {
+        var opt = SelectedPopupMinVariant ?? PopupVariantThresholdOptions[0];
+        if (opt.IncludeGoldNormal)
+            return item.Item.Rarity == CaseItemRarity.ExceedinglyRare || item.HasSpecialVariant;
+        return CaseItemVariantPresentation.Tier(item.PrimaryVariant) >= opt.MinTier;
+    }
 
     public ObservableCollection<CaseDefinition> AvailableCases { get; } = [];
     public ObservableCollection<CaseReelTrackVm> CaseReelTracks { get; } = [];
@@ -1232,20 +1294,17 @@ public sealed partial class MainViewModel
                 HasCaseLastPullImage = best.HasImage;
             }
 
-            // Check if any item in this spin warrants a celebration popup
-            bool hasSpecialDrop = _currentSpinWinners.Any(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.HasSpecialVariant);
-            // For multi-spins (> 1x), ALWAYS showcase the most valuable item pulled instead of the rarest-variant one
-            var protectedShowcaseItem = protectRareDrops
-                ? _currentSpinWinners.FirstOrDefault(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.IsMetaBreak)
+            // Check if any item in this spin meets the user's chosen minimum variant threshold for celebration pop-ups
+            var qualifyingDrops = _currentSpinWinners.Where(MeetsPopupThreshold).ToList();
+            bool hasQualifyingPopupDrop = qualifyingDrops.Count > 0;
+            var showcaseItem = hasQualifyingPopupDrop
+                ? (protectRareDrops
+                    ? qualifyingDrops.FirstOrDefault(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.IsMetaBreak || CaseItemVariantPresentation.Tier(w.PrimaryVariant) >= 13)
+                    : null)
+                  ?? qualifyingDrops.OrderByDescending(w => CaseItemVariantPresentation.Tier(w.PrimaryVariant)).ThenByDescending(w => w.ValueUsd).FirstOrDefault()
                 : null;
-            var showcaseItem = protectedShowcaseItem ?? (_currentSpinWinners.Count > 1
-                ? best
-                : _currentSpinWinners
-                    .Where(w => w.Item.Rarity == CaseItemRarity.ExceedinglyRare || w.HasSpecialVariant)
-                    .OrderByDescending(w => w.ValueUsd)
-                    .FirstOrDefault());
             bool showedPopup = false;
-            if (hasSpecialDrop && showcaseItem is not null)
+            if (hasQualifyingPopupDrop && showcaseItem is not null)
             {
                 _caseAudio.PlayReveal(showcaseItem.Item.Rarity, showcaseItem.PrimaryVariant);
                 if (EnableCelebrationAnimations && CaseShowPopups)

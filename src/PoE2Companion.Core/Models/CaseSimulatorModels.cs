@@ -625,7 +625,8 @@ public sealed record UserProfileState(
     List<string>? OwnedMuseumExhibitIds = null,
     List<string>? ProcessedSocialMessageIds = null,
     bool? StopAutoSpinOnHypeZoom = null,
-    List<string>? SinkHallLevels = null)
+    List<string>? SinkHallLevels = null,
+    int? PopupMinVariantTier = null)
 {
     public static UserProfileState Default() => new(
         "Exile",
