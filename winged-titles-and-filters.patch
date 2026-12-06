@@ -1,0 +1,993 @@
+diff --git a/src/PoE2Companion.App/Controls/TitleFlairControl.cs b/src/PoE2Companion.App/Controls/TitleFlairControl.cs
+new file mode 100644
+index 0000000..0804500
+--- /dev/null
++++ b/src/PoE2Companion.App/Controls/TitleFlairControl.cs
+@@ -0,0 +1,468 @@
++using System.Globalization;
++using System.Windows;
++using System.Windows.Controls;
++using System.Windows.Media;
++using System.Windows.Threading;
++
++namespace PoE2Companion.App.Controls;
++
++/// <summary>Which effects a title gets. Derived from its price tier plus keywords in its name so every title looks different.</summary>
++internal readonly record struct TitleFxSpec(
++    int WingPairs, bool Halo, bool Aura, bool Rainbow, bool Glitch, bool Shake,
++    bool Lightning, bool Fire, bool Sparkles, bool Rays, bool Orbit, bool Shimmer,
++    Color Primary, Color Secondary, double Intensity)
++{
++    public bool HasAnimation => WingPairs > 0 || Halo || Aura || Rainbow || Glitch || Shake
++                                || Lightning || Fire || Sparkles || Rays || Orbit || Shimmer;
++}
++
++internal static class TitleFx
++{
++    private static bool Has(string text, params string[] keys)
++    {
++        foreach (var k in keys)
++            if (text.Contains(k, StringComparison.Ordinal)) return true;
++        return false;
++    }
++
++    private static Color Parse(string hex)
++    {
++        try { return (Color)ColorConverter.ConvertFromString(hex); }
++        catch { return Color.FromRgb(255, 215, 0); }
++    }
++
++    private static Color Mix(Color a, Color b, double t) => Color.FromRgb(
++        (byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
++
++    /// <summary>0 = starter ... 10 = endgame/diamond.</summary>
++    private static int LevelOf(string id, double priceUsd, int diamondPrice)
++    {
++        if (diamondPrice > 0) return 10;
++        if (id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase) && int.TryParse(id.AsSpan(4), out int asc))
++            return Math.Clamp(1 + asc / 3, 1, 10);
++        if (priceUsd <= 0) return 0;
++        if (priceUsd < 1e5) return 1;
++        if (priceUsd < 1e7) return 2;
++        if (priceUsd < 1e9) return 3;
++        if (priceUsd < 1e11) return 4;
++        if (priceUsd < 1e13) return 5;
++        if (priceUsd < 1e16) return 6;
++        if (priceUsd < 1e20) return 7;
++        if (priceUsd < 1e25) return 8;
++        if (priceUsd < 1e29) return 9;
++        return 10;
++    }
++
++    public static TitleFxSpec For(string id, string title, double priceUsd, int diamondPrice, string colorHex)
++    {
++        id ??= string.Empty;
++        string up = (title ?? string.Empty).ToUpperInvariant();
++        var primary = Parse(colorHex);
++        var secondary = Mix(primary, Colors.White, 0.55);
++        int level = LevelOf(id, priceUsd, diamondPrice);
++        bool diamond = diamondPrice > 0;
++
++        if (level == 0 && !diamond)
++            return new TitleFxSpec(0, false, false, false, false, false, false, false, false, false, false, false, primary, secondary, 0.4);
++
++        bool kFire = Has(up, "FIRE", "FLAME", "MAGMA", "HELL", "COMET", "SOLAR", "SUN", "INFERNO", "PHOENIX", "DRAGON", "WYRM", "EMBER", "BLAZ", "PYRE", "NOVA", "ALPHA & OMEGA");
++        bool kBolt = Has(up, "STORM", "THUNDER", "LIGHTNING", "VOLT", "BOLT", "TEMPEST");
++        bool kRainbow = Has(up, "PRISM", "RAINBOW", "CHROM", "HOLO", "SPECTRUM", "OMNIVERSAL");
++        bool kGlitch = Has(up, "GLITCH", "CORRUPT", "ERROR", "QUANTUM", "DIMENSION", "RIFT", "PARADOX", "REALITY", "SHATTER");
++        bool kDark = Has(up, "VOID", "ABYSS", "SHADOW", "ECLIPSE", "SINGULARITY", "HORIZON", "NIGHT", "DARK", "REAPER", "RAVEN", "NEBULA", "GALAX", "COSMIC", "COSMOS", "ASTRAL", "INFINITE", "ETERNIT", "BLOOD MOON");
++        bool kHalo = Has(up, "SERAPH", "ANGEL", "VALKYRIE", "HALO", "DIVINE", "CELESTIAL", "ARCHON", "ONE ABOVE", "ABSOLUTE", "GOD", "SOVEREIGN", "DEITY", "EMPEROR", "IMMORTAL", "MESSIAH", "ALL-SEEING");
++        bool kWing = Has(up, "WING", "FEATHER", "SERAPH", "ANGEL", "VALKYRIE", "PHOENIX", "WYRM", "DRAGON", "THUNDERBIRD", "RAVEN");
++        bool kRays = Has(up, "SUN", "SOLAR", "ONE ABOVE", "BLADE", "SUPERNOVA", "THOUSAND", "LAST LIGHT", "RADIANT");
++
++        int pairs = level >= 10 ? 3 : level >= 5 ? 2 : level >= 3 ? 1 : 0;
++        if (level >= 7 && kWing) pairs = Math.Min(3, pairs + 1);
++        if (id.StartsWith("wing", StringComparison.OrdinalIgnoreCase)) pairs = Math.Max(pairs, 3);
++
++        bool halo = diamond || (level >= 6 && kHalo) || level >= 9;
++        bool aura = level >= 4;
++        bool sparkles = level >= 1;
++        bool rays = diamond || (level >= 8 && (kHalo || kRays)) || kRays && level >= 6;
++        bool orbit = (kDark && level >= 5) || level >= 10;
++        bool fire = diamond || (kFire && level >= 4) || (level >= 10 && id.EndsWith("8", StringComparison.Ordinal));
++        bool bolt = diamond || (kBolt && level >= 4) || (level >= 10 && id.EndsWith("5", StringComparison.Ordinal));
++        bool rainbow = diamond || (kRainbow && level >= 3) || level >= 10 && id.EndsWith("0", StringComparison.Ordinal);
++        bool glitch = diamond || (kGlitch && level >= 4);
++        bool shake = diamond || (level >= 10 && kGlitch) || (kGlitch && level >= 8);
++        bool shimmer = true;
++
++        return new TitleFxSpec(pairs, halo, aura, rainbow, glitch, shake, bolt, fire, sparkles, rays, orbit, shimmer,
++            primary, secondary, Math.Min(1.0, 0.45 + level * 0.06));
++    }
++}
++
++/// <summary>
++/// Draws a title's name with its animated flair (wings, halo, aura, fire, lightning, rainbow, glitch, shake...).
++/// One shared ~30 fps clock redraws only the controls that are actually scrolled into view.
++/// Performance Mode draws the plain coloured name instead.
++/// </summary>
++public sealed class TitleFlairControl : FrameworkElement
++{
++    public static readonly DependencyProperty TitleTextProperty = Reg(nameof(TitleText), typeof(string), string.Empty);
++    public static readonly DependencyProperty TitleIdProperty = Reg(nameof(TitleId), typeof(string), string.Empty);
++    public static readonly DependencyProperty ColorHexProperty = Reg(nameof(ColorHex), typeof(string), "#FFD700");
++    public static readonly DependencyProperty PriceUsdProperty = Reg(nameof(PriceUsd), typeof(double), 0.0);
++    public static readonly DependencyProperty DiamondPriceProperty = Reg(nameof(DiamondPrice), typeof(int), 0);
++    public static readonly DependencyProperty PerformanceModeProperty = Reg(nameof(PerformanceMode), typeof(bool), false);
++
++    private static DependencyProperty Reg(string name, Type type, object def) =>
++        DependencyProperty.Register(name, type, typeof(TitleFlairControl),
++            new FrameworkPropertyMetadata(def, FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.AffectsMeasure, OnFxInputChanged));
++
++    public string TitleText { get => (string)GetValue(TitleTextProperty); set => SetValue(TitleTextProperty, value); }
++    public string TitleId { get => (string)GetValue(TitleIdProperty); set => SetValue(TitleIdProperty, value); }
++    public string ColorHex { get => (string)GetValue(ColorHexProperty); set => SetValue(ColorHexProperty, value); }
++    public double PriceUsd { get => (double)GetValue(PriceUsdProperty); set => SetValue(PriceUsdProperty, value); }
++    public int DiamondPrice { get => (int)GetValue(DiamondPriceProperty); set => SetValue(DiamondPriceProperty, value); }
++    public bool PerformanceMode { get => (bool)GetValue(PerformanceModeProperty); set => SetValue(PerformanceModeProperty, value); }
++
++    private static void OnFxInputChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
++    {
++        var c = (TitleFlairControl)d;
++        c._spec = null;
++        c._ft = null;
++    }
++
++    // ------------------------------------------------------------------ shared animation clock
++    private static readonly List<WeakReference<TitleFlairControl>> Live = [];
++    private static DispatcherTimer? _clock;
++
++    private static void Register(TitleFlairControl c)
++    {
++        Live.RemoveAll(w => !w.TryGetTarget(out var t) || ReferenceEquals(t, c));
++        Live.Add(new WeakReference<TitleFlairControl>(c));
++        if (_clock is null)
++        {
++            _clock = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
++            _clock.Tick += (_, _) => Tick();
++        }
++        if (!_clock.IsEnabled) _clock.Start();
++    }
++
++    private static void Unregister(TitleFlairControl c)
++    {
++        Live.RemoveAll(w => !w.TryGetTarget(out var t) || ReferenceEquals(t, c));
++        if (Live.Count == 0) _clock?.Stop();
++    }
++
++    private static void Tick()
++    {
++        for (int i = Live.Count - 1; i >= 0; i--)
++        {
++            if (!Live[i].TryGetTarget(out var c)) { Live.RemoveAt(i); continue; }
++            if (c.WantsAnimation && c.IsOnScreen()) c.InvalidateVisual();
++        }
++        if (Live.Count == 0) _clock?.Stop();
++    }
++
++    private ScrollViewer? _scroll;
++    private bool _scrollSearched;
++    private TitleFxSpec? _spec;
++    private FormattedText? _ft;
++    private double _ftSize;
++
++    private bool WantsAnimation => !PerformanceMode && EnsureSpec().HasAnimation;
++
++    private bool IsOnScreen()
++    {
++        if (!IsVisible || ActualWidth < 1 || ActualHeight < 1) return false;
++        if (!_scrollSearched)
++        {
++            _scrollSearched = true;
++            for (DependencyObject? d = this; d is not null; d = VisualTreeHelper.GetParent(d))
++                if (d is ScrollViewer sv) { _scroll = sv; break; }
++        }
++        if (_scroll is null) return true;
++        try
++        {
++            var bounds = TransformToAncestor(_scroll).TransformBounds(new Rect(0, 0, ActualWidth, ActualHeight));
++            return bounds.Bottom > 0 && bounds.Top < _scroll.ActualHeight && bounds.Right > 0 && bounds.Left < _scroll.ActualWidth;
++        }
++        catch (InvalidOperationException)
++        {
++            return false;
++        }
++    }
++
++    public TitleFlairControl()
++    {
++        IsHitTestVisible = false;
++        Loaded += (_, _) => Register(this);
++        Unloaded += (_, _) => Unregister(this);
++    }
++
++    private TitleFxSpec EnsureSpec()
++    {
++        _spec ??= TitleFx.For(TitleId, TitleText, PriceUsd, DiamondPrice, ColorHex);
++        return _spec.Value;
++    }
++
++    protected override Size MeasureOverride(Size availableSize)
++    {
++        var s = EnsureSpec();
++        double w = double.IsInfinity(availableSize.Width) ? 360 : availableSize.Width;
++        double h = s.WingPairs > 0 || s.Halo ? 60 : (s.Fire || s.Lightning || s.Orbit || s.Aura ? 40 : 24);
++        return new Size(w, h);
++    }
++
++    // ------------------------------------------------------------------ drawing
++    private static readonly Geometry FeatherGeo = BuildFeather();
++    private static readonly Dictionary<(Color, Color, int), Brush> WingBrushes = [];
++    private static readonly (double X, double Y)[] GlowOffsets = [(-1.5, 0), (1.5, 0), (0, -1.5), (0, 1.5)];
++    private static readonly Typeface TitleFace = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Black, FontStretches.Normal);
++
++    private static Geometry BuildFeather()
++    {
++        var g = new StreamGeometry();
++        using (var c = g.Open())
++        {
++            c.BeginFigure(new Point(0, 0), true, true);
++            c.BezierTo(new Point(0.22, -0.55), new Point(0.78, -0.5), new Point(1, 0), true, true);
++            c.BezierTo(new Point(0.78, 0.5), new Point(0.22, 0.55), new Point(0, 0), true, true);
++        }
++        g.Freeze();
++        return g;
++    }
++
++    private static Brush WingBrush(Color primary, Color secondary, int layer)
++    {
++        var key = (primary, secondary, layer);
++        if (WingBrushes.TryGetValue(key, out var cached)) return cached;
++        byte a0 = (byte)(layer == 0 ? 230 : layer == 1 ? 190 : 150);
++        var b = new LinearGradientBrush(
++            Color.FromArgb(a0, primary.R, primary.G, primary.B),
++            Color.FromArgb(40, secondary.R, secondary.G, secondary.B),
++            new Point(0, 0.5), new Point(1, 0.5));
++        b.Freeze();
++        WingBrushes[key] = b;
++        return b;
++    }
++
++    private void EnsureText(double fontSize, double dpi)
++    {
++        if (_ft is not null && Math.Abs(_ftSize - fontSize) < 0.05) return;
++        _ft = new FormattedText(TitleText ?? string.Empty, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
++            TitleFace, fontSize, Brushes.White, dpi);
++        _ftSize = fontSize;
++    }
++
++    protected override void OnRender(DrawingContext dc)
++    {
++        double w = ActualWidth, h = ActualHeight;
++        if (w < 30 || h < 12 || string.IsNullOrEmpty(TitleText)) return;
++
++        var s = EnsureSpec();
++        bool animate = !PerformanceMode && s.HasAnimation;
++        double t = animate ? VariantEffects.Now : 0;
++        double k = s.Intensity;
++        int seed = (TitleId ?? string.Empty).Length * 31 + (TitleId?.Length > 0 ? TitleId[^1] : 7);
++        double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
++
++        double wingSpan = s.WingPairs > 0 ? 24 + 14 * s.WingPairs : 6;
++        double fs = Math.Clamp((w - 2 * wingSpan - 8) / Math.Max(TitleText.Length * 0.64, 1), 9, 15.5);
++        EnsureText(fs, dpi);
++        var ft = _ft!;
++        double tw = ft.WidthIncludingTrailingWhitespace, th = ft.Height;
++        double cx = w / 2, cy = h / 2 + (s.Halo ? 4 : 0);
++        double tx = cx - tw / 2, ty = cy - th / 2;
++        var textRect = new Rect(tx - 5, ty - 2, tw + 10, th + 4);
++
++        dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h)));
++        int pushed = 1;
++
++        if (!animate)
++        {
++            // Performance Mode / plain titles: just the coloured name with a soft shadow.
++            ft.SetForegroundBrush(VariantEffects.Br(Colors.Black, 0.6));
++            dc.DrawText(ft, new Point(tx + 1, ty + 1));
++            ft.SetForegroundBrush(VariantEffects.Br(s.Primary, 1.0));
++            dc.DrawText(ft, new Point(tx, ty));
++            dc.Pop();
++            return;
++        }
++
++        if (s.Shake)
++        {
++            int slice = (int)(t * 30);
++            dc.PushTransform(new TranslateTransform(
++                (VariantEffects.H(slice * 2 + seed) - 0.5) * 3.6 * k,
++                (VariantEffects.H(slice * 2 + seed + 1) - 0.5) * 2.6 * k));
++            pushed++;
++        }
++
++        // ---- behind the text
++        if (s.Aura)
++        {
++            double pulse = 0.55 + 0.45 * VariantEffects.Pulse(t, 0.9);
++            var aura = new RadialGradientBrush(
++                Color.FromArgb((byte)(130 * pulse * k), s.Primary.R, s.Primary.G, s.Primary.B), Colors.Transparent);
++            aura.Freeze();
++            dc.DrawEllipse(aura, null, new Point(cx, cy), tw * 0.62 + 34, h * 0.52);
++        }
++        if (s.Rays)
++            VariantEffects.Rays(dc, new Rect(0, 0, w, h), t, s.Secondary, 12, 0.12, 0.35 * k);
++        if (s.WingPairs > 0)
++            DrawWings(dc, s, cx, cy, tw / 2, t, h);
++        if (s.Orbit)
++        {
++            for (int i = 0; i < 7; i++)
++            {
++                double a = t * 1.4 + i * Math.PI * 2 / 7;
++                double ox = cx + Math.Cos(a) * (tw * 0.55 + 14);
++                double oy = cy + Math.Sin(a) * (h * 0.28);
++                double depth = 0.5 + 0.5 * Math.Sin(a);
++                dc.DrawEllipse(VariantEffects.Br(s.Secondary, 0.35 + 0.65 * depth), null, new Point(ox, oy), 1.2 + 1.2 * depth, 1.2 + 1.2 * depth);
++            }
++        }
++        if (s.Fire)
++        {
++            var ember = VariantEffects.C(255, 140, 40);
++            VariantEffects.Embers(dc, new Rect(tx - 6, 0, tw + 12, h), seed, t, ember, 11, 0.95, true, k);
++            VariantEffects.Embers(dc, new Rect(tx - 6, 0, tw + 12, h), seed + 5, t, VariantEffects.C(255, 225, 120), 6, 1.3, true, k);
++        }
++
++        // ---- the text itself
++        Brush glow = VariantEffects.Br(s.Primary, 0.30);
++        foreach (var (gx, gy) in GlowOffsets)
++        {
++            ft.SetForegroundBrush(glow);
++            dc.DrawText(ft, new Point(tx + gx, ty + gy));
++        }
++
++        if (s.Glitch && VariantEffects.H((int)(t * 12) + seed) > 0.5)
++        {
++            ft.SetForegroundBrush(VariantEffects.Br(VariantEffects.C(255, 30, 90), 0.75));
++            dc.DrawText(ft, new Point(tx - 3, ty));
++            ft.SetForegroundBrush(VariantEffects.Br(VariantEffects.C(0, 240, 255), 0.75));
++            dc.DrawText(ft, new Point(tx + 3, ty + 0.5));
++        }
++
++        ft.SetForegroundBrush(MainTextBrush(s, tx, ty, tw, th, t));
++        dc.DrawText(ft, new Point(tx, ty));
++
++        // ---- in front of the text
++        if (s.Halo)
++            DrawHalo(dc, cx, ty - 2 + Math.Sin(t * 2.0) * 1.5, tw, t, k);
++        if (s.Shimmer)
++            VariantEffects.Sweep(dc, textRect, t, Colors.White, 2.3, 0.22, 0.55 * k, 0);
++        if (s.Lightning)
++            DrawLightning(dc, textRect, h, seed, t, s);
++        if (s.Sparkles)
++            VariantEffects.Sparkles(dc, new Rect(tx - wingSpan * 0.5, 2, tw + wingSpan, h - 4), seed, t, s.Secondary, 8, 1.8, k);
++
++        for (int i = 0; i < pushed; i++) dc.Pop();
++    }
++
++    private static Brush MainTextBrush(TitleFxSpec s, double tx, double ty, double tw, double th, double t)
++    {
++        if (s.Rainbow)
++        {
++            double off = (t * 90) % Math.Max(tw, 1);
++            var rb = new LinearGradientBrush
++            {
++                MappingMode = BrushMappingMode.Absolute,
++                SpreadMethod = GradientSpreadMethod.Repeat,
++                StartPoint = new Point(tx + off, ty),
++                EndPoint = new Point(tx + off + Math.Max(tw * 0.8, 40), ty + th * 0.2)
++            };
++            for (int i = 0; i <= 6; i++)
++                rb.GradientStops.Add(new GradientStop(VariantEffects.Hue(i / 6.0), i / 6.0));
++            rb.Freeze();
++            return rb;
++        }
++
++        var bright = Color.FromRgb(
++            (byte)(s.Primary.R + (255 - s.Primary.R) * 0.7),
++            (byte)(s.Primary.G + (255 - s.Primary.G) * 0.7),
++            (byte)(s.Primary.B + (255 - s.Primary.B) * 0.7));
++        double shift = (t * 70) % Math.Max(tw, 1);
++        var gb = new LinearGradientBrush
++        {
++            MappingMode = BrushMappingMode.Absolute,
++            SpreadMethod = GradientSpreadMethod.Repeat,
++            StartPoint = new Point(tx + shift, ty),
++            EndPoint = new Point(tx + shift + Math.Max(tw * 0.9, 40), ty + th * 0.3)
++        };
++        gb.GradientStops.Add(new GradientStop(s.Primary, 0.0));
++        gb.GradientStops.Add(new GradientStop(bright, 0.5));
++        gb.GradientStops.Add(new GradientStop(s.Primary, 1.0));
++        gb.Freeze();
++        return gb;
++    }
++
++    private static void DrawWings(DrawingContext dc, TitleFxSpec s, double cx, double cy, double halfTextW, double t, double h)
++    {
++        for (int p = 0; p < s.WingPairs; p++)
++        {
++            double scale = 1.0 - p * 0.2;
++            double baseLen = h * 0.62 * scale;
++            double anchorOff = halfTextW + 2 + p * 3;
++            const int feathers = 6;
++            for (int side = -1; side <= 1; side += 2)
++            {
++                double ax = cx + side * anchorOff, ay = cy + 1;
++                for (int i = 0; i < feathers; i++)
++                {
++                    double f = i / (double)(feathers - 1);
++                    double flap = Math.Sin(t * 3.4 + p * 0.8 + f * 0.5) * (7 + 5 * p) * (1 - 0.4 * f);
++                    double ang = -68 + f * 100 + p * 9 + flap;
++                    double len = baseLen * (0.52 + 0.48 * Math.Sin(Math.PI * (0.12 + 0.88 * f)));
++                    double deg = side > 0 ? ang : 180 - ang;
++
++                    var m = new Matrix();
++                    m.Scale(len, len * 0.34);
++                    m.Rotate(deg);
++                    m.Translate(ax, ay);
++
++                    Brush fill = s.Rainbow
++                        ? VariantEffects.Br(VariantEffects.Hue(t * 0.35 + f * 0.5 + p * 0.15), 0.6)
++                        : WingBrush(s.Primary, s.Secondary, p);
++                    dc.PushTransform(new MatrixTransform(m));
++                    dc.DrawGeometry(fill, null, FeatherGeo);
++                    dc.Pop();
++                }
++            }
++        }
++    }
++
++    private static void DrawHalo(DrawingContext dc, double cx, double y, double tw, double t, double k)
++    {
++        double rx = Math.Clamp(tw * 0.22, 22, 70);
++        var gold = VariantEffects.C(255, 226, 110);
++        double pulse = 0.65 + 0.35 * VariantEffects.Pulse(t, 1.4);
++        dc.DrawEllipse(null, VariantEffects.Pn(gold, 0.35 * pulse * k, 7), new Point(cx, y), rx, 5.5);
++        dc.DrawEllipse(null, VariantEffects.Pn(gold, 0.95 * pulse, 2.6), new Point(cx, y), rx, 5.5);
++        dc.DrawEllipse(null, VariantEffects.Pn(Colors.White, 0.9, 1.0), new Point(cx, y), rx, 5.5);
++        for (int i = 0; i < 6; i++)
++        {
++            double a = t * 2.2 + i * Math.PI / 3;
++            dc.DrawEllipse(VariantEffects.Br(Colors.White, 0.9), null, new Point(cx + Math.Cos(a) * rx, y + Math.Sin(a) * 5.5), 1.3, 1.3);
++        }
++    }
++
++    private static void DrawLightning(DrawingContext dc, Rect r, double h, int seed, double t, TitleFxSpec s)
++    {
++        int slice = (int)(t * 9);
++        for (int b = 0; b < 3; b++)
++        {
++            if (VariantEffects.H(slice * 3 + b + seed) < 0.45) continue;
++            double x = r.X + VariantEffects.H(slice + b * 17 + seed) * r.Width;
++            var prev = new Point(x, 0);
++            var glowPen = VariantEffects.Pn(s.Secondary, 0.4, 4.0);
++            var corePen = VariantEffects.Pn(Colors.White, 0.95, 1.3);
++            for (int seg = 1; seg <= 6; seg++)
++            {
++                var next = new Point(
++                    Math.Clamp(prev.X + (VariantEffects.H(slice * 7 + b * 5 + seg + seed) - 0.5) * 16, r.X - 6, r.Right + 6),
++                    h * seg / 6.0);
++                dc.DrawLine(glowPen, prev, next);
++                dc.DrawLine(corePen, prev, next);
++                prev = next;
++            }
++        }
++    }
++}
+diff --git a/src/PoE2Companion.App/Controls/VariantEffects.cs b/src/PoE2Companion.App/Controls/VariantEffects.cs
+index 406d7c8..3407a05 100644
+--- a/src/PoE2Companion.App/Controls/VariantEffects.cs
++++ b/src/PoE2Companion.App/Controls/VariantEffects.cs
+@@ -21,16 +21,16 @@ internal static class VariantEffects
+     public static double Now => Clock.Elapsed.TotalSeconds;
+ 
+     // ---------------------------------------------------------------- palette helpers
+-    private static Color C(byte r, byte g, byte b) => Color.FromRgb(r, g, b);
++    internal static Color C(byte r, byte g, byte b) => Color.FromRgb(r, g, b);
+ 
+-    private static Color AccentOf(CaseItemVariant v) => Accents.GetOrAdd(v, static variant =>
++    internal static Color AccentOf(CaseItemVariant v) => Accents.GetOrAdd(v, static variant =>
+     {
+         try { return (Color)ColorConverter.ConvertFromString(CaseItemVariantPresentation.Accent(variant)); }
+         catch { return Color.FromRgb(255, 215, 0); }
+     });
+ 
+     /// <summary>Fully saturated colour for a hue in turns (1.0 == one full rotation).</summary>
+-    private static Color Hue(double turns)
++    internal static Color Hue(double turns)
+     {
+         double h = (turns - Math.Floor(turns)) * 6.0;
+         int i = (int)h;
+@@ -47,7 +47,7 @@ internal static class VariantEffects
+         };
+     }
+ 
+-    private static Brush Br(Color c, double alpha)
++    internal static Brush Br(Color c, double alpha)
+     {
+         byte a = (byte)(Math.Clamp(alpha, 0, 1) * 15 + 0.5);          // 16 alpha levels keeps the cache tiny
+         uint key = ((uint)(a * 17) << 24) | ((uint)c.R << 16) | ((uint)c.G << 8) | c.B;
+@@ -59,7 +59,7 @@ internal static class VariantEffects
+         });
+     }
+ 
+-    private static Pen Pn(Color c, double alpha, double thickness)
++    internal static Pen Pn(Color c, double alpha, double thickness)
+     {
+         byte a = (byte)(Math.Clamp(alpha, 0, 1) * 15 + 0.5);
+         uint key = ((uint)(a * 17) << 24) | ((uint)c.R << 16) | ((uint)c.G << 8) | c.B;
+@@ -74,13 +74,13 @@ internal static class VariantEffects
+         });
+     }
+ 
+-    private static double H(int n)
++    internal static double H(int n)
+     {
+         double s = Math.Sin(n * 12.9898 + 78.233) * 43758.5453;
+         return s - Math.Floor(s);
+     }
+ 
+-    private static double Pulse(double t, double speed, double phase = 0) =>
++    internal static double Pulse(double t, double speed, double phase = 0) =>
+         0.5 + 0.5 * Math.Sin((t * speed + phase) * Math.PI * 2.0);
+ 
+     // ---------------------------------------------------------------- public entry point
+@@ -110,7 +110,7 @@ internal static class VariantEffects
+         }
+     }
+ 
+-    private static void Dispatch(DrawingContext dc, Rect r, CaseItemVariant v, int seed, double t, double k)
++    internal static void Dispatch(DrawingContext dc, Rect r, CaseItemVariant v, int seed, double t, double k)
+     {
+         switch (v)
+         {
+@@ -280,14 +280,14 @@ internal static class VariantEffects
+     }
+ 
+     // ---------------------------------------------------------------- primitives
+-    private static void Wash(DrawingContext dc, Rect r, Color c, double alpha)
++    internal static void Wash(DrawingContext dc, Rect r, Color c, double alpha)
+     {
+         if (alpha <= 0.01) return;
+         dc.DrawRectangle(Br(c, alpha), null, r);
+     }
+ 
+     /// <summary>Pulsing layered outline that reads as a soft glow.</summary>
+-    private static void Glow(DrawingContext dc, Rect r, double t, Color c, double speed, double strength)
++    internal static void Glow(DrawingContext dc, Rect r, double t, Color c, double speed, double strength)
+     {
+         double p = 0.55 + 0.45 * Pulse(t, speed);
+         double a = Math.Clamp(strength * p, 0, 1);
+@@ -297,7 +297,7 @@ internal static class VariantEffects
+         dc.DrawRoundedRectangle(null, Pn(c, a, 1.8), inner, 6, 6);
+     }
+ 
+-    private static void Sparkles(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double speed, double k)
++    internal static void Sparkles(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double speed, double k)
+     {
+         for (int i = 0; i < count; i++)
+         {
+@@ -315,7 +315,7 @@ internal static class VariantEffects
+         }
+     }
+ 
+-    private static void Stars(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double k)
++    internal static void Stars(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double k)
+     {
+         for (int i = 0; i < count; i++)
+         {
+@@ -327,7 +327,7 @@ internal static class VariantEffects
+         }
+     }
+ 
+-    private static void Sweep(DrawingContext dc, Rect r, double t, Color c, double period, double width, double alpha, double skew)
++    internal static void Sweep(DrawingContext dc, Rect r, double t, Color c, double period, double width, double alpha, double skew)
+     {
+         if (alpha <= 0.02) return;
+         double w = r.Width * width;
+@@ -346,7 +346,7 @@ internal static class VariantEffects
+         dc.DrawRectangle(brush, null, r);
+     }
+ 
+-    private static void Rainbow(DrawingContext dc, Rect r, double t, double alpha, double speed)
++    internal static void Rainbow(DrawingContext dc, Rect r, double t, double alpha, double speed)
+     {
+         if (alpha <= 0.02) return;
+         byte a = (byte)(255 * Math.Clamp(alpha, 0, 1));
+@@ -367,7 +367,7 @@ internal static class VariantEffects
+         dc.DrawRectangle(brush, null, r);
+     }
+ 
+-    private static void Rays(DrawingContext dc, Rect r, double t, Color c, int count, double rotSpeed, double alpha)
++    internal static void Rays(DrawingContext dc, Rect r, double t, Color c, int count, double rotSpeed, double alpha)
+     {
+         if (alpha <= 0.02) return;
+         var center = new Point(r.X + r.Width / 2, r.Y + r.Height * 0.42);
+@@ -381,7 +381,7 @@ internal static class VariantEffects
+         }
+     }
+ 
+-    private static void Rings(DrawingContext dc, Rect r, double t, Color c, int count, double speed, bool expanding, double k)
++    internal static void Rings(DrawingContext dc, Rect r, double t, Color c, int count, double speed, bool expanding, double k)
+     {
+         var center = new Point(r.X + r.Width / 2, r.Y + r.Height * 0.45);
+         double maxR = Math.Max(r.Width, r.Height) * 0.75;
+@@ -394,7 +394,7 @@ internal static class VariantEffects
+         }
+     }
+ 
+-    private static void Embers(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double speed, bool rising, double k)
++    internal static void Embers(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double speed, bool rising, double k)
+     {
+         for (int i = 0; i < count; i++)
+         {
+@@ -407,7 +407,7 @@ internal static class VariantEffects
+         }
+     }
+ 
+-    private static void Cracks(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double k)
++    internal static void Cracks(DrawingContext dc, Rect r, int seed, double t, Color c, int count, double k)
+     {
+         for (int i = 0; i < count; i++)
+         {
+@@ -428,7 +428,7 @@ internal static class VariantEffects
+         }
+     }
+ 
+-    private static void GlitchBars(DrawingContext dc, Rect r, int seed, double t, double k)
++    internal static void GlitchBars(DrawingContext dc, Rect r, int seed, double t, double k)
+     {
+         int slice = (int)Math.Floor(t * 14);
+         for (int i = 0; i < 4; i++)
+diff --git a/src/PoE2Companion.App/MainWindow.xaml b/src/PoE2Companion.App/MainWindow.xaml
+index 8946310..a285b4f 100644
+--- a/src/PoE2Companion.App/MainWindow.xaml
++++ b/src/PoE2Companion.App/MainWindow.xaml
+@@ -7329,10 +7329,48 @@
+                         <DockPanel>
+                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                 <TextBlock DockPanel.Dock="Right" Text="{Binding ProfileShopStatus}" FontSize="11.5" FontWeight="SemiBold" Foreground="#4ADE80" VerticalAlignment="Center"/>
+-                                <TextBlock Text="🎖 Titles &amp; Animated 1:1 MW2 Calling Cards (Prestige · Godly · Diamond · MW2)" FontSize="14.5" FontWeight="Bold" Foreground="#FFD700"/>
++                                <TextBlock Text="🎖 Titles &amp; Animated Calling Cards (Prestige · Godly · Winged Gods · Diamond · MW2)" FontSize="14.5" FontWeight="Bold" Foreground="#FFD700"/>
+                             </DockPanel>
++
++                            <!-- FILTER BAR -->
++                            <Border DockPanel.Dock="Top" Background="{DynamicResource CraftSubPanelBg}" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,10">
++                                <StackPanel>
++                                    <WrapPanel>
++                                        <StackPanel Margin="0,0,10,6">
++                                            <TextBlock Text="SEARCH" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
++                                            <TextBox Width="170" Text="{Binding TitleSearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search title names and descriptions"/>
++                                        </StackPanel>
++                                        <StackPanel Margin="0,0,10,6">
++                                            <TextBlock Text="OWNERSHIP" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
++                                            <ComboBox Width="125" ItemsSource="{Binding TitleOwnershipOptions}" SelectedItem="{Binding TitleFilterOwnership}"/>
++                                        </StackPanel>
++                                        <StackPanel Margin="0,0,10,6">
++                                            <TextBlock Text="CURRENCY" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
++                                            <ComboBox Width="125" ItemsSource="{Binding TitleCurrencyOptions}" SelectedItem="{Binding TitleFilterCurrency}"/>
++                                        </StackPanel>
++                                        <StackPanel Margin="0,0,10,6">
++                                            <TextBlock Text="CATEGORY" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
++                                            <ComboBox Width="150" ItemsSource="{Binding TitleCategoryOptions}" SelectedItem="{Binding TitleFilterCategory}"/>
++                                        </StackPanel>
++                                        <StackPanel Margin="0,0,10,6">
++                                            <TextBlock Text="TIER" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
++                                            <ComboBox Width="125" ItemsSource="{Binding TitleTierOptions}" SelectedItem="{Binding TitleFilterTier}"/>
++                                        </StackPanel>
++                                        <StackPanel Margin="0,0,10,6">
++                                            <TextBlock Text="SORT" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
++                                            <ComboBox Width="140" ItemsSource="{Binding TitleSortOptions}" SelectedItem="{Binding TitleSort}"/>
++                                        </StackPanel>
++                                    </WrapPanel>
++                                    <DockPanel>
++                                        <Button DockPanel.Dock="Right" Content="↺ Reset filters" Command="{Binding ResetTitleFiltersCommand}" Padding="10,3" FontSize="10.5" Cursor="Hand"/>
++                                        <CheckBox DockPanel.Dock="Left" Content="Only titles I can afford right now" IsChecked="{Binding TitleOnlyAffordable}" Margin="0,0,16,0" VerticalAlignment="Center"/>
++                                        <TextBlock Text="{Binding TitleFilterSummary}" FontSize="11" FontWeight="SemiBold" Foreground="#A5B4FC" VerticalAlignment="Center"/>
++                                    </DockPanel>
++                                </StackPanel>
++                            </Border>
++
+                             <ScrollViewer VerticalScrollBarVisibility="Auto">
+-                                <ItemsControl ItemsSource="{Binding PrestigeTitleShopItems}">
++                                <ItemsControl ItemsSource="{Binding FilteredTitleShopItems}">
+                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                     <ItemsControl.ItemTemplate>
+                                         <DataTemplate>
+@@ -7369,11 +7407,20 @@
+                                                                 </Rectangle>
+                                                             </Grid>
+                                                         </Border>
++                                                        <!-- Animated title flair (wings / halo / fire / lightning / rainbow / glitch...). Calling cards keep their banner art. -->
++                                                        <ctrl:TitleFlairControl TitleText="{Binding Title}" TitleId="{Binding Id}" ColorHex="{Binding ColorHex}"
++                                                                                PriceUsd="{Binding Def.PriceUsd}" DiamondPrice="{Binding Def.DiamondPrice}"
++                                                                                PerformanceMode="{Binding DataContext.PerformanceMode, RelativeSource={RelativeSource AncestorType=Window}}"
++                                                                                Visibility="{Binding ShowFlair, Converter={StaticResource BoolToVis}}"/>
+                                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+-                                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" Foreground="{Binding ColorHex}" TextTrimming="CharacterEllipsis"/>
+-                                                            <Border Background="#1AFFFFFF" BorderBrush="{Binding ColorHex}" BorderThickness="0.8" CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
++                                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" Foreground="{Binding ColorHex}" TextTrimming="CharacterEllipsis"
++                                                                       Visibility="{Binding ShowPlainTitle, Converter={StaticResource BoolToVis}}"/>
++                                                            <Border Background="#1AFFFFFF" BorderBrush="{Binding ColorHex}" BorderThickness="0.8" CornerRadius="4" Padding="5,1" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                                 <TextBlock Text="{Binding PriceDisplay}" FontSize="9.5" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                                             </Border>
++                                                            <Border Background="#1AFFFFFF" BorderBrush="#66FFFFFF" BorderThickness="0.8" CornerRadius="4" Padding="5,1" Margin="0,0,0,0" VerticalAlignment="Center">
++                                                                <TextBlock Text="{Binding TierLabel}" FontSize="9" FontWeight="Bold" Foreground="#CBD5E1"/>
++                                                            </Border>
+                                                         </StackPanel>
+                                                         <TextBlock Text="{Binding Description}" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                     </StackPanel>
+diff --git a/src/PoE2Companion.App/ViewModels/MainViewModel.MinigamesAndProfile.cs b/src/PoE2Companion.App/ViewModels/MainViewModel.MinigamesAndProfile.cs
+index 1b678c7..f0df40a 100644
+--- a/src/PoE2Companion.App/ViewModels/MainViewModel.MinigamesAndProfile.cs
++++ b/src/PoE2Companion.App/ViewModels/MainViewModel.MinigamesAndProfile.cs
+@@ -143,10 +143,13 @@ public sealed record ProfileTitleItemVm(
+     public string ColorHex => Def.ColorHex;
+     public string Description => Def.Description;
+     public string ActionLabel => ActionButtonLabel;
+-    public int TierRank => GetTierRank(Id, Def.PriceUsd);
++    public int TierRank => GetTierRank(Id, Def.PriceUsd, Def.DiamondPrice);
++    public bool ShowFlair => !Def.HasBannerImage;
++    public bool ShowPlainTitle => Def.HasBannerImage;
+ 
+-    public static int GetTierRank(string id, double priceUsd)
++    public static int GetTierRank(string id, double priceUsd, int diamondPrice = 0)
+     {
++        if (diamondPrice > 0) return diamondPrice >= 30 ? 6 : 5;
+         if (id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase)
+             && int.TryParse(id.AsSpan(4), out int ascension))
+         {
+@@ -2488,7 +2491,7 @@ public sealed partial class MainViewModel
+         EquippedTitleColorHex = equippedDef.ColorHex;
+         EquippedTitleBannerImageUri = equippedDef.BannerImageUri ?? string.Empty;
+         HasEquippedTitleBanner = equippedDef.HasBannerImage;
+-        EquippedTitleTierRank = ProfileTitleItemVm.GetTierRank(equippedDef.Id, equippedDef.PriceUsd);
++        EquippedTitleTierRank = ProfileTitleItemVm.GetTierRank(equippedDef.Id, equippedDef.PriceUsd, equippedDef.DiamondPrice);
+         EquippedTitleTierLabel = ProfileTitleItemVm.GetTierLabel(EquippedTitleTierRank);
+         IsDiamondTitleEquipped = equippedDef.IsDiamondOnly;
+         IsTranscendentTitleEquipped = equippedDef.IsDiamondOnly || equippedDef.PriceUsd >= 500_000_000
+@@ -2505,6 +2508,8 @@ public sealed partial class MainViewModel
+             string label = equipped ? "Equipped ✓" : owned ? "Equip" : $"Buy ({t.PriceDisplay})";
+             PrestigeTitleShopItems.Add(new ProfileTitleItemVm(t, owned, equipped, label));
+         }
++
++        ApplyTitleFilters();
+     }
+ 
+     [RelayCommand]
+diff --git a/src/PoE2Companion.App/ViewModels/MainViewModel.TitleFilters.cs b/src/PoE2Companion.App/ViewModels/MainViewModel.TitleFilters.cs
+new file mode 100644
+index 0000000..9cef016
+--- /dev/null
++++ b/src/PoE2Companion.App/ViewModels/MainViewModel.TitleFilters.cs
+@@ -0,0 +1,140 @@
++using System.Collections.ObjectModel;
++using CommunityToolkit.Mvvm.ComponentModel;
++using CommunityToolkit.Mvvm.Input;
++using PoE2Companion.Core.Models;
++
++namespace PoE2Companion.App.ViewModels;
++
++public sealed partial class MainViewModel
++{
++    // =========================================================================
++    // TITLE SHOP FILTERS (Customise screen)
++    // =========================================================================
++    public IReadOnlyList<string> TitleOwnershipOptions { get; } = ["All", "Unpurchased", "Purchased", "Equipped"];
++    public IReadOnlyList<string> TitleCurrencyOptions { get; } = ["Any currency", "💰 Money", "💎 Diamond", "Free"];
++    public IReadOnlyList<string> TitleCategoryOptions { get; } =
++        ["All categories", "Prestige", "Godly", "Winged Gods", "Diamond Exclusive", "MW2 Calling Cards", "Ascension"];
++    public IReadOnlyList<string> TitleTierOptions { get; } =
++        ["All tiers", "Starter", "Rare", "Epic", "Legendary", "Mythic", "Transcendent", "Apex"];
++    public IReadOnlyList<string> TitleSortOptions { get; } =
++        ["Default order", "Price: low → high", "Price: high → low", "Name A → Z", "Owned first", "Unowned first"];
++
++    [ObservableProperty] private string _titleFilterOwnership = "All";
++    [ObservableProperty] private string _titleFilterCurrency = "Any currency";
++    [ObservableProperty] private string _titleFilterCategory = "All categories";
++    [ObservableProperty] private string _titleFilterTier = "All tiers";
++    [ObservableProperty] private string _titleSort = "Default order";
++    [ObservableProperty] private string _titleSearchText = string.Empty;
++    [ObservableProperty] private bool _titleOnlyAffordable;
++    [ObservableProperty] private string _titleFilterSummary = string.Empty;
++
++    public ObservableCollection<ProfileTitleItemVm> FilteredTitleShopItems { get; } = [];
++
++    partial void OnTitleFilterOwnershipChanged(string value) => ApplyTitleFilters();
++    partial void OnTitleFilterCurrencyChanged(string value) => ApplyTitleFilters();
++    partial void OnTitleFilterCategoryChanged(string value) => ApplyTitleFilters();
++    partial void OnTitleFilterTierChanged(string value) => ApplyTitleFilters();
++    partial void OnTitleSortChanged(string value) => ApplyTitleFilters();
++    partial void OnTitleSearchTextChanged(string value) => ApplyTitleFilters();
++    partial void OnTitleOnlyAffordableChanged(bool value) => ApplyTitleFilters();
++
++    private static string TitleCategoryOf(ProfileTitleDefinition def)
++    {
++        if (def.Id.StartsWith("asc_", StringComparison.OrdinalIgnoreCase)) return "Ascension";
++        if (def.HasBannerImage || def.Id.StartsWith("mw2_", StringComparison.OrdinalIgnoreCase)) return "MW2 Calling Cards";
++        if (def.Id.StartsWith("wing", StringComparison.OrdinalIgnoreCase)) return "Winged Gods";
++        if (def.IsDiamondOnly) return "Diamond Exclusive";
++        if (def.Id.StartsWith("god_", StringComparison.OrdinalIgnoreCase)) return "Godly";
++        return "Prestige";
++    }
++
++    private bool CanAffordTitle(ProfileTitleItemVm t)
++    {
++        if (t.IsOwned) return false;
++        if (IsDevInfiniteMoneyActive) return true;
++        return t.Def.IsDiamondOnly
++            ? _diamonds >= t.Def.DiamondPrice
++            : _walletBalanceUsd + 0.001 >= t.Def.PriceUsd;
++    }
++
++    private bool _suspendTitleFilters;
++
++    private void ApplyTitleFilters()
++    {
++        if (_suspendTitleFilters) return;
++        IEnumerable<ProfileTitleItemVm> q = PrestigeTitleShopItems;
++
++        q = TitleFilterOwnership switch
++        {
++            "Unpurchased" => q.Where(t => !t.IsOwned),
++            "Purchased" => q.Where(t => t.IsOwned),
++            "Equipped" => q.Where(t => t.IsEquipped),
++            _ => q
++        };
++
++        q = TitleFilterCurrency switch
++        {
++            "💰 Money" => q.Where(t => !t.Def.IsDiamondOnly && t.Def.PriceUsd > 0),
++            "💎 Diamond" => q.Where(t => t.Def.IsDiamondOnly),
++            "Free" => q.Where(t => !t.Def.IsDiamondOnly && t.Def.PriceUsd <= 0),
++            _ => q
++        };
++
++        if (TitleFilterCategory != "All categories")
++            q = q.Where(t => TitleCategoryOf(t.Def) == TitleFilterCategory);
++
++        if (TitleFilterTier != "All tiers")
++            q = q.Where(t => t.TierLabel.Equals(TitleFilterTier, StringComparison.OrdinalIgnoreCase));
++
++        if (!string.IsNullOrWhiteSpace(TitleSearchText))
++        {
++            string needle = TitleSearchText.Trim();
++            q = q.Where(t => t.Title.Contains(needle, StringComparison.OrdinalIgnoreCase)
++                             || t.Description.Contains(needle, StringComparison.OrdinalIgnoreCase));
++        }
++
++        if (TitleOnlyAffordable)
++            q = q.Where(CanAffordTitle);
++
++        // Diamond titles have no dollar price, so sort them by their diamond cost (scaled above every money title).
++        static double SortPrice(ProfileTitleItemVm t) => t.Def.IsDiamondOnly ? 1e60 + t.Def.DiamondPrice : t.Def.PriceUsd;
++
++        q = TitleSort switch
++        {
++            "Price: low → high" => q.OrderBy(SortPrice),
++            "Price: high → low" => q.OrderByDescending(SortPrice),
++            "Name A → Z" => q.OrderBy(t => t.Title, StringComparer.OrdinalIgnoreCase),
++            "Owned first" => q.OrderByDescending(t => t.IsOwned),
++            "Unowned first" => q.OrderBy(t => t.IsOwned),
++            _ => q
++        };
++
++        var result = q.ToList();
++        FilteredTitleShopItems.Clear();
++        foreach (var item in result) FilteredTitleShopItems.Add(item);
++
++        int owned = PrestigeTitleShopItems.Count(t => t.IsOwned);
++        TitleFilterSummary = $"Showing {result.Count} of {PrestigeTitleShopItems.Count} titles  ·  {owned} owned";
++    }
++
++    [RelayCommand]
++    private void ResetTitleFilters()
++    {
++        _suspendTitleFilters = true;
++        try
++        {
++            TitleFilterOwnership = "All";
++            TitleFilterCurrency = "Any currency";
++            TitleFilterCategory = "All categories";
++            TitleFilterTier = "All tiers";
++            TitleSort = "Default order";
++            TitleSearchText = string.Empty;
++            TitleOnlyAffordable = false;
++        }
++        finally
++        {
++            _suspendTitleFilters = false;
++        }
++        ApplyTitleFilters();
++    }
++}
+diff --git a/src/PoE2Companion.Core/Models/CaseSimulatorModels.cs b/src/PoE2Companion.Core/Models/CaseSimulatorModels.cs
+index 45bdcfc..df82e5c 100644
+--- a/src/PoE2Companion.Core/Models/CaseSimulatorModels.cs
++++ b/src/PoE2Companion.Core/Models/CaseSimulatorModels.cs
+@@ -458,7 +458,7 @@ public sealed record ProfileTitleDefinition(
+         double abs = Math.Abs(value);
+         string sign = value < 0 ? "-" : "";
+         if (abs < 1_000_000.0) return $"{sign}${abs:N2}";
+-        string[] suffixes = ["M", "B", "T", "Q", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd"];
++        string[] suffixes = ["M", "B", "T", "Q", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd"];
+         double scaled = abs / 1_000_000.0;
+         int idx = 0;
+         while (scaled >= 1000.0 && idx < suffixes.Length - 1)
+diff --git a/src/PoE2Companion.Core/Services/CaseSimulatorService.cs b/src/PoE2Companion.Core/Services/CaseSimulatorService.cs
+index 0197d63..52f7255 100644
+--- a/src/PoE2Companion.Core/Services/CaseSimulatorService.cs
++++ b/src/PoE2Companion.Core/Services/CaseSimulatorService.cs
+@@ -225,6 +225,37 @@ public sealed class CaseSimulatorService
+         new("dia_08", "☄️💎 SUPERNOVA GLITCH ARCHITECT 💎☄️", 0, "#FB7185", "DIAMOND EXCLUSIVE — Unstable rainbow core, dual-bolt lightning & glitch! +13500% variant odds!", DiamondPrice: 70),
+         new("dia_09", "☀️💎 SUPREME DIAMOND ONE ABOVE ALL 💎☀️", 0, "#FFFBEB", "DIAMOND EXCLUSIVE — Absolute transcendent rainbow-glitch radiance! +14250% variant odds!", DiamondPrice: 85),
+         new("dia_10", "👑💎💀∞ BEYOND IMAGINEDYING ∞💀💎👑", 0, "#FFFFFF", "ULTIMATE 100-DIAMOND APEX — Every effect maxed: Rainbow, Glitch, Shake, Wings, Fire & Lightning! +15000% variant odds!", DiamondPrice: 100),
++        // 30 NEW Winged-God titles: wings, halos, fire, lightning, rainbow, glitch & more (22 money + 8 diamond)
++        new("wing_01", "🪽⚡ STORMWING HERALD ⚡🪽", 5e29, "#7DD3FC", "WINGED GOD — Twin storm-wings crackle with chain lightning. +6700% variant odds!"),
++        new("wing_02", "🔥🪽 PHOENIX REBORN SOVEREIGN 🪽🔥", 2e30, "#FB923C", "WINGED GOD — Burns, falls, rises again — wings of living flame. +6850% variant odds!"),
++        new("wing_03", "❄️🪽 FROSTWING ARCHANGEL 🪽❄️", 8e30, "#A5F3FC", "WINGED GOD — Glacial feathers shed glittering ice across the screen. +7000% variant odds!"),
++        new("wing_04", "🌑🪽 NIGHTFEATHER ECLIPSE LORD 🪽🌑", 3e31, "#A78BFA", "WINGED GOD — Swallows the sun beneath wings of pure night. +7150% variant odds!"),
++        new("wing_05", "✨🪽 GILDED HALO SERAPH 🪽✨", 1e32, "#FDE047", "WINGED GOD — A blazing golden halo crowns triple-layered wings. +7300% variant odds!"),
++        new("wing_06", "🌈🪽 PRISMWING DEITY 🪽🌈", 4e32, "#F472B6", "WINGED GOD — Every feather refracts the full rainbow spectrum. +7450% variant odds!"),
++        new("wing_07", "💀🪽 RAVEN KING OF THE VOID 🪽💀", 1.5e33, "#C084FC", "WINGED GOD — Void-black wings trailing orbiting dark stars. +7600% variant odds!"),
++        new("wing_08", "🐉🪽 WYRMWING DRAGON EMPEROR 🪽🐉", 6e33, "#F97316", "WINGED GOD — Dragonfire embers pour off colossal leathery wings. +7750% variant odds!"),
++        new("wing_09", "🌩🪽 THUNDERBIRD OVERLORD 🪽🌩", 2.5e34, "#60A5FA", "WINGED GOD — Every wingbeat calls down a sky-splitting thunderbolt. +7900% variant odds!"),
++        new("wing_10", "💠🪽 QUANTUM ANGEL OF ERRORS 🪽💠", 1e35, "#22D3EE", "WINGED GOD — Glitching rainbow wings that exist in two places at once. +8050% variant odds!"),
++        new("wing_11", "☀️🪽 SOLAR WINGED SOVEREIGN 🪽☀️", 4e35, "#FBBF24", "WINGED GOD — Radiant sunbeams burst from wings of molten gold. +8200% variant odds!"),
++        new("wing_12", "🩸🪽 BLOOD MOON ARCHANGEL 🪽🩸", 1.5e36, "#F43F5E", "WINGED GOD — Crimson wings beneath a bleeding moon of shadow. +8350% variant odds!"),
++        new("wing_13", "🌠🪽 STARFALL VALKYRIE QUEEN 🪽🌠", 6e36, "#E879F9", "WINGED GOD — Rides a rain of falling stars on shimmering wings. +8500% variant odds!"),
++        new("wing_14", "⚔️🪽 WARWING CELESTIAL BLADE 🪽⚔️", 2.5e37, "#FACC15", "WINGED GOD — Wings of living blades fanning blinding light rays. +8650% variant odds!"),
++        new("wing_15", "🌌🪽 GALAXYWING DEMIURGE 🪽🌌", 1e38, "#818CF8", "WINGED GOD — Entire galaxies orbit the beat of its wings. +8800% variant odds!"),
++        new("wing_16", "💎🪽 DIAMOND FEATHER EMPEROR 🪽💎", 4e38, "#67E8F9", "WINGED GOD — Flawless crystal feathers throw prism sparks everywhere. +8950% variant odds!"),
++        new("wing_17", "🌀🪽 RIFTWING DIMENSION GOD 🪽🌀", 1.5e39, "#2DD4BF", "WINGED GOD — Tears the fabric of reality with every flap. +9100% variant odds!"),
++        new("wing_18", "🔥⚡ INFERNO THUNDER SERAPH ⚡🔥", 6e39, "#FB7185", "WINGED GOD — Fire AND lightning wreathe a six-winged storm. +9250% variant odds!"),
++        new("wing_19", "👁🪽 ALL-SEEING ARCHANGEL OF ETERNITY 🪽👁", 2.5e40, "#FEF08A", "WINGED GOD — A thousand-eyed halo watches over endless time. +9400% variant odds!"),
++        new("wing_20", "🌟🪽 SUPERNOVA WINGED TITAN 🪽🌟", 1e41, "#FDBA74", "WINGED GOD — A dying star explodes out of its wings — in rainbow. +9550% variant odds!"),
++        new("wing_21", "♾️🪽 INFINITE FEATHER OMNIARCH 🪽♾️", 5e42, "#FFFFFF", "WINGED GOD — Wings with no end, a halo with no beginning. +9700% variant odds!"),
++        new("wing_22", "👑🪽 THE WINGED ABSOLUTE: GOD OF ALL SKIES 🪽👑", 5e44, "#FFFFFF", "WINGED GOD — The final form: halo, fire, lightning, rays and wings without limit. +9850% variant odds!"),
++        new("wingd_1", "💎🪽 RAINBOW STORMWING MESSIAH 🪽💎", 0, "#38E8FF", "DIAMOND WINGED GOD — Maximum flair: wings, halo, fire, lightning, rainbow, glitch & tremor! +15500% variant odds!", DiamondPrice: 120),
++        new("wingd_2", "💎⚡ CHROMATIC THUNDER ARCHANGEL ⚡💎", 0, "#FF7AF5", "DIAMOND WINGED GOD — Maximum flair: wings, halo, fire, lightning, rainbow, glitch & tremor! +16800% variant odds!", DiamondPrice: 150),
++        new("wingd_3", "💎🔥 PHOENIX PRISM IMMORTAL 🔥💎", 0, "#FACC15", "DIAMOND WINGED GOD — Maximum flair: wings, halo, fire, lightning, rainbow, glitch & tremor! +18300% variant odds!", DiamondPrice: 190),
++        new("wingd_4", "💎🌀 GLITCHWING REALITY HERETIC 🌀💎", 0, "#00F5D4", "DIAMOND WINGED GOD — Maximum flair: wings, halo, fire, lightning, rainbow, glitch & tremor! +20000% variant odds!", DiamondPrice: 240),
++        new("wingd_5", "💎👁 HALO OF A THOUSAND SUNS 👁💎", 0, "#FFFBEB", "DIAMOND WINGED GOD — Maximum flair: wings, halo, fire, lightning, rainbow, glitch & tremor! +21900% variant odds!", DiamondPrice: 300),
++        new("wingd_6", "💎💀 SERAPH OF THE BROKEN SKY 💀💎", 0, "#FF0055", "DIAMOND WINGED GOD — Maximum flair: wings, halo, fire, lightning, rainbow, glitch & tremor! +24000% variant odds!", DiamondPrice: 380),
++        new("wingd_7", "💎🌌 COSMIC SIX-WINGED GOD-KING 🌌💎", 0, "#A855F7", "DIAMOND WINGED GOD — Maximum flair: wings, halo, fire, lightning, rainbow, glitch & tremor! +26300% variant odds!", DiamondPrice: 480),
++        new("wingd_8", "💎👑 DIAMOND GOD WITH WINGS: BEYOND ALL 👑💎", 0, "#FFFFFF", "DIAMOND WINGED GOD — Maximum flair: wings, halo, fire, lightning, rainbow, glitch & tremor! +28800% variant odds!", DiamondPrice: 600),
+         // 24 Iconic 1:1 MW2 Calling Card Titles (Animated 1:1 Callsign Art + Sheen!)
+         new("mw2_heartbreaker", "Heartbreaker", 250_000, "#F472B6", "MW2 CALLING CARD — Animated 1:1 Heartbreaker banner. +15% variant odds!", BannerImageUri: "pack://application:,,,/Assets/Callsigns/mw2_heartbreaker.png"),
+         new("mw2_pineapple", "Pineapple Express", 500_000, "#4ADE80", "MW2 CALLING CARD — Animated 1:1 Pineapple Express banner. +20% variant odds!", BannerImageUri: "pack://application:,,,/Assets/Callsigns/mw2_pineapple.png"),
+@@ -365,6 +396,36 @@ public sealed class CaseSimulatorService
+         "god_16" => 36.00, "god_17" => 38.00, "god_18" => 40.00, "god_19" => 42.00, "god_20" => 44.00,
+         "god_21" => 46.00, "god_22" => 48.00, "god_23" => 50.00, "god_24" => 52.00, "god_25" => 54.00,
+         "god_26" => 56.00, "god_27" => 58.00, "god_28" => 60.00, "god_29" => 62.50, "god_30" => 65.00,
++        "wing_01" => 67.0,
++        "wing_02" => 68.5,
++        "wing_03" => 70.0,
++        "wing_04" => 71.5,
++        "wing_05" => 73.0,
++        "wing_06" => 74.5,
++        "wing_07" => 76.0,
++        "wing_08" => 77.5,
++        "wing_09" => 79.0,
++        "wing_10" => 80.5,
++        "wing_11" => 82.0,
++        "wing_12" => 83.5,
++        "wing_13" => 85.0,
++        "wing_14" => 86.5,
++        "wing_15" => 88.0,
++        "wing_16" => 89.5,
++        "wing_17" => 91.0,
++        "wing_18" => 92.5,
++        "wing_19" => 94.0,
++        "wing_20" => 95.5,
++        "wing_21" => 97.0,
++        "wing_22" => 98.5,
++        "wingd_1" => 155.0,
++        "wingd_2" => 168.0,
++        "wingd_3" => 183.0,
++        "wingd_4" => 200.0,
++        "wingd_5" => 219.0,
++        "wingd_6" => 240.0,
++        "wingd_7" => 263.0,
++        "wingd_8" => 288.0,
+         "dia_01" => 70.00, "dia_02" => 78.00, "dia_03" => 86.00, "dia_04" => 95.00, "dia_05" => 105.00,
+         "dia_06" => 115.00, "dia_07" => 125.00, "dia_08" => 135.00, "dia_09" => 142.50, "dia_10" => 150.00,
+         "mw2_heartbreaker" => 0.15, "mw2_pineapple" => 0.20, "mw2_living_dead" => 0.25, "mw2_juggernaut" => 0.35,
